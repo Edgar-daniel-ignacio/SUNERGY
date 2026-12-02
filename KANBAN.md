@@ -96,6 +96,7 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 - `IV_R` — capturado y comparado en cuatro manifiestos.
 - `Faiman` y `NOCT` puntuales — capturados y comparados.
 - Decisión de MVP y orientación registrada (inclinación = latitud).
+- Tolerancias aprobadas el 2026-12-02 con la regla de comentario referenciado.
 
 ## Preparativos en curso (fuera de los 100 puntos)
 
