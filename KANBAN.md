@@ -95,6 +95,7 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 - `0071d3b` — punto de partida del repo.
 - `IV_R` — capturado y comparado en cuatro manifiestos.
 - `Faiman` y `NOCT` puntuales — capturados y comparados.
+- Decisión de MVP y orientación registrada (inclinación = latitud).
 
 ## Preparativos en curso (fuera de los 100 puntos)
 

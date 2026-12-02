@@ -48,11 +48,22 @@ paridad se marca sin esta tabla aprobada.**
 
 ## Caso MVP
 
-Propuesta pendiente de aprobación tras explorar el software real. Criterio de aceptación del MVP:
-existe en la interfaz, es reproducible con un manifiesto, y atraviesa S0→S8 completo.
+Criterio de aceptación del MVP: existe en la interfaz, es reproducible con un manifiesto,
+y atraviesa S0→S8 completo.
 
-Preset 250 W · Faiman · 1 módulo · TMY 60 min · lat 18.84045, lon −99.23625 · PE · sin corrección
-*(provisional: verificar que el preset existe en la tabla del legacy)*.
+- **Módulo** · Preset `Prueba(Temixco)` (modo SELEC). Valores literales de `Placa_Prueba`
+  (`Input_File_DIV_Mac_Informe.py:982-1013`): Pmax 250 W, Vmax 30.12 V, Imax 8.30 A,
+  Voc 37.85 V, Isc 8.65 A, alpha 0.01, beta −0.31, gamma −0.5, 60 células,
+  Tref 25 °C, polySi, área 1.33 m².
+- **Ubicación** · Temixco, latitud 18.84045, longitud −99.23625.
+- **Orientación** · Inclinación igual a la latitud (18.84045°) · azimut 180° (sur).
+  Los valores por defecto del panel (0°/0°) están ocultos y son un caso degenerado.
+  La captura histórica `g_2018` muestra POA mayor que GHI a mediodía, evidencia de
+  que se usó una inclinación distinta de 0°.
+- **Clima** · TMY NSRDB a 60 min · endpoint `developer.nlr.gov` del legacy.
+- **Térmico** · Faiman (U0 25, U1 6.84). Sandia y NOCT se implementan pero quedan
+  fuera de la validación del MVP.
+- **Eléctrico** · Método PE · sin corrección · 1 módulo.
 
 ---
 
