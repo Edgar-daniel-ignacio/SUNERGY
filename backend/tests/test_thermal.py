@@ -6,6 +6,7 @@ empirical thermal or annual-chain validation.
 """
 
 import hashlib
+import importlib.util
 import json
 from copy import deepcopy
 from pathlib import Path
@@ -20,6 +21,7 @@ from sunergy.regression import (
     QuantitySeries,
     compare_outputs,
 )
+from sunergy.replay import compare_thermal_reference, replay_thermal_capture
 from sunergy.thermal import (
     FaimanParameters,
     NoctParameters,
@@ -125,7 +127,68 @@ def test_modern_temperatures_reproduce_independent_capture(case_index: int) -> N
     assert response.unit == "degC"
     actual = comparison(list(response.identifiers), list(response.temperature_c))
     reference = comparison(expected["identifiers"], [row[-1] for row in expected["records"]])
-    assert compare_outputs(reference, actual, manifest.tolerances) == []
+    result_comparison = compare_outputs(reference, actual, manifest.tolerances)
+    assert result_comparison.passed and result_comparison.problems == []
+    assert result_comparison.tolerated_deviations == []
+
+
+def test_thermal_replay_reports_tolerated_deviations_and_checks_capture(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    manifest_path = FIXTURE / "captured/manifest.json"
+    _, outputs, manifest = capture()
+
+    responses, exact = replay_thermal_capture(ROOT, manifest_path)
+    assert len(responses) == 4
+    assert exact.passed is True
+    assert exact.problems == []
+    assert exact.tolerated_deviations == []
+
+    perturbed = [response.model_copy(deep=True) for response in responses]
+    perturbed[0] = perturbed[0].model_copy(
+        update={
+            "temperature_c": (
+                perturbed[0].temperature_c[0] + 5e-13,
+                *perturbed[0].temperature_c[1:],
+            )
+        }
+    )
+    within = compare_thermal_reference(outputs, perturbed, manifest)
+    assert within.passed is True
+    assert within.problems == []
+    assert len(within.tolerated_deviations) == 1
+    deviation = within.tolerated_deviations[0]
+    assert deviation.quantity == "case[0]/faiman-ui-parameters/temperature"
+    assert deviation.record_id == "dark-calm"
+    assert deviation.index == 0
+    assert deviation.unit == "degC"
+
+    spec = importlib.util.spec_from_file_location(
+        "replay_backend_script", ROOT / "scripts/replay_backend.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(module, "replay_thermal_capture", lambda root, path: (perturbed, within))
+
+    report_path = tmp_path / "thermal_report.json"
+    module.main(["--manifest", str(manifest_path), "--report", str(report_path)])
+    captured = capsys.readouterr()
+    assert "[tolerada]" in captured.err
+    assert "case[0]/faiman-ui-parameters/temperature[0]" in captured.err
+    parsed_stdout = json.loads(captured.out)
+    parsed_report = json.loads(report_path.read_text("utf-8"))
+    assert parsed_stdout == parsed_report
+    assert parsed_report[0]["passed"] is True
+    assert parsed_report[0]["verdict"] == "APTO"
+    assert parsed_report[0]["differences"] == []
+    assert len(parsed_report[0]["tolerated_deviations"]) == 1
+    assert (
+        parsed_report[0]["tolerated_deviations"][0]["quantity"]
+        == "case[0]/faiman-ui-parameters/temperature"
+    )
 
 
 def test_temperature_or_record_order_discrepancy_fails_comparison() -> None:
@@ -134,10 +197,13 @@ def test_temperature_or_record_order_discrepancy_fails_comparison() -> None:
     reference = comparison(case["identifiers"], [row[-1] for row in case["records"]])
     perturbed = reference.model_copy(deep=True)
     perturbed.quantities["temperature"].values[2] += 0.01
-    assert compare_outputs(reference, perturbed, manifest.tolerances)
+    assert not compare_outputs(reference, perturbed, manifest.tolerances).passed
     perturbed = reference.model_copy(deep=True)
     perturbed.identifiers.reverse()
-    assert "identifiers/order differ" in compare_outputs(reference, perturbed, manifest.tolerances)
+    assert (
+        "identifiers/order differ"
+        in compare_outputs(reference, perturbed, manifest.tolerances).problems
+    )
 
 
 def test_faiman_reference_conditions_and_wind_cooling() -> None:

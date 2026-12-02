@@ -41,14 +41,15 @@ def captured(request: pytest.FixtureRequest) -> tuple[CaptureManifest, dict[str,
     path = CAPTURES / str(request.param)
     manifest = CaptureManifest.model_validate_json((path / "manifest.json").read_text("utf-8"))
     reference = json.loads((path / "outputs.json").read_text("utf-8"))
-    result, problems = replay_iv_capture(ROOT, path / "manifest.json")
-    assert not problems, problems
+    result, comparison = replay_iv_capture(ROOT, path / "manifest.json")
+    assert comparison.passed, comparison.problems
     return manifest, reference, result
 
 
 def test_modern_reproduces_independent_legacy_stages_and_all_returned_points(captured: Any) -> None:
     manifest, reference, result = captured
-    assert compare_iv_reference(reference, result, manifest) == []
+    comparison = compare_iv_reference(reference, result, manifest)
+    assert comparison.passed and comparison.problems == []
     assert sum(len(case.voltage_v) for case in result.cases) == 100 * len(reference["cases"])
     assert result.supplied_module.source_cell_type != result.effective_assumptions["cell_type"]
     assert result.fit_inputs["temp_ref"] == 25
@@ -75,7 +76,7 @@ def test_real_reproduction_gate_detects_meaningful_discrepancies(
         del result.cases[0].singlediode["p_mp"]
     else:
         result.fit_parameters["I_o_ref"] *= 1.01
-    assert compare_iv_reference(reference, result, manifest)
+    assert not compare_iv_reference(reference, result, manifest).passed
 
 
 def test_reproduction_does_not_inherit_candidate_units_from_manifest(captured: Any) -> None:
@@ -83,7 +84,8 @@ def test_reproduction_does_not_inherit_candidate_units_from_manifest(captured: A
     changed = manifest.model_copy(deep=True)
     changed.tolerances["current"].unit = "mA"
     assert any(
-        "units differ" in problem for problem in compare_iv_reference(reference, result, changed)
+        "units differ" in problem
+        for problem in compare_iv_reference(reference, result, changed).problems
     )
 
 

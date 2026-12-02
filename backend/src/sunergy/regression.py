@@ -1,9 +1,17 @@
 """Independent-capture contract and strict comparison plumbing, not a parity claim."""
 
 from hashlib import sha256
+from math import isfinite
 from pathlib import Path, PurePosixPath
 
-from pydantic import AwareDatetime, Field, JsonValue, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    Field,
+    JsonValue,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 from sunergy.contracts import BoundaryModel, NonEmpty, Sha256
 
@@ -98,13 +106,44 @@ class ComparisonOutput(BoundaryModel):
         return self
 
 
+class ToleratedDeviation(BoundaryModel):
+    quantity: NonEmpty
+    record_id: NonEmpty
+    index: int = Field(ge=0)
+    unit: NonEmpty
+    expected: float
+    actual: float
+    absolute_deviation: float = Field(gt=0)
+    relative_deviation: float | None = Field(ge=0)
+    tolerance_absolute: float = Field(ge=0)
+    tolerance_relative: float = Field(ge=0, lt=1)
+    tolerance_limit: float = Field(ge=0)
+
+
+class ComparisonResult(BoundaryModel):
+    problems: list[str]
+    tolerated_deviations: list[ToleratedDeviation]
+
+    @property
+    def passed(self) -> bool:
+        return not self.problems
+
+
+def _relative_deviation(abs_diff: float, reference_value: float) -> float | None:
+    if reference_value == 0:
+        return None
+    ratio = abs_diff / abs(reference_value)
+    return ratio if isfinite(ratio) and ratio >= 0 else None
+
+
 def compare_outputs(
     reference: ComparisonOutput,
     candidate: ComparisonOutput,
     tolerances: dict[str, QuantityTolerance],
-) -> list[str]:
-    """No rounding, sorting, dropping, or resampling. Return every observed mismatch."""
+) -> ComparisonResult:
+    """No rounding, sorting, dropping, or resampling. Report failures and tolerated deviations."""
     problems: list[str] = []
+    tolerated_deviations: list[ToleratedDeviation] = []
     if reference.identifiers != candidate.identifiers:
         problems.append("identifiers/order differ")
     names = set(reference.quantities)
@@ -112,6 +151,9 @@ def compare_outputs(
         problems.append("quantity names differ")
     if names != set(tolerances):
         problems.append("tolerance quantity names differ")
+    candidate_positions = {
+        record_id: index for index, record_id in enumerate(candidate.identifiers)
+    }
     for name in sorted(names & set(candidate.quantities) & set(tolerances)):
         expected = reference.quantities[name]
         actual = candidate.quantities[name]
@@ -121,8 +163,48 @@ def compare_outputs(
             continue
         if len(expected.values) != len(actual.values):
             problems.append(f"{name}: record count differs")
-            continue
-        for index, (left, right) in enumerate(zip(expected.values, actual.values, strict=True)):
-            if abs(right - left) > tolerance.absolute + tolerance.relative * abs(left):
+        for index, (record_id, left) in enumerate(
+            zip(reference.identifiers, expected.values, strict=True)
+        ):
+            candidate_index = candidate_positions.get(record_id)
+            if candidate_index is None:
+                continue
+            right = actual.values[candidate_index]
+            abs_diff = abs(right - left)
+            limit = tolerance.absolute + tolerance.relative * abs(left)
+            if abs_diff > limit:
                 problems.append(f"{name}[{index}]: {right!r} != reference {left!r}")
-    return problems
+            elif abs_diff > 0:
+                rel_dev = _relative_deviation(abs_diff, left)
+                try:
+                    deviation = ToleratedDeviation(
+                        quantity=name,
+                        record_id=record_id,
+                        index=index,
+                        unit=expected.unit,
+                        expected=left,
+                        actual=right,
+                        absolute_deviation=abs_diff,
+                        relative_deviation=rel_dev,
+                        tolerance_absolute=tolerance.absolute,
+                        tolerance_relative=tolerance.relative,
+                        tolerance_limit=limit,
+                    )
+                except ValidationError:
+                    if rel_dev is None:
+                        raise
+                    deviation = ToleratedDeviation(
+                        quantity=name,
+                        record_id=record_id,
+                        index=index,
+                        unit=expected.unit,
+                        expected=left,
+                        actual=right,
+                        absolute_deviation=abs_diff,
+                        relative_deviation=None,
+                        tolerance_absolute=tolerance.absolute,
+                        tolerance_relative=tolerance.relative,
+                        tolerance_limit=limit,
+                    )
+                tolerated_deviations.append(deviation)
+    return ComparisonResult(problems=problems, tolerated_deviations=tolerated_deviations)

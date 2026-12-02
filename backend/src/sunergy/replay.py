@@ -6,16 +6,19 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
-from sunergy.application import reproduce_legacy_iv
+from sunergy.application import reproduce_legacy_iv, request_thermal
 from sunergy.compatibility import LegacyIVResponse
 from sunergy.fetcher import load_legacy_iv_input
 from sunergy.regression import (
     CaptureManifest,
     ComparisonOutput,
+    ComparisonResult,
     QuantitySeries,
+    ToleratedDeviation,
     compare_outputs,
     verify_capture_artifacts,
 )
+from sunergy.thermal_contracts import ThermalRequest, ThermalResponse
 
 UNITS = {
     "current": "A",
@@ -65,8 +68,9 @@ def compare_iv_reference(
     reference: dict[str, Any],
     candidate: LegacyIVResponse,
     manifest: CaptureManifest,
-) -> list[str]:
+) -> ComparisonResult:
     problems: list[str] = []
+    tolerated_deviations: list[ToleratedDeviation] = []
     for kind, unit in UNITS.items():
         if manifest.tolerances[kind].unit != unit:
             problems.append(f"{kind}: tolerance units differ from model units {unit}")
@@ -90,7 +94,12 @@ def compare_iv_reference(
                 for name, value in actual.items()
             },
         )
-        problems.extend(f"{stage}: {error}" for error in compare_outputs(left, right, tolerances))
+        comparison = compare_outputs(left, right, tolerances)
+        problems.extend(f"{stage}: {error}" for error in comparison.problems)
+        tolerated_deviations.extend(
+            deviation.model_copy(update={"quantity": f"{stage}/{deviation.quantity}"})
+            for deviation in comparison.tolerated_deviations
+        )
 
     if reference["fit_inputs"] != candidate.fit_inputs:
         problems.append("fit inputs differ")
@@ -136,22 +145,24 @@ def compare_iv_reference(
                     quantities={quantity: QuantitySeries(unit=unit, values=data)},
                 )
 
-            problems.extend(
-                f"{stage}/{name}: {error}"
-                for error in compare_outputs(
-                    series(expected[name]),
-                    series(values),
-                    {name: tolerance},
-                )
+            comparison = compare_outputs(
+                series(expected[name]),
+                series(values),
+                {name: tolerance},
+            )
+            problems.extend(f"{stage}/{name}: {error}" for error in comparison.problems)
+            tolerated_deviations.extend(
+                deviation.model_copy(update={"quantity": f"{stage}/{deviation.quantity}"})
+                for deviation in comparison.tolerated_deviations
             )
     if reference["table"]["columns"] != candidate.table_columns:
         problems.append("table columns/order differ")
     if reference["table"]["records"] != candidate.table_records:
         problems.append("legacy rounded table records/order differ")
-    return problems
+    return ComparisonResult(problems=problems, tolerated_deviations=tolerated_deviations)
 
 
-def replay_iv_capture(root: Path, manifest_path: Path) -> tuple[LegacyIVResponse, list[str]]:
+def replay_iv_capture(root: Path, manifest_path: Path) -> tuple[LegacyIVResponse, ComparisonResult]:
     manifest = CaptureManifest.model_validate_json(manifest_path.read_text(encoding="utf-8"))
     verify_capture_artifacts(root, manifest)
     if not manifest.entrypoint.startswith("Input_File_DIV_Mac_Informe.IV_R (lines 4268-4368)"):
@@ -174,3 +185,94 @@ def replay_iv_capture(root: Path, manifest_path: Path) -> tuple[LegacyIVResponse
     result = reproduce_legacy_iv(request)
     reference = json.loads((root / manifest.outputs[0].path).read_text(encoding="utf-8"))
     return result, compare_iv_reference(reference, result, manifest)
+
+
+def _thermal_request_for_case(inputs: dict[str, Any], case: dict[str, Any]) -> ThermalRequest:
+    if case["profile_id"] == "legacy-faiman-v1":
+        parameters = {
+            "profile_id": case["profile_id"],
+            "u0_w_m2_k": case["arguments"][0],
+            "u1_w_m2_k_per_m_s": case["arguments"][1],
+        }
+    else:
+        parameters = {
+            "profile_id": case["profile_id"],
+            "nominal_operating_temperature_c": case["arguments"][0],
+        }
+    return ThermalRequest.model_validate(
+        {
+            "parameters": parameters,
+            "points": [
+                {
+                    "record_id": row[0],
+                    "poa_global_w_m2": row[1],
+                    "ambient_temperature_c": row[2],
+                    "wind_speed_m_s": row[3],
+                }
+                for row in inputs["rows"]
+            ],
+        }
+    )
+
+
+def compare_thermal_reference(
+    reference: dict[str, Any],
+    responses: list[ThermalResponse],
+    manifest: CaptureManifest,
+) -> ComparisonResult:
+    problems: list[str] = []
+    tolerated_deviations: list[ToleratedDeviation] = []
+    if len(reference["cases"]) != len(responses):
+        problems.append("case count differs")
+    for index, (expected, actual) in enumerate(zip(reference["cases"], responses, strict=False)):
+        stage = f"case[{index}]/{expected['case_id']}"
+        if actual.profile_id != expected["profile_id"]:
+            problems.append(f"{stage}: profile_id differs")
+        if actual.legacy_output_column != expected["columns"][-1]:
+            problems.append(f"{stage}: output column differs")
+        left = ComparisonOutput(
+            identifiers=expected["identifiers"],
+            quantities={
+                "temperature": QuantitySeries(
+                    unit="degC", values=[row[-1] for row in expected["records"]]
+                )
+            },
+        )
+        right = ComparisonOutput(
+            identifiers=list(actual.identifiers),
+            quantities={
+                "temperature": QuantitySeries(unit=actual.unit, values=list(actual.temperature_c))
+            },
+        )
+        comparison = compare_outputs(left, right, manifest.tolerances)
+        problems.extend(f"{stage}: {error}" for error in comparison.problems)
+        tolerated_deviations.extend(
+            deviation.model_copy(update={"quantity": f"{stage}/{deviation.quantity}"})
+            for deviation in comparison.tolerated_deviations
+        )
+    return ComparisonResult(problems=problems, tolerated_deviations=tolerated_deviations)
+
+
+def replay_thermal_capture(
+    root: Path, manifest_path: Path
+) -> tuple[list[ThermalResponse], ComparisonResult]:
+    manifest = CaptureManifest.model_validate_json(manifest_path.read_text(encoding="utf-8"))
+    verify_capture_artifacts(root, manifest)
+    if not manifest.entrypoint.startswith("Input_File_DIV_Mac_Informe.Temperature_feinman"):
+        raise ValueError("Capture entrypoint is not the selected thermal branch")
+    if (
+        manifest.model_solver_grid["model"]
+        != "legacy-faiman-v1 and legacy-noct-v1; explicit supplied coefficients"
+    ):
+        raise ValueError("Capture model/solver identity differs")
+    for package in ("pvlib", "numpy", "pandas"):
+        if version(package) != manifest.dependencies[package]:
+            raise ValueError(f"Replay dependency differs from capture: {package}")
+    if len(manifest.inputs) != 1 or len(manifest.outputs) != 1:
+        raise ValueError("Thermal replay requires exactly one input and output artifact")
+    inputs = json.loads((root / manifest.inputs[0].path).read_text(encoding="utf-8"))
+    reference = json.loads((root / manifest.outputs[0].path).read_text(encoding="utf-8"))
+    responses = [
+        request_thermal(_thermal_request_for_case(inputs, case)) for case in inputs["cases"]
+    ]
+    return responses, compare_thermal_reference(reference, responses, manifest)
