@@ -21,7 +21,7 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 
 ## Siguiente
 
-- [ ] **F0-002** (3) · `[ ][ ][ ]` — Ejecución aislada por corrida
+- [ ] **F0-002** (3) · `[I][E][ ]` — Ejecución aislada por corrida
       `infra` sol · audita agy · files: `scripts/capture/capture_mvp.py`
 - [ ] **F0-003** (3) · `[ ][ ][ ]` — Captura de las siete fronteras
       `infra` sol · audita agy · files: `scripts/capture/capture_mvp.py`
@@ -98,6 +98,7 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 - Decisión de MVP y orientación registrada (inclinación = latitud).
 - Tolerancias aprobadas el 2026-12-02 con la regla de comentario referenciado.
 - `F0-001` (`[I][E][ ]`) — Clima reproducible y congelado · clase: `estructural` · brazo: `infra` (Codex sol) · prueba: `pytest backend/tests/test_capture_integrity.py -k tmy_offline` (con sockets bloqueados) · casos: 1 ejecutado, 0 omitidos.
+- `F0-002` (`[I][E][ ]`) — Ejecución aislada por corrida · clase: `estructural` · brazo: AGY hydrogen-high · 2 corridas ejecutadas · 0 artefactos producidos · 0 comparados · comprobación de identidad vacía, diferida a F0-003. `[P]` queda sin marcar: la identidad de hashes sobre artefactos reales queda pendiente hasta que F0-003 genere las salidas.
 
 ## Preparativos en curso (fuera de los 100 puntos)
 
@@ -114,4 +115,5 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 - `F2-002` requiere `Libro1.xlsx` (hoy `missing` en `config/sources.yaml`).
 - `F2-021` requiere el libro de 30 curvas medidas.
 - `F3-002` depende de la decisión de interfaz (resuelta: Dash activo, Next.js congelado).
-- La suite no colecciona en `Darwin arm64`: resolver antes de F0-002.
+- El legacy no produce artefactos sin interacción; F0-003 debe conducir la interfaz.
+- La suite no colecciona en `Darwin arm64`.
