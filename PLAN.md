@@ -29,6 +29,21 @@ El motor científico **no puede importar** `dash` ni `plotly`; se verifica con c
    se reproduce y se documenta. `B-06` es técnico: se corrige. `B-01`, `B-05`, `B-09` son físicos: se
    reproducen.
 
+### Asignación por talla
+
+La talla de la tarea manda sobre el modelo. Tabla, evidencia y escalera: `LLM-Brain-Wiki/00_Meta/ARQUITECTURA.md` §Asignación por talla.
+
+- ≤1 punto, mecánico → `mech` (Codex luna)
+- 2–4 puntos, 1–2 ficheros → `build-agy` (AGY hydrogen-high)
+- 5–7 puntos, o 3+ ficheros → `build` (AGY Neon)
+- herramienta, captura, CI → `infra` (Codex sol)
+- auditoría de tarea → `review-agy` (AGY hydrogen-high)
+- gate de cierre → `review` (Codex astra), solo 3 en todo el plan
+
+Tres fallos de la misma causa en el mismo brazo y clase mueven un peldaño: `api-inventada`, `test-rojo` y
+`hecho-sin-comprobar` suben; `diff-excesivo` baja o parte la tarea; `corto` parte la tarea. La auditoría de
+tarea va siempre al brazo que no escribió.
+
 ### Regla de captura aislada
 
 El legacy borra por patrón (`g_*.csv`, `PE_*.csv`, `PE2_*.csv`) en su directorio de trabajo.
