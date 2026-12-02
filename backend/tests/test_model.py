@@ -1,6 +1,9 @@
 """Legacy reproduction, numerical equation checks and boundary tests are separate."""
 
 import json
+import platform
+import subprocess
+import sys
 from copy import deepcopy
 from math import exp, expm1
 from pathlib import Path
@@ -22,9 +25,19 @@ from sunergy.replay import compare_iv_reference, iv_capture_names, replay_iv_cap
 ROOT = Path(__file__).resolve().parents[2]
 CAPTURES = ROOT / "tests/fixtures/legacy/iv_r"
 
+CAPTURE_NAMES: tuple[str, str] | tuple[None]
+try:
+    CAPTURE_NAMES = iv_capture_names()
+except ValueError as error:
+    if "processor architecture" not in str(error) and "operating system" not in str(error):
+        raise
+    CAPTURE_NAMES = (None,)
 
-@pytest.fixture(scope="module", params=iv_capture_names())
+
+@pytest.fixture(scope="module", params=CAPTURE_NAMES)
 def captured(request: pytest.FixtureRequest) -> tuple[CaptureManifest, dict[str, Any], Any]:
+    if request.param is None:
+        pytest.skip(f"sin referencia IV_R capturada para {platform.system()}/{platform.machine()}")
     path = CAPTURES / str(request.param)
     manifest = CaptureManifest.model_validate_json((path / "manifest.json").read_text("utf-8"))
     reference = json.loads((path / "outputs.json").read_text("utf-8"))
@@ -215,6 +228,52 @@ def test_reference_selection_is_explicit_and_never_falls_back() -> None:
         iv_capture_names(system="Darwin", machine="x86_64")
     with pytest.raises(ValueError, match="architecture"):
         iv_capture_names(system="Linux", machine="arm64")
+
+
+def test_platform_capture_selection_skips_only_on_darwin_arm64() -> None:
+    script = """
+from unittest.mock import patch
+
+import pytest
+
+with patch("platform.system", return_value=SYSTEM), patch("platform.machine", return_value=MACHINE):
+        import importlib.util
+        from pathlib import Path
+
+        if SYSTEM == "Linux":
+            spec = importlib.util.spec_from_file_location(
+                "platform_test_model", Path("backend/tests/test_model.py").resolve()
+            )
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            assert module.CAPTURE_NAMES == ("captured_linux", "captured_alternate_linux")
+            assert None not in module.CAPTURE_NAMES
+            assert len(module.CAPTURE_NAMES) == 2
+        else:
+            raise SystemExit(pytest.main([
+                "-p", "no:cacheprovider", "-q", "-rs",
+                "backend/tests/test_model.py::"
+                "test_modern_reproduces_independent_legacy_stages_and_all_returned_points",
+                "backend/tests/test_model.py::test_reference_selection_is_explicit_and_never_falls_back",
+            ]))
+"""
+    outputs = []
+    for system, machine in (("Darwin", "arm64"), ("Linux", "x86_64")):
+        result = subprocess.run(
+            [sys.executable, "-c", f"SYSTEM = {system!r}\nMACHINE = {machine!r}\n{script}"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        output = result.stdout + result.stderr
+        assert result.returncode == pytest.ExitCode.OK, output
+        outputs.append(output)
+
+    darwin_output, linux_output = outputs
+    assert "sin referencia IV_R capturada para Darwin/arm64" in darwin_output
+    assert "1 passed, 1 skipped" in darwin_output
+    assert linux_output == ""
 
 
 @pytest.mark.parametrize(
