@@ -1,3 +1,7 @@
+> **CONGELADO (2026-12-02).** Durante la refactorización V1 la interfaz activa es Dash + Plotly.
+> Este directorio no se modifica ni se integra. Decisión registrada en `PLAN.md` y en el vault.
+> No mover la presentación a este directorio.
+
 # Frontend scope
 Read root AGENTS.md and relevant routing documents first.
 
