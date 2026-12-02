@@ -1,0 +1,115 @@
+# KANBAN — SUNERGY V1
+
+**Tres estados por tarea, siempre visibles:**
+
+- **I** = Implementado · el código existe y respeta su contrato
+- **E** = Ejecutable · una configuración válida llega al consumidor y produce resultado o fallo declarado
+- **P** = Paridad verificada · comparado contra captura con manifiesto, dentro de tolerancia
+
+Progreso = tres números independientes (I% / E% / P%) sobre 100 puntos. Una tarea con `I` y `E` pero
+sin `P` **no es trabajo perdido**: está cableada y pendiente de comparar.
+
+Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agentes.
+
+---
+
+## En curso
+
+- [ ] **F0-001** (4) · `[ ][ ][ ]` — Clima reproducible y congelado
+      `infra` codex sol · audita agy hydrogen-high
+      files: `tests/fixtures/legacy/tmy/raw/`, `config/sources.yaml`
+
+## Siguiente
+
+- [ ] **F0-002** (3) · `[ ][ ][ ]` — Ejecución aislada por corrida
+      `infra` sol · audita agy · files: `scripts/capture/capture_mvp.py`
+- [ ] **F0-003** (3) · `[ ][ ][ ]` — Captura de las siete fronteras
+      `infra` sol · audita agy · files: `scripts/capture/capture_mvp.py`
+- [ ] **F0-004** (2) · `[ ][ ][ ]` — Manifiesto conforme
+      `mech` luna · audita agy · files: `tests/fixtures/legacy/tmy/manifest.json`
+- [ ] **F1-001** (2) · `[ ][ ][ ]` — Grafo con aristas
+      `mech` luna · audita agy · files: `docs/mapas/llamadas.json`, `scripts/check_llamadas.py`
+- [ ] **F1-002** (1) · `[ ][ ][ ]` — Discrepancias
+      `mech` luna · audita agy · files: `docs/mapas/discrepancias.md`
+- [ ] **F1-003** (4) · `[ ][ ][ ]` — Contratos reconciliados
+      `arch` agy neon-high · audita codex astra · files: `backend/src/sunergy/contracts.py`
+- [ ] **F1-004** (1) · `[ ][ ][ ]` — Validación en frontera
+      `arch` neon-high · audita astra · files: `backend/tests/contracts/`
+- [ ] **F2-001** (2) · `[ ][ ][ ]` — Placa: tres orígenes
+      `build` agy · audita astra · files: `backend/src/sunergy/plate.py`
+- [ ] **F2-002** (1) · `[ ][ ][ ]` — Fixture del catálogo
+      `build` agy · audita astra · files: `tests/fixtures/legacy/cec/`
+- [ ] **F2-003** (1) · `[ ][ ][ ]` — Paridad del preset
+      `build` agy · audita astra · files: `backend/tests/parity/`
+- [ ] **F2-004** (1) · `[ ][ ][ ]` — `B-06` capturado y corregido
+      `build` agy · audita astra · files: `backend/tests/parity/`, `docs/implicaciones.md`
+- [ ] **F2-005** (3) · `[ ][ ][ ]` — Clima normalizado
+      `build` agy · audita astra · files: `backend/src/sunergy/weather.py`
+- [ ] **F2-006** (4) · `[ ][ ][ ]` — Paridad de columnas de clima
+      `build` agy · audita astra · files: `backend/tests/parity/`
+- [ ] **F2-007** (2) · `[ ][ ][ ]` — POA sin mutación
+      `build` agy · audita astra · files: `backend/src/sunergy/poa.py`
+- [ ] **F2-008** (3) · `[ ][ ][ ]` — Paridad POA
+      `build` agy · audita astra · files: `backend/tests/parity/`
+- [ ] **F2-009** (3) · `[ ][ ][ ]` — Térmico: tres modelos
+      `build` agy · audita astra · files: `backend/src/sunergy/thermal.py`
+- [ ] **F2-010** (2) · `[ ][ ][ ]` — Paridad Faiman y `g_` completo
+      `build` agy · audita astra · files: `backend/tests/parity/`
+- [ ] **F2-011** (1) · `[ ][ ][ ]` — Sandia y NOCT ejecutables
+      `build` agy · audita astra · files: `backend/tests/`
+- [ ] **F2-012** (7) · `[ ][ ][ ]` — Serie anual, siete combinaciones
+      `build` agy · audita astra · files: `backend/src/sunergy/electrical.py`
+- [ ] **F2-013** (5) · `[ ][ ][ ]` — Paridad del `PE_`
+      `build` agy · audita astra · files: `backend/tests/parity/`
+- [ ] **F2-014** (3) · `[ ][ ][ ]` — `B-01/02/03/08`
+      `build` agy · audita astra · files: `docs/implicaciones.md`
+- [ ] **F2-015** (3) · `[ ][ ][ ]` — Extremos y casos de curva
+      `build` agy · audita astra · files: `backend/src/sunergy/summary.py`
+- [ ] **F2-016** (2) · `[ ][ ][ ]` — Paridad de extremos
+      `build` agy · audita astra · files: `backend/tests/parity/`
+- [ ] **F2-017** (1) · `[ ][ ][ ]` — `B-04/05/07`
+      `build` agy · audita astra · files: `docs/implicaciones.md`
+- [ ] **F2-021** (3) · `[ ][ ][ ]` — Libro de mediciones *(antes de B7)*
+      `build` agy · audita astra · files: `backend/src/sunergy/measurements.py`
+- [ ] **F2-018** (7) · `[ ][ ][ ]` — Curvas PE, VE y CI
+      `build` agy · audita astra · files: `backend/src/sunergy/iv.py`
+- [ ] **F2-019** (2) · `[ ][ ][ ]` — Paridad PE
+      `build` agy · audita astra · files: `backend/tests/parity/`
+- [ ] **F2-020** (2) · `[ ][ ][ ]` — VE, CI y simulación ejecutables
+      `build` agy · audita astra · files: `backend/tests/`
+- [ ] **F2-022** (2) · `[ ][ ][ ]` — `IV_sim` y `Tmod` por `Voc`
+      `build` agy · audita astra · files: `backend/src/sunergy/iv.py`
+- [ ] **F2-023** (3) · `[ ][ ][ ]` — Corrección M2 y M2N
+      `build` agy · audita astra · files: `backend/src/sunergy/correction.py`
+- [ ] **F2-024** (2) · `[ ][ ][ ]` — Bootstrap y `Comprobacion`
+      `build` agy · audita astra · files: `backend/src/sunergy/correction.py`
+- [ ] **F3-001** (5) · `[ ][ ][ ]` — Caso de uso extremo a extremo
+      `arch` neon-high · audita astra · files: `backend/src/sunergy/application.py`
+- [ ] **F3-002** (7) · `[ ][ ][ ]` — Pantalla Dash
+      `build-agy` hydrogen-high · audita astra · files: `frontend/`
+- [ ] **F3-003** (3) · `[ ][ ][ ]` — Cierre y auditoría cruzada
+      `review` astra · audita agy · files: `docs/implicaciones.md`
+
+## Hecho y verificado
+
+- `0071d3b` — punto de partida del repo.
+- `IV_R` — capturado y comparado en cuatro manifiestos.
+- `Faiman` y `NOCT` puntuales — capturados y comparados.
+- Decisión de MVP y orientación registrada (inclinación = latitud).
+
+## Preparativos en curso (fuera de los 100 puntos)
+
+- [ ] Inyector de briefing: rutas de `00_Meta/` → reparación mínima con verificación antes/después
+- [ ] ARM64: diagnosticar y resolver la colección en `Darwin arm64`
+- [ ] Tolerancias: derivar de la precisión real y proponer tabla
+- [ ] MVP: explorar el software real y proponer configuración concreta
+- [ ] Fixtures y credenciales: inventario de lo que falta
+- [ ] Vault: registrar decisiones de la sesión
+
+## Bloqueos declarados
+
+- `F0-001` requiere TMY: credencial NREL autorizada **o** caché local existente.
+- `F2-002` requiere `Libro1.xlsx` (hoy `missing` en `config/sources.yaml`).
+- `F2-021` requiere el libro de 30 curvas medidas.
+- `F3-002` depende de la decisión de interfaz (resuelta: Dash activo, Next.js congelado).
+- La suite no colecciona en `Darwin arm64`: resolver antes de F0-002.
