@@ -59,6 +59,16 @@ Tabla provisional en `docs/tolerancias.md`, pendiente de aprobación. Principio:
 `atol` y `rtol`, suelo absoluto cerca de cero y regla explícita para no finitos. **Ninguna casilla de
 paridad se marca sin esta tabla aprobada.**
 
+### Método de trabajo (skill `code-refactoring`)
+
+La skill de `.agents/skills/code-refactoring/` aporta el **método**, no la ruta: este plan decide qué se construye y en qué orden. Donde la skill asuma Next.js como entrega o la física como primer paso, manda este plan (interfaz Dash; la física es Parte II).
+
+1. **Clase de cambio por tarea.** Toda tarea se etiqueta `estructural` (preserva resultados observables), `conductual` (cambia un contrato a propósito) o `matemático` (toca ecuaciones, unidades o rejillas). Un cambio mixto lleva criterio de aceptación separado por clase. En Parte I no hay tareas `matemático`: un defecto físico se documenta y se reproduce, no se corrige.
+2. **Siete estados en el registro de la tarea**: evaluado · planeado · esbozado · implementado · integrado · verificado · publicado. No sustituyen a los del `KANBAN.md`, que sigue marcando `[I]` implementado, `[E]` ejecutable y `[P]` paridad verificada: los siete son el detalle que se escribe en la tarea, y los tres del kanban son su resumen visible. `[E]` no se marca por tener un test del componente: exige que el conjunto arranque y se ejecute.
+3. **Toda comparación declara su denominador**: cuántos casos corrió y cuántos omitió, con el motivo de cada omisión (saltado, falta el fixture, caducado). «Todo verde» sin denominador no cierra una tarea.
+4. **No se escribe un comparador nuevo sin justificarlo antes.** Las herramientas de `.agents/skills/code-refactoring/scripts/` se usan donde encajan: `integrity.py` para inventarios de hashes de una selección de ficheros, `artifact_compare.py` para pares de artefactos declarados en `bytes` o `json`, `test_results.py` para comparar resultados por test. **No cubren la comparación numérica con tolerancia por magnitud**, que es la que este proyecto necesita y que sigue siendo de `backend/src/sunergy/regression.py`. Cuando una tarea necesite una comparación, se declara cuál de las dos vías se usa y por qué; crear un tercer comparador requiere ese motivo escrito en la tarea.
+5. **El auditor lee antes de firmar**: `.agents/skills/code-refactoring/references/verification.md` y `references/tooling.md`.
+
 ---
 
 ## Caso MVP
@@ -84,7 +94,7 @@ y atraviesa S0→S8 completo.
 
 ## Fase 0 — Captura · 12 pts
 
-**F0-001 · Clima reproducible y congelado · 4**
+**F0-001 · Clima reproducible y congelado · 4** Clase: estructural.
 - Produce: `tests/fixtures/legacy/tmy/raw/` con respuesta, hash, metadatos, zona horaria, fecha.
 - Depende de: — · Ancla: `Primer_Funcion_Clima.py:66-92` (credenciales y TMY a 60 min)
 - Prueba: `pytest backend/tests/test_capture_integrity.py -k tmy_offline`
@@ -92,7 +102,7 @@ y atraviesa S0→S8 completo.
 - Brazo: `infra` codex sol · Audita: agy hydrogen-high
 - Cierra: fixture versionado + entrada en `config/sources.yaml`.
 
-**F0-002 · Ejecución aislada por corrida · 3**
+**F0-002 · Ejecución aislada por corrida · 3** Clase: estructural.
 - Produce: `scripts/capture/capture_mvp.py`.
 - Depende de: — · Ancla: `Input_File_DIV_Mac_Informe.py:831,861,888` (borrado por patrón)
 - Prueba: dos corridas seguidas; hashes idénticos.
@@ -100,7 +110,7 @@ y atraviesa S0→S8 completo.
 - Brazo: `infra` codex sol · Audita: agy hydrogen-high
 - Cierra: script + log de las dos corridas.
 
-**F0-003 · Captura de todas las fronteras · 3**
+**F0-003 · Captura de todas las fronteras · 3** Clase: estructural.
 - Produce: salidas de S0 (placa efectiva), S1–S3 (`g_`), S4 (`PE_`), S5 (`resume_df`, `resume_IV`),
   S6 (tabla y figura de curva) y los **valores mostrados en pantalla**.
 - Depende de: F0-002 · Ancla: `docs/legacy-refactorizacion/02-historia-del-dato.md`
@@ -109,7 +119,7 @@ y atraviesa S0→S8 completo.
 - Brazo: `infra` codex sol · Audita: agy hydrogen-high
 - Cierra: carpeta de captura completa.
 
-**F0-004 · Manifiesto conforme · 2**
+**F0-004 · Manifiesto conforme · 2** Clase: estructural.
 - Produce: `tests/fixtures/legacy/tmy/manifest.json`.
 - Depende de: F0-003 · Ancla: `backend/src/sunergy/regression.py:32-58` (`CaptureManifest`)
 - Prueba: `CaptureManifest.model_validate_json` + `scripts/check_repository.py`
@@ -121,18 +131,18 @@ y atraviesa S0→S8 completo.
 
 ## Fase A — Fundamentos · 8 pts
 
-**F1-001 · Grafo de llamadas con aristas · 2**
+**F1-001 · Grafo de llamadas con aristas · 2** Clase: estructural.
 - Produce: `docs/mapas/llamadas.json`, `scripts/check_llamadas.py`.
 - Depende de: — · Ancla: `docs/legacy_backend_coverage.md:29` (109 funciones, 45 raíces)
 - Prueba: retirar una arista conocida del recorrido MVP debe poner el validador en rojo.
 - Acepta si: grafo completo y la prueba de arista retirada falla como debe.
 - Brazo: `mech` codex luna · Audita: agy hydrogen-high
 
-**F1-002 · Discrepancias contra el mapa · 1**
+**F1-002 · Discrepancias contra el mapa · 1** Clase: estructural.
 - Produce: `docs/mapas/discrepancias.md`. Depende de: F1-001.
 - Acepta si: cada discrepancia cita la línea que la demuestra. · `mech` luna · audita agy
 
-**F1-003 · Contratos reconciliados · 4**
+**F1-003 · Contratos reconciliados · 4** Clase: estructural.
 - Produce: `WeatherSeries`, `AnnualSeries`, `Placa`, `MeasurementBook` **conviviendo** con `Site`,
   `ManualModule`, `CatalogModule`; OpenAPI regenerado si cambia una frontera.
 - Depende de: F1-001 · Ancla: `backend/src/sunergy/contracts.py:16-99`
@@ -140,7 +150,7 @@ y atraviesa S0→S8 completo.
 - Acepta si: los tres comandos en verde y ningún contrato previo eliminado.
 - Brazo: `arch` agy neon-high · Audita: codex astra
 
-**F1-004 · Validación en frontera · 1**
+**F1-004 · Validación en frontera · 1** Clase: estructural.
 - Produce: `backend/tests/contracts/`. Depende de: F1-003.
 - Acepta si: una serie sin `ghi` falla al entrar. · `arch` neon-high · audita codex astra
 
@@ -152,78 +162,78 @@ y atraviesa S0→S8 completo.
 
 **F2-001 · Tres orígenes · 2** — Produce `backend/src/sunergy/plate.py`. Depende de F1-003.
 Acepta si preset, manual y CEC producen C-06 con sus 14 claves, con uno y dos módulos.
-Ancla `Input_File_DIV_Mac_Informe.py:474`. `build` agy · audita codex astra.
+Ancla `Input_File_DIV_Mac_Informe.py:474`. `build` agy · audita codex astra. Clase: estructural.
 
 **F2-002 · Fixture del catálogo · 1** — Produce `tests/fixtures/legacy/cec/` o fixture sintético con
 provenance. Depende de —. Ancla `config/sources.yaml:28` (`Libro1.xlsx`, hoy `missing`).
-Acepta si el fixture existe, está hasheado y un test lo lee. `build` agy · audita codex astra.
+Acepta si el fixture existe, está hasheado y un test lo lee. `build` agy · audita codex astra. Clase: estructural.
 
 **F2-003 · Paridad del preset · 1** — Depende de F2-001 y F0-003. Acepta si las 14 claves coinciden
-exactamente con `Placa_Prueba`. `build` agy · audita codex astra.
+exactamente con `Placa_Prueba`. `build` agy · audita codex astra. Clase: estructural.
 
 **F2-004 · `B-06` capturado y corregido · 1** — Depende de F2-001 y F0-003. Acepta si existe captura
 del `INSERT` legacy con entradas manuales **y** el test del preset sigue en verde tras la corrección.
-`build` agy · audita codex astra.
+`build` agy · audita codex astra. Clase: conductual (mixta: captura + corrección, con criterio de aceptación separado por clase).
 
 **B2 · S1 clima — 7**
 
 **F2-005 · Clima normalizado · 3** — Produce `backend/src/sunergy/weather.py`. Depende de F1-003.
 Acepta si TMY fija 60 min, SY admite varios años y 60/30/15/5, e índice `Time` está garantizado.
-Ancla `Primer_Funcion_Clima.py:92,138`. `build` agy · audita codex astra.
+Ancla `Primer_Funcion_Clima.py:92,138`. `build` agy · audita codex astra. Clase: estructural.
 
 **F2-006 · Paridad de columnas de clima · 4** — Depende de F2-005 y F0-003. Acepta si **solo** las
 columnas meteorológicas del `g_` coinciden. La comparación del `g_` completo es de F2-010.
-`build` agy · audita codex astra.
+`build` agy · audita codex astra. Clase: estructural.
 
 **B3 · S2 POA — 5**
 
 **F2-007 · POA sin mutación · 2** — Produce `backend/src/sunergy/poa.py`. Depende de F2-005.
 Acepta si la serie de entrada queda intacta y hay orientación automática y explícita, con lat/lon.
-Ancla `Posicion_Solar.py:36-43`. `build` agy · audita codex astra.
+Ancla `Posicion_Solar.py:36-43`. `build` agy · audita codex astra. Clase: estructural.
 
 **F2-008 · Paridad POA · 3** — Depende de F2-007 y F0-003. Acepta si las cinco columnas `Poa_*`
-coinciden con la tolerancia aprobada. `build` agy · audita codex astra.
+coinciden con la tolerancia aprobada. `build` agy · audita codex astra. Clase: estructural.
 
 **B4 · S3 térmico — 6**
 
 **F2-009 · Tres modelos · 3** — Produce `backend/src/sunergy/thermal.py`. Depende de F2-007.
 Acepta si Faiman, Sandia y NOCT se seleccionan por tabla y sus parámetros llegan desde la petición.
-Ancla `Input_File_DIV_Mac_Informe.py:723,770`. `build` agy · audita codex astra.
+Ancla `Input_File_DIV_Mac_Informe.py:723,770`. `build` agy · audita codex astra. Clase: estructural.
 
 **F2-010 · Paridad Faiman y `g_` completo · 2** — Depende de F2-009. Acepta si `TFeinman` y el `g_`
-completo coinciden columna a columna. `build` agy · audita codex astra.
+completo coinciden columna a columna. `build` agy · audita codex astra. Clase: estructural.
 
 **F2-011 · Sandia y NOCT ejecutables · 1** — Depende de F2-009. Acepta si cada uno produce su columna
 con su contrato y falla explícito si falta un dato. Estado esperado: **ejecutable, paridad pendiente**.
-`build` agy · audita codex astra.
+`build` agy · audita codex astra. Clase: estructural.
 
 **B5 · S4 serie anual — 15**
 
 **F2-012 · Siete combinaciones · 7** — Produce `backend/src/sunergy/electrical.py`. Depende de F2-010.
 Acepta si F, S, N, F+S, F+N, S+N y F+S+N producen su contrato con uno y dos módulos.
-`build` agy · audita codex astra.
+`build` agy · audita codex astra. Clase: estructural.
 
 **F2-013 · Paridad del `PE_` · 5** — Depende de F2-012 y F0-003. Acepta si las 8.760 filas coinciden.
-`build` agy · audita codex astra.
+`build` agy · audita codex astra. Clase: estructural.
 
 **F2-014 · `B-01/02/03/08` · 3** — Depende de F2-012. Acepta si cada defecto tiene su captura y su
-decisión explícita en `docs/implicaciones.md`. `build` agy · audita codex astra.
+decisión explícita en `docs/implicaciones.md`. `build` agy · audita codex astra. Clase: estructural.
 
 **B6 · S5 extremos — 6**
 
 **F2-015 · Extremos y casos de curva · 3** — Produce `backend/src/sunergy/summary.py`.
 Depende de F2-012. Acepta si la tabla se construye una vez y se filtra por modelo activo, con
-uno y dos módulos (`resume2`). `build` agy · audita codex astra.
+uno y dos módulos (`resume2`). `build` agy · audita codex astra. Clase: estructural.
 
 **F2-016 · Paridad de extremos · 2** — Depende de F2-015 y F0-003. Acepta si coinciden valores, orden
-y **etiquetas**, incluidas las erróneas del original. `build` agy · audita codex astra.
+y **etiquetas**, incluidas las erróneas del original. `build` agy · audita codex astra. Clase: estructural.
 
 **F2-017 · `B-04/05/07` · 1** — Depende de F2-015. Acepta si cada uno está caracterizado en
-`docs/implicaciones.md`. `build` agy · audita codex astra.
+`docs/implicaciones.md`. `build` agy · audita codex astra. Clase: estructural.
 
 **B7 · S6 curvas — 11**
 
-**F2-021 · Libro de mediciones · 3** *(se ejecuta antes de B7 por dependencia)*
+**F2-021 · Libro de mediciones · 3** *(se ejecuta antes de B7 por dependencia)* Clase: conductual.
 - Produce: `backend/src/sunergy/measurements.py`.
 - Depende de: F2-002 · Ancla: `Input_File_DIV_Mac_Informe.py:5700` (`Info` y hojas individuales)
 - Acepta si `Info` se localiza por nombre, los bytes se preservan y la identidad placa-libro se valida
@@ -233,30 +243,30 @@ y **etiquetas**, incluidas las erróneas del original. `build` agy · audita cod
 **F2-018 · PE, VE y CI con sus variantes · 7** — Produce `backend/src/sunergy/iv.py`.
 Depende de F2-021. Acepta si PE cubre `IV_R`, `IV_R1`, `IV_R2`; VE recibe su rejilla (G,T) con su
 gamma; CI cubre `IV_CI`, `IV_CI2` y la ruta sin corrección. Ancla `GIU_Final_Presetacion.py:4282,4320`.
-`build` agy · audita codex astra.
+`build` agy · audita codex astra. Clase: estructural.
 
 **F2-019 · Paridad PE · 2** — Depende de F2-018 y F0-003. Acepta si curva y tabla coinciden con la
 tolerancia aprobada, con rejilla, parámetros de ajuste y De Soto comparados por separado.
-`build` agy · audita codex astra.
+`build` agy · audita codex astra. Clase: estructural.
 
 **F2-020 · VE, CI y simulación ejecutables · 2** — Depende de F2-018. Acepta si cada ruta llega a su
 consumidor con resultado o fallo declarado; `B-09` caracterizado. Paridad pendiente.
-`build` agy · audita codex astra.
+`build` agy · audita codex astra. Clase: estructural.
 
 **B8 · S7 corrección y estadística — 10**
 
 **F2-022 · `IV_sim` y `Tmod` por `Voc` · 2** — Depende de F2-018. Acepta si la cadena
-sensor → derivado → corrección está separada y declarada. `build` agy · audita codex astra.
+sensor → derivado → corrección está separada y declarada. `build` agy · audita codex astra. Clase: estructural.
 
 **F2-023 · Corrección M2 y M2N · 3** — Produce `backend/src/sunergy/correction.py`.
 Depende de F2-021, F2-022. Acepta si incluye `Rs_e`, `find_k_sweep`, `Temperature_coeffs`,
 `linear_fit`, `minimos`/`minimos_s` y las acciones `Medidos`, `Simulados`, `Simu_Med`.
-Ancla `docs/legacy-refactorizacion/02-historia-del-dato.md:271-276`. `build` agy · audita codex astra.
+Ancla `docs/legacy-refactorizacion/02-historia-del-dato.md:271-276`. `build` agy · audita codex astra. Clase: estructural.
 
 **F2-024 · Bootstrap y `Comprobacion` · 2** — Depende de F2-023.
 Acepta si 3.000 × 12 con media recortada al 5 % y `Comprobacion` n=30, df=29, ±3 %, con el estado
 inicial del generador conservado. Ancla `Input_File_DIV_Mac_Informe.py:8366`.
-`build` agy · audita codex astra.
+`build` agy · audita codex astra. Clase: estructural.
 
 ---
 
@@ -265,15 +275,15 @@ inicial del generador conservado. Ancla `Input_File_DIV_Mac_Informe.py:8366`.
 **F3-001 · Caso de uso extremo a extremo · 5** — Produce `backend/src/sunergy/application.py`.
 Depende de toda la Fase B. Acepta si una función recibe opciones, encadena S0–S7 y devuelve resultados
 o fallo explícito, **sin Dash, sin disco, sin HTTP**, verificado con un test offline.
-`arch` agy neon-high · audita codex astra.
+`arch` agy neon-high · audita codex astra. Clase: conductual.
 
 **F3-002 · Pantalla Dash · 7** — Produce `frontend/` Dash que consume el caso de uso.
 Depende de F3-001. Acepta si no hay aritmética en callbacks, todos los controles del legacy están
 presentes, y los valores mostrados coinciden con la captura de pantalla del MVP — **no consigo misma**.
-`build-agy` agy hydrogen-high · audita codex astra.
+`build-agy` agy hydrogen-high · audita codex astra. Clase: conductual.
 
 **F3-003 · Cierre · 3** — Produce `docs/implicaciones.md` completo y dictamen cruzado.
-Depende de F3-002. `review` codex astra · audita agy hydrogen-high.
+Depende de F3-002. `review` codex astra · audita agy hydrogen-high. Clase: estructural.
 
 ---
 
