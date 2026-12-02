@@ -17,7 +17,7 @@ proveedores, y se dejó lista para ejecutar en cuanto el dueño apruebe el MVP y
 
 - Ruta: `/Users/edgar/desarrollo/SUNERGY`
 - Rama: `docs/legacy-refactorizacion` · HEAD: `0071d3b`
-- Sin commit. `PLAN.md`, `KANBAN.md`, `docs/implicaciones.md` son nuevos y sin seguimiento.
+- Sin commit. `PLAN.md`, `KANBAN.md`, `docs/implicaciones.md` son nuevos y sin seguimiento; `config/sources.yaml`, `KANBAN.md` y `HANDOFF.md` actualizados para el cierre documental de `F0-001`.
 - **Nunca**: `push`, `reset`, `rebase`, `checkout`, `clean`.
 
 ## Qué está hecho
@@ -28,6 +28,12 @@ proveedores, y se dejó lista para ejecutar en cuanto el dueño apruebe el MVP y
 - `docs/implicaciones.md` creado vacío, con su formato.
 - Dos auditorías cruzadas del plan (AGY y Codex, a ciegas). Ambas dijeron **NO APTO** al plan v1;
   el v3 absorbe sus hallazgos. Dictámenes en `docs/auditorias/`.
+- **F0-001 cerrado documentalmente (`[I][E][ ]`, pendiente auditoría cruzada de `agy hydrogen-high`):**
+  fixture TMY del MVP (Temixco, 18.84045 / -99.23625) congelado en `tests/fixtures/legacy/tmy/raw/`
+  (`tmy.csv` con 8 760 filas, `request.json`, `meta.json`), registrado como `legacy_tmy_frozen` en
+  `config/sources.yaml` y marcado `[I][E][ ]` en `KANBAN.md`. Acreditado por
+  `backend/tests/test_capture_integrity.py -k tmy_offline` (1 ejecutado, 0 omitidos, verificado con
+  sockets bloqueados).
 
 ## Decisiones tomadas en esta sesión
 
@@ -47,21 +53,15 @@ proveedores, y se dejó lista para ejecutar en cuanto el dueño apruebe el MVP y
 
 ## Siguiente paso exacto
 
-Los seis preparativos, en este orden:
+**F0-002 — Ejecución aislada por corrida** (`scripts/capture/capture_mvp.py`):
 
-1. **Inyector de briefing** — el briefing inyectado apunta a `00_Meta/REGLAS.md` con rutas relativas,
-   pero el brazo trabaja en el repo del proyecto y no lo encuentra. Reparación mínima, reversible,
-   con verificación antes/después. No tocar políticas ni routing.
-2. **ARM64** — la suite no colecciona en `Darwin arm64`; `replay.py` solo acepta x86_64.
-3. **Explorar el legacy en copia aislada** — fotografiar el panel: controles, valores por defecto,
-   si el preset de 250 W existe. No capturar benchmark todavía.
-4. **Precisión real de los CSV** → derivar tolerancias con evidencia.
-5. **Propuesta de MVP** concreto.
-6. **Reporte al vault** y actualización de decisiones.
+1. Implementar `scripts/capture/capture_mvp.py` con directorio nuevo y propio por corrida (rechazar destino existente) para aislar el borrado por patrón del legacy.
+2. Verificar con dos corridas seguidas que los hashes resultantes sean idénticos.
+3. Mantener pendiente la auditoría cruzada de `F0-001` (`agy hydrogen-high`) y los preparativos previos aún abiertos (p. ej. soporte ARM64 para la suite antes de `F0-002`).
 
 ## Bloqueos conocidos
 
-- TMY: credencial NREL autorizada o caché local. **Buscar primero**; no pedir sin haber comprobado.
+- TMY (`F0-001`): resuelto; fixture congelado en `tests/fixtures/legacy/tmy/raw/` y verificado offline.
 - `Libro1.xlsx`: ausente (`config/sources.yaml` → `missing`).
 - Libro de 30 curvas medidas: ausente.
 - Suite no ejecutable en ARM64.

@@ -25,6 +25,12 @@ sources:
     description: Read-only source evidence at the inspected revision; byte inventory retained.
     consumer: docs/reproduction.md and isolated independent capture scripts
     refresh: Explicit baseline revision selection; never reset the local checkout.
+  - id: legacy_tmy_frozen
+    status: available_evidence
+    location: tests/fixtures/legacy/tmy/raw/
+    description: MVP case TMY (Temixco, 18.84045 / -99.23625) captured with the legacy environment (pvlib 0.15.0) and frozen with its sha256.
+    consumer: backend/tests/test_capture_integrity.py (-k tmy_offline) and planned offline MVP replay.
+    refresh: Recapture into a new isolated directory via scripts/capture/capture_tmy.py and review differences; never silently replace the frozen snapshot.
   - id: legacy_module_workbook
     status: missing
     location: Libro1.xlsx

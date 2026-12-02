@@ -1,0 +1,22 @@
+{
+  "latitude": 18.84045,
+  "longitude": -99.23625,
+  "year": "tmy",
+  "time_step": 60,
+  "parameters": [
+    "air_temperature",
+    "dew_point",
+    "dhi",
+    "dni",
+    "ghi",
+    "surface_albedo",
+    "surface_pressure",
+    "wind_direction",
+    "wind_speed"
+  ],
+  "leap_day": false,
+  "utc": false,
+  "map_variables": true,
+  "url": "https://developer.nlr.gov/api/nsrdb/v2/solar/nsrdb-GOES-tmy-v4-0-0-download.csv",
+  "timeout": 6000
+}

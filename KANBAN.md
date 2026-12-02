@@ -15,7 +15,7 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 
 ## En curso
 
-- [ ] **F0-001** (4) · `[ ][ ][ ]` — Clima reproducible y congelado
+- [ ] **F0-001** (4) · `[I][E][ ]` — Clima reproducible y congelado
       `infra` codex sol · audita agy hydrogen-high
       files: `tests/fixtures/legacy/tmy/raw/`, `config/sources.yaml`
 
@@ -97,6 +97,7 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 - `Faiman` y `NOCT` puntuales — capturados y comparados.
 - Decisión de MVP y orientación registrada (inclinación = latitud).
 - Tolerancias aprobadas el 2026-12-02 con la regla de comentario referenciado.
+- `F0-001` (`[I][E][ ]`) — Clima reproducible y congelado · clase: `estructural` · brazo: `infra` (Codex sol) · prueba: `pytest backend/tests/test_capture_integrity.py -k tmy_offline` (con sockets bloqueados) · casos: 1 ejecutado, 0 omitidos.
 
 ## Preparativos en curso (fuera de los 100 puntos)
 
@@ -109,7 +110,7 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 
 ## Bloqueos declarados
 
-- `F0-001` requiere TMY: credencial NREL autorizada **o** caché local existente.
+- `F0-001` requiere TMY: credencial NREL autorizada **o** caché local existente (resuelto: fixture congelado en `tests/fixtures/legacy/tmy/raw/`).
 - `F2-002` requiere `Libro1.xlsx` (hoy `missing` en `config/sources.yaml`).
 - `F2-021` requiere el libro de 30 curvas medidas.
 - `F3-002` depende de la decisión de interfaz (resuelta: Dash activo, Next.js congelado).
