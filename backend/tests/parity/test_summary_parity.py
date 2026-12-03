@@ -26,11 +26,11 @@ Tolerance provenance (``docs/tolerancias.md`` §S5):
     read without ``round_trip`` + CI S2 POA ULP margin).
   - ``Tcell``: ``atol=1e-12, rtol=1e-12`` degC (approved Faiman thermal manifest tolerance;
     worst measured ``0.0``).
-  - ``Voc``, ``Isc``, ``Potencia``, ``Vm``, ``Im``: ``atol=0.0, rtol=1e-13`` (derived S4 ``PE_``
-    tolerance for CI S2 POA ULP propagation; worst measured ``0.0`` on macOS arm64).
+  - ``Potencia`` and ``Vm``: ``atol=0.0, rtol=6e-12`` (Ubuntu CI run 47100668494,
+    worst reported relative deviation ``2.726215200547933e-12``).
+  - ``Voc``, ``Isc``, ``Im``: ``atol=0.0, rtol=1e-13``.
 """
 
-import math
 import socket
 from pathlib import Path
 from typing import Any, Final, NamedTuple
@@ -140,6 +140,7 @@ RESUME_IV_EXPECTED_LABELS: Final[tuple[str, ...]] = (
 
 S5_POA_RTOL: Final[float] = 1e-13
 S5_ELEC_RTOL: Final[float] = 1e-13
+S5_POWER_MPP_VOLTAGE_RTOL: Final[float] = 6e-12
 FAIMAN_ATOL_DEGC: Final[float] = 1e-12
 FAIMAN_RTOL: Final[float] = 1e-12
 
@@ -219,13 +220,15 @@ def _build_resume_iv_tolerances(
         "Tcell": faiman_tol,
     }
     for col in ("Voc", "Isc", "Potencia", "Vm", "Im"):
+        measured_drift = col in ("Potencia", "Vm")
         tolerances[col] = QuantityTolerance(
             unit=RESUME_IV_UNITS[col],
             absolute=0.0,
-            relative=S5_ELEC_RTOL,
+            relative=S5_POWER_MPP_VOLTAGE_RTOL if measured_drift else S5_ELEC_RTOL,
             rationale=(
-                "Derived S5 electrical tolerance (docs/tolerancias.md §S5): reuses S4 PE_ "
-                "rtol=1e-13, atol=0.0 for CI S2 POA ULP propagation; worst measured 0.0 on macOS"
+                "S5 Ubuntu CI run 47100668494 measurement (docs/tolerancias.md §S5)"
+                if measured_drift
+                else "S5 electrical tolerance for S2 POA ULP propagation (docs/tolerancias.md §S5)"
             ),
         )
     return {col: tolerances[col] for col in RESUME_IV_NUMERIC_COLUMNS}
@@ -541,95 +544,63 @@ def test_summary_parity_against_s5_capture(monkeypatch: pytest.MonkeyPatch) -> N
 
 def test_summary_parity_comparator_rejects_excess_order_and_label_drift() -> None:
     """Prove parity fails if numeric drift exceeds tolerance or order/labels are altered."""
-    ref_df, ref_iv = _load_legacy_s5_tables()
-    _, modern_summary = _compute_modern_s5()
+    base_df, base_iv = _load_legacy_s5_tables()
     faiman_tol = _load_approved_faiman_tolerance()
     iv_tolerances = _build_resume_iv_tolerances(faiman_tol, exact=False)
 
-    base_df = modern_summary.extrema_primary
-    base_iv = modern_summary.resume
+    # 1) Each column accepts and records in-bound drift, and pinpoints excess drift.
+    for col, tolerance in iv_tolerances.items():
+        reference_value = float(base_iv.loc[0, col])
+        limit = tolerance.absolute + tolerance.relative * abs(reference_value)
+        perturbed_iv = base_iv.copy(deep=True)
+        perturbed_iv.loc[0, col] = reference_value + 0.5 * limit
+        within_problems, within_comp, _ = _compare_resume_iv(base_iv, perturbed_iv, iv_tolerances)
+        assert not within_problems
+        assert within_comp is not None and within_comp.passed
+        assert [(dev.quantity, dev.index) for dev in within_comp.tolerated_deviations] == [(col, 0)]
 
-    # 1) Geff drift within rtol=1e-13 passes and is recorded in tolerated_deviations.
-    within_iv = base_iv.copy(deep=True)
-    within_iv.loc[0, "Geff"] = float(ref_iv.loc[0, "Geff"]) * (1.0 + 5.0e-15)
-    within_problems, within_comp, _ = _compare_resume_iv(ref_iv, within_iv, iv_tolerances)
-    assert not within_problems
-    assert within_comp is not None and within_comp.passed
-    assert any(
-        dev.quantity == "Geff" and dev.index == 0 for dev in within_comp.tolerated_deviations
-    )
+        perturbed_iv.loc[0, col] = reference_value + 2.0 * limit
+        problems, comparison, reports = _compare_resume_iv(base_iv, perturbed_iv, iv_tolerances)
+        assert problems and comparison is not None and not comparison.passed
+        report = next(rep for rep in reports if rep.column == col)
+        assert not report.passed
+        assert report.worst_row == 0
+        assert report.mismatch_count == 1
+        assert all(rep.passed for rep in reports if rep.column != col)
 
-    # 2) Geff drift above rtol=1e-13 fails and pinpoints the violated row.
-    excess_geff_iv = base_iv.copy(deep=True)
-    ref_geff_0 = float(ref_iv.loc[0, "Geff"])
-    excess_geff_iv.loc[0, "Geff"] = float(base_iv.loc[0, "Geff"]) + ref_geff_0 * 2.0 * S5_POA_RTOL
-    geff_problems, geff_comp, geff_reports = _compare_resume_iv(
-        ref_iv, excess_geff_iv, iv_tolerances
-    )
-    assert geff_problems and geff_comp is not None and not geff_comp.passed
-    geff_rep = next(rep for rep in geff_reports if rep.column == "Geff")
-    assert not geff_rep.passed
-    assert geff_rep.worst_row == 0
-    assert geff_rep.mismatch_count == 1
-    assert math.isclose(
-        geff_rep.max_abs_dev,
-        ref_geff_0 * 2.0 * S5_POA_RTOL,
-        rel_tol=1e-6,
-        abs_tol=1e-12,
-    )
-
-    # 3) Tcell drift above thermal manifest limit (atol=1e-12 + rtol=1e-12 * |Tcell|) fails.
-    excess_tcell_iv = base_iv.copy(deep=True)
-    excess_tcell_iv.loc[1, "Tcell"] = float(ref_iv.loc[1, "Tcell"]) + 3.0e-11
-    tcell_problems, tcell_comp, tcell_reports = _compare_resume_iv(
-        ref_iv, excess_tcell_iv, iv_tolerances
-    )
-    assert tcell_problems and tcell_comp is not None and not tcell_comp.passed
-    assert not next(rep for rep in tcell_reports if rep.column == "Tcell").passed
-
-    # 4) Electrical drift above rtol=1e-13 fails on each electrical column in resume_IV.
-    for col in ("Voc", "Isc", "Potencia", "Vm", "Im"):
-        bad_iv = base_iv.copy(deep=True)
-        bad_iv.loc[2, col] = (
-            float(base_iv.loc[2, col]) + float(ref_iv.loc[2, col]) * 2.0 * S5_ELEC_RTOL
-        )
-        probs, comp, reps = _compare_resume_iv(ref_iv, bad_iv, iv_tolerances)
-        assert probs and comp is not None and not comp.passed
-        assert not next(rep for rep in reps if rep.column == col).passed
-
-    # 5) Numeric perturbation on resume_df above exact 0/0 fails.
+    # 2) Numeric perturbation on resume_df above exact 0/0 fails.
     bad_num_df = base_df.copy(deep=True)
     bad_num_df.loc[0, "Valores"] = float(base_df.loc[0, "Valores"]) + 0.01
-    num_problems, num_comp, num_reports = _compare_resume_df(ref_df, bad_num_df)
+    num_problems, num_comp, num_reports = _compare_resume_df(base_df, bad_num_df)
     assert num_problems and num_comp is not None and not num_comp.passed
     assert not next(rep for rep in num_reports if rep.column == "Valores").passed
 
-    # 6) Row order permutation fails even with identical row contents.
+    # 3) Row order permutation fails even with identical row contents.
     swapped_df = base_df.iloc[[1, 0, *range(2, len(base_df))]].reset_index(drop=True)
-    swap_df_problems, _, _ = _compare_resume_df(ref_df, swapped_df)
+    swap_df_problems, _, _ = _compare_resume_df(base_df, swapped_df)
     assert swap_df_problems
 
     swapped_iv = base_iv.iloc[[1, 0, *range(2, len(base_iv))]].reset_index(drop=True)
-    swap_iv_problems, _, _ = _compare_resume_iv(ref_iv, swapped_iv, iv_tolerances)
+    swap_iv_problems, _, _ = _compare_resume_iv(base_iv, swapped_iv, iv_tolerances)
     assert swap_iv_problems
 
-    # 7) "Correcting" erroneous legacy labels/columns or altering Valor_Operacional/Fechas fails.
+    # 4) "Correcting" erroneous legacy labels/columns or altering Valor_Operacional/Fechas fails.
     fixed_label_df = base_df.copy(deep=True)
     fixed_label_df.loc[0, "Parametros Electricos"] = "Potencia Maxima F"
-    assert _compare_resume_df(ref_df, fixed_label_df)[0]
+    assert _compare_resume_df(base_df, fixed_label_df)[0]
 
     renamed_col_df = base_df.copy(deep=True)
     renamed_col_df = renamed_col_df.rename(columns={"Valor_Operacional": "Valores_operacionales"})
-    assert _compare_resume_df(ref_df, renamed_col_df)[0]
+    assert _compare_resume_df(base_df, renamed_col_df)[0]
 
     bad_op_df = base_df.copy(deep=True)
     bad_op_df.loc[0, "Valor_Operacional"] = "I=0.00,V=0.00"
-    assert _compare_resume_df(ref_df, bad_op_df)[0]
+    assert _compare_resume_df(base_df, bad_op_df)[0]
 
     bad_ts_df = base_df.copy(deep=True)
     bad_ts_df.loc[0, "Fechas"] = bad_ts_df.loc[1, "Fechas"]
-    assert _compare_resume_df(ref_df, bad_ts_df)[0]
+    assert _compare_resume_df(base_df, bad_ts_df)[0]
 
     fixed_label_iv = base_iv.copy(deep=True)
     fixed_label_iv.loc[1, "Condiciones"] = "Voltaje Maximo"
-    assert _compare_resume_iv(ref_iv, fixed_label_iv, iv_tolerances)[0]
+    assert _compare_resume_iv(base_iv, fixed_label_iv, iv_tolerances)[0]

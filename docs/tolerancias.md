@@ -172,18 +172,45 @@ completa `S0 → S1 → S2 → S3 → S4 → S5` en memoria desde `tmy.csv` cont
 [meta.json S5](../tests/fixtures/legacy/s5/meta.json) (`resume_df.csv`: 10 filas × 6 columnas = 60
 campos; `resume_IV.csv`: 5 filas × 8 columnas = 40 campos):
 
-| Magnitud | Tolerancia | Motivo | Evidencia medida (macOS arm64; propagación CI `S2`) | Fecha |
+| Magnitud | Tolerancia | Motivo | Evidencia medida (macOS arm64 y CI Ubuntu) | Fecha |
 |---|---|---|---|---|
 | S5 · `resume_df.csv` · rótulos (`Parametros Electricos`, `Valor_Operacional`, `Fechas`) y numéricos (`Valores`, `Temperaturas[C°]`, `Irradiancia_Efectiva`) | `rtol = 0.0`, `atol = 0.0` (igualdad exacta en los 60 campos) | Redondeo legado `frame.round(2)` y cadenas `.2f` sin cambio de fila ni de borde `.xx5` (distancia mínima medida `0.01124` en `29.10511 * 100`) | `max_abs = 0.0`, `mismatches = 0` en las 10 filas × 6 columnas (`S0 → S5` y `PE_2019_8760.csv → S5`). | 2026-12-03 |
 | S5 · `resume_IV.csv` · `Condiciones` (rótulos y orden) | Igualdad exacta (5/5 filas) | Reproducción literal del orden y rótulos heredados (incluyendo `B-05` `"Temperatura Minima"`) | `5/5` rótulos exactos en el mismo orden. | 2026-12-03 |
 | S5 · `resume_IV.csv` · `Geff` (`W/m²`) | `rtol = 1e-13`, `atol = 0.0` (peor caso medido `1.1591e-16` relativo / `1.1369e-13` W/m²; margen `1e-13`, ≈860× el peor medido y ≈60× la propagación CI de `S2 POA`) | Reutiliza el criterio S2/S4 `Poa_global`; 1 ULP al releer `g_2019_8760.csv` en legacy sin `round_trip` y ruido `float64` multiplataforma de `S2 POA`; desde `PE_2019_8760.csv` con `round_trip` coincide a `0` | Peor caso medido en `S0 → S5`: fila 3 (`Temperatura maxima`, `2019-01-07 12:30:00-06:00`), `cand = 980.7964383061843`, `ref = 980.7964383061844`, `abs = 1.1368683772161603e-13`, `rel = 1.159127758640222e-16`, `non_finite = 0`. | 2026-12-03 |
 | S5 · `resume_IV.csv` · `Tcell` (`°C`) | `rtol = 1e-12`, `atol = 1e-12` | Tolerancia aprobada de S3 Faiman en manifiesto térmico | `max_abs = 0.0`, `max_rel = 0.0` en `S0 → S5` y en `PE_2019_8760.csv → S5` (`non_finite = 0`). | 2026-12-03 |
-| S5 · `resume_IV.csv` · `Voc`, `Isc`, `Potencia`, `Vm`, `Im` (`V`, `A`, `W`) | `rtol = 1e-13`, `atol = 0.0` (peor caso medido `0.0` en macOS arm64) | Conserva el margen original de S4 `PE_` frente a posible propagación de 1 ULP en `S2 POA` en CI. | `max_abs = 0.0`, `max_rel = 0.0` en las 5 filas × 5 columnas (`non_finite = 0`) tanto en `S0 → S5` como en `PE_2019_8760.csv → S5`. | 2026-12-03 |
+| S5 · `resume_IV.csv` · `Voc`, `Isc`, `Im` (`V`, `A`, `A`) | `rtol = 1e-13`, `atol = 0.0` | Conserva el margen original frente a la posible propagación de 1 ULP en `S2 POA`. | En macOS arm64, `max_abs = 0.0`, `max_rel = 0.0` en las 5 filas de cada columna (`non_finite = 0`) en `S0 → S5` y en `PE_2019_8760.csv → S5`. | 2026-12-03 |
+| S5 · `resume_IV.csv` · `Potencia` (W), `Vm` (V) | `rtol = 6e-12`, `atol = 0.0` (antes `rtol = 1e-13`) | Margen de ≈2.20× el peor error relativo reportado en CI Ubuntu. | Desviaciones en la fila 0 de `S0 → S5`, detalladas abajo. La cadena aislada desde `PE_2019_8760.csv` exige igualdad exacta. | 2026-12-03 |
 
-#to-review — Desviación tolerada provisionalmente (`Geff`, `Voc`, `Isc`, `Potencia`, `Vm`, `Im` con
-`rtol=1e-13, atol=0.0`; `Tcell` con `1e-12 / 1e-12` del manifiesto térmico; `resume_df` a `0 / 0`)
-para la paridad `S0 → S5` contra `tests/fixtures/legacy/s5/`; `meta.json` solo fija integridad por
-bytes y la revisión cruzada sigue pendiente.
+Run de Ubuntu `47100668494`, cifras reportadas en el encargo para la fila 0 (`Potencia Maxima`):
+
+| Magnitud | Candidato | Referencia | Desviación absoluta | Desviación relativa |
+|---|---:|---:|---:|---:|
+| `Potencia` | `231.27719597563117` W | `231.27719597626168` W | `6.305072020040825e-10` W | `2.7261970180094964e-12` |
+| `Vm` | `24.986924019587278` V | `24.986924019655397` V | `6.8119732077320805e-11` V | `2.726215200547933e-12` |
+
+Con `atol=0`, se calcula `abs(candidato - referencia) / abs(referencia)`. Dos veces el mayor
+cociente reportado da `5.452430401095866e-12`. Redondear hacia arriba a una cifra significativa
+da `6e-12` (≈2.20×), con el mismo margen relativo para las dos salidas del punto de máxima potencia.
+La deriva de `fit_cec_sam` descrita en S4 se propaga a estas magnitudes.
+
+#to-review #to-review-fase2 — El nuevo límite de `Potencia` y `Vm` aplica a `S0 → S5`.
+La revisión cruzada de los criterios provisionales de S5 sigue pendiente. Los metadatos de S5
+fijan la integridad de los archivos por bytes.
+
+### S6 · Curva PE del MVP — residuo de un diodo sobre la captura (provisional)
+
+El test de S6 evalúa el residuo implícito de la ecuación de un diodo con los parámetros De Soto
+calculados en la plataforma de ejecución y los 500 pares `(V, I)` de `PE_figure.json`.
+El máximo reportado en el run de Ubuntu `47100668494` fue `2.8410493443931095e-08` A, frente
+al límite anterior de `1e-10` A. Dos veces el máximo da `5.682098688786219e-08` A.
+Redondear hacia arriba a una cifra significativa da el nuevo límite absoluto
+`max(abs(residuo)) < 6e-8 A` (≈2.11×).
+[test_pe_curve_parity.py](../backend/tests/parity/test_pe_curve_parity.py)
+
+#to-review #to-review-fase2 — El límite cubre el residuo al aplicar un ajuste de otra plataforma
+a los puntos capturados. La ruta aislada `S5 → S6` vuelve a calcular `fit_cec_sam` y usa los mismos
+límites por magnitud que `S0 → S6` para los 500 pares `(V, I)`, en lugar de exigir además igualdad
+exacta de coordenadas. La tabla PE redondeada sigue exigiendo igualdad exacta.
 
 ## Regla de no finitos
 

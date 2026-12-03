@@ -436,16 +436,22 @@ def test_pe_rtol_covers_measured_ubuntu_deviation(
 def test_pe_parity_comparator_tolerates_within_bound_and_rejects_excess() -> None:
     """Verify S4 tolerances accept in-bound drift, reject excess, and reject bad inputs."""
     reference = _load_legacy_pe_reference(MVP_PE_CSV)
-    baseline = _compute_modern_pe()
     tolerances = _build_pe_tolerances(_load_approved_faiman_tolerance())
 
     peak_row = int(reference["Pmax_F"].to_numpy(dtype=np.float64).argmax())
-    peak_pmax = float(reference.iloc[peak_row, reference.columns.get_loc("Pmax_F")])
+    pmax_col = reference.columns.get_loc("Pmax_F")
+    temp_col = reference.columns.get_loc("T_Feinman")
+    peak_pmax = float(reference.iloc[peak_row, pmax_col])
+    temperature = float(reference.iloc[10, temp_col])
+    pmax_tol = tolerances["Pmax_F"]
+    temp_tol = tolerances["T_Feinman"]
+    pmax_limit = pmax_tol.absolute + pmax_tol.relative * abs(peak_pmax)
+    temp_limit = temp_tol.absolute + temp_tol.relative * abs(temperature)
 
     # 1) Perturbations strictly within derived tolerances pass and are recorded.
-    within_bound = baseline.copy(deep=True)
-    within_bound.iloc[peak_row, within_bound.columns.get_loc("Pmax_F")] += peak_pmax * 5.0e-15
-    within_bound.iloc[10, within_bound.columns.get_loc("T_Feinman")] += 5.0e-13
+    within_bound = reference.copy(deep=True)
+    within_bound.iloc[peak_row, pmax_col] = peak_pmax + 0.5 * pmax_limit
+    within_bound.iloc[10, temp_col] = temperature + 0.5 * temp_limit
     within_comp, within_reports = _evaluate_pe_columns(
         reference=reference,
         candidate=within_bound,
@@ -462,9 +468,9 @@ def test_pe_parity_comparator_tolerates_within_bound_and_rejects_excess() -> Non
         dev.quantity == "T_Feinman" and dev.index == 10 for dev in within_comp.tolerated_deviations
     )
 
-    # 2) Perturbation above the S4 Pmax_F rtol fails and pinpoints worst_row.
-    above_bound = baseline.copy(deep=True)
-    above_bound.iloc[peak_row, above_bound.columns.get_loc("Pmax_F")] += peak_pmax * 2.0 * PE_RTOL
+    # 2) Perturbation above the Pmax_F limit fails and pinpoints worst_row.
+    above_bound = reference.copy(deep=True)
+    above_bound.iloc[peak_row, pmax_col] = peak_pmax + 2.0 * pmax_limit
     above_comp, above_reports = _evaluate_pe_columns(
         reference=reference,
         candidate=above_bound,
@@ -479,7 +485,7 @@ def test_pe_parity_comparator_tolerates_within_bound_and_rejects_excess() -> Non
     assert pmax_rep.mismatch_count == 1
     assert math.isclose(
         pmax_rep.max_abs_dev,
-        peak_pmax * 2.0 * PE_RTOL,
+        2.0 * pmax_limit,
         rel_tol=1e-6,
         abs_tol=1e-12,
     )
@@ -487,7 +493,7 @@ def test_pe_parity_comparator_tolerates_within_bound_and_rejects_excess() -> Non
 
     # 3) Zero-mask violation at night (ref == 0.0) fails immediately because atol == 0.0.
     night_row = int(np.flatnonzero(reference["Isc0_F"].to_numpy(dtype=np.float64) == 0.0)[0])
-    nonzero_night = baseline.copy(deep=True)
+    nonzero_night = reference.copy(deep=True)
     nonzero_night.iloc[night_row, nonzero_night.columns.get_loc("Isc0_F")] = 1.0e-12
     night_comp, night_reports = _evaluate_pe_columns(
         reference=reference,
