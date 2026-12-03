@@ -144,6 +144,28 @@ La comparación de paridad de la serie anual Faiman (`combination="F"`) en
 eléctricas S4 (`Gamma_F`, `Isc0_F`, `Voc_F`, `Imax_F`, `Vmax_F`, `Pmax_F`, `AF`) en `PE_2019_8760.csv`;
 las tolerancias formales de S4 siguen pendientes del manifiesto F0.
 
+### S5 · `resume_df` y `resume_IV` — desviación tolerada en paridad (provisional)
+
+La comparación de paridad de S5 (`combination="F"`, selección `[1]`, meses `1..12`, filtrado de
+ceros/NaN con 4 407 filas válidas) en
+[test_summary_parity.py](../backend/tests/parity/test_summary_parity.py) ejecuta la cadena moderna
+completa `S0 → S1 → S2 → S3 → S4 → S5` en memoria desde `tmy.csv` contra la captura
+[meta.json S5](../tests/fixtures/legacy/s5/meta.json) (`resume_df.csv`: 10 filas × 6 columnas = 60
+campos; `resume_IV.csv`: 5 filas × 8 columnas = 40 campos):
+
+| Magnitud | Tolerancia | Motivo | Evidencia medida (macOS arm64; propagación CI `S2`) | Fecha |
+|---|---|---|---|---|
+| S5 · `resume_df.csv` · rótulos (`Parametros Electricos`, `Valor_Operacional`, `Fechas`) y numéricos (`Valores`, `Temperaturas[C°]`, `Irradiancia_Efectiva`) | `rtol = 0.0`, `atol = 0.0` (igualdad exacta en los 60 campos) | Redondeo legado `frame.round(2)` y cadenas `.2f` sin cambio de fila ni de borde `.xx5` (distancia mínima medida `0.01124` en `29.10511 * 100`) | `max_abs = 0.0`, `mismatches = 0` en las 10 filas × 6 columnas (`S0 → S5` y `PE_2019_8760.csv → S5`). | 2026-12-03 |
+| S5 · `resume_IV.csv` · `Condiciones` (rótulos y orden) | Igualdad exacta (5/5 filas) | Reproducción literal del orden y rótulos heredados (incluyendo `B-05` `"Temperatura Minima"`) | `5/5` rótulos exactos en el mismo orden. | 2026-12-03 |
+| S5 · `resume_IV.csv` · `Geff` (`W/m²`) | `rtol = 1e-13`, `atol = 0.0` (peor caso medido `1.1591e-16` relativo / `1.1369e-13` W/m²; margen `1e-13`, ≈860× el peor medido y ≈60× la propagación CI de `S2 POA`) | Reutiliza el criterio S2/S4 `Poa_global`; 1 ULP al releer `g_2019_8760.csv` en legacy sin `round_trip` y ruido `float64` multiplataforma de `S2 POA`; desde `PE_2019_8760.csv` con `round_trip` coincide a `0` | Peor caso medido en `S0 → S5`: fila 3 (`Temperatura maxima`, `2019-01-07 12:30:00-06:00`), `cand = 980.7964383061843`, `ref = 980.7964383061844`, `abs = 1.1368683772161603e-13`, `rel = 1.159127758640222e-16`, `non_finite = 0`. | 2026-12-03 |
+| S5 · `resume_IV.csv` · `Tcell` (`°C`) | `rtol = 1e-12`, `atol = 1e-12` | Tolerancia aprobada de S3 Faiman en manifiesto térmico | `max_abs = 0.0`, `max_rel = 0.0` en `S0 → S5` y en `PE_2019_8760.csv → S5` (`non_finite = 0`). | 2026-12-03 |
+| S5 · `resume_IV.csv` · `Voc`, `Isc`, `Potencia`, `Vm`, `Im` (`V`, `A`, `W`) | `rtol = 1e-13`, `atol = 0.0` (peor caso medido `0.0` en macOS arm64; margen heredado de S4 `PE_` para propagación CI de `S2 POA`) | Reutiliza el criterio S4 `PE_` (`rtol=1e-13`, `atol=0.0`) frente a posible propagación de 1 ULP en `S2 POA` en CI | `max_abs = 0.0`, `max_rel = 0.0` en las 5 filas × 5 columnas (`non_finite = 0`) tanto en `S0 → S5` como en `PE_2019_8760.csv → S5`. | 2026-12-03 |
+
+#to-review — Desviación tolerada provisionalmente (`Geff`, `Voc`, `Isc`, `Potencia`, `Vm`, `Im` con
+`rtol=1e-13, atol=0.0`; `Tcell` con `1e-12 / 1e-12` del manifiesto térmico; `resume_df` a `0 / 0`)
+para la paridad `S0 → S5` contra `tests/fixtures/legacy/s5/`; `meta.json` solo fija integridad por
+bytes y la revisión cruzada sigue pendiente.
+
 ## Regla de no finitos
 
 Cada `NaN` debe aparecer en la misma posición en ambos lados. Un no finito presente en un solo
