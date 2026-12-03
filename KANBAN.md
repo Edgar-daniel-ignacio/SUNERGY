@@ -1,5 +1,7 @@
 # KANBAN — SUNERGY V1
 
+**Progreso global: 31 de 100 puntos · 12 de 35 tareas**
+
 **Tres estados por tarea, siempre visibles:**
 
 - **I** = Implementado · el código existe y respeta su contrato
@@ -15,7 +17,7 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 
 ## En curso
 
-- [ ] **F0-001** (4) · `[I][E][ ]` — Clima reproducible y congelado
+- [x] **F0-001** (4) · `[I][E][P]` — Clima reproducible y congelado · prueba TMY pasa con sockets bloqueados · Fase 0 cerrada
       `infra` codex sol · audita agy hydrogen-high
       files: `tests/fixtures/legacy/tmy/raw/`, `config/sources.yaml`
 
@@ -28,11 +30,11 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
       `estructural` · brazo: AGY arch + Hermes al panel · 2 de 5 fronteras en disco (S1–S4; artefactos ya reproducibles) · S0/S5/S6 no capturadas · 0 comparadas contra motor
 - [x] **F0-004** (2) · `[I][E][P]` — Manifiesto conforme · 2 manifiestos validados · 0 rechazados · prueba: 1 passed
       `mech` luna · audita agy · files: `backend/tests/test_manifest_conformance.py`
-- [ ] **F1-001** (2) · `[ ][ ][ ]` — Grafo con aristas
+- [ ] **F1-001** (2) · `[I][E][P]` — Grafo con aristas · `609 nodos · 4 069 aristas · 9 raíces · validador verde`
       `mech` luna · audita agy · files: `docs/mapas/llamadas.json`, `scripts/check_llamadas.py`
-- [ ] **F1-002** (1) · `[ ][ ][ ]` — Discrepancias
+- [ ] **F1-002** (1) · `[I][E][ ]` — Discrepancias · `16 discrepancias demostradas · 5 dudas`
       `mech` luna · audita agy · files: `docs/mapas/discrepancias.md`
-- [ ] **F1-003** (4) · `[ ][ ][ ]` — Contratos reconciliados
+- [ ] **F1-003** (4) · `[I][E][P]` — Contratos reconciliados · `4 contratos nuevos conviviendo · APTO codex astra`
       `arch` agy neon-high · audita codex astra · files: `backend/src/sunergy/contracts.py`
 - [ ] **F1-004** (1) · `[I][E][ ]` — Validación en frontera · `0 xfail · 277 pruebas`
       `arch` neon-high · audita astra · files: `backend/tests/contracts/`
@@ -40,14 +42,14 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
       `build` agy · audita astra · files: `backend/src/sunergy/plate.py`
 - [ ] **F2-002** (1) · `[I][E][ ]` — Fixture del catálogo · `Libro1.xlsx 3 398 123 B · sha256 2f76985c… · forma real del catálogo leída por el test`
       `build` agy · audita astra · files: `tests/fixtures/legacy/cec/`
-- [ ] **F2-003** (1) · `[I][E][ ]` — Paridad del preset · `14 claves comparadas · paridad ESTÁTICA, no contra captura ejecutada`
+- [ ] **F2-003** (1) · `[I][E][ ]` — Paridad del preset · `14 claves · paridad EJECUTADA contra captura del panel vivo · sha256 verificado · noct_c corregido de None a 43`
       `build` agy · audita astra · files: `backend/tests/parity/`
 - [ ] **F2-004** (1) · `[ ][ ][ ]` — `B-06` capturado y corregido
       `build` agy · audita astra · files: `backend/tests/parity/`, `docs/implicaciones.md`
 - [ ] **F2-005** (3) · `[I][E][ ]` — Clima normalizado · `2 modos (TMY 60 min · SY multianual 60/30/15/5) · 307 pruebas en la suite`
       traza de brazo: asignado a AGY hydrogen · primera corrida volvió vacía · reintento en AGY orchestrator-neon · remate en hydrogen
       `build` agy · audita astra · files: `backend/src/sunergy/weather.py`
-- [ ] **F2-006** (4) · `[ ][ ][ ]` — Paridad de columnas de clima
+- [ ] **F2-006** (4) · `[I][E][ ]` — Paridad de columnas de clima · `17 pruebas de paridad · solo columnas meteorológicas, Poa_* y TFeinman excluidas (son F2-008 y F2-010)`
       `build` agy · audita astra · files: `backend/tests/parity/`
 - [ ] **F2-007** (2) · `[ ][ ][ ]` — POA sin mutación
       `build` agy · audita astra · files: `backend/src/sunergy/poa.py`
@@ -109,7 +111,7 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 - `Faiman` y `NOCT` puntuales — capturados y comparados.
 - Decisión de MVP y orientación registrada (inclinación = latitud).
 - Tolerancias aprobadas el 2026-12-02 con la regla de comentario referenciado.
-- `F0-001` (`[I][E][ ]`) — Clima reproducible y congelado · clase: `estructural` · brazo: `infra` (Codex sol) · prueba: `pytest backend/tests/test_capture_integrity.py -k tmy_offline` (con sockets bloqueados) · casos: 1 ejecutado, 0 omitidos.
+- `F0-001` (`[I][E][P]`) — Clima reproducible y congelado · clase: `estructural` · brazo: `infra` (Codex sol) · prueba: `pytest backend/tests/test_capture_integrity.py -k tmy_offline` (con sockets bloqueados) · casos: 1 ejecutado, 0 omitidos.
 - `F0-002` (`[I][E][P]`) — Ejecución aislada por corrida · 2 corridas independientes · 2 artefactos cada una · 4 hashes comparados · idénticos (`/tmp/sunergy-mvp-runs/f003` y `/tmp/sunergy-mvp-runs/f003b`, `cmp` byte a byte e idénticos a `tests/fixtures/legacy/mvp/`).
 - `F0-003` (`[I][E][ ]`) — Captura parcial de fronteras · clase: `estructural` · brazo: AGY arch + Hermes al panel · caso MVP conducido en navegador: preset `Prueba(Temixco)`, latitud 18.84045, longitud -99.23625, Feinman, posición específica (inclinación 18.84045, azimut 180), año TMY. En disco: `g_2019_8760.csv` (8 760 filas, 20 columnas nombradas) y `PE_2019_8760.csv` (8 760 filas, 12 columnas), con manifiesto y prueba `backend/tests/test_capture_mvp.py`; sus artefactos S1–S4 ya son reproducibles entre `f003` y `f003b`. Denominador: 2 de 5 fronteras en disco (S1–S4); S0/S5/S6 no capturadas; 0 comparadas contra motor. No está completo.
 
@@ -126,7 +128,7 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 
 - `F0-001` requiere TMY: credencial NREL autorizada **o** caché local existente (resuelto: fixture congelado en `tests/fixtures/legacy/tmy/raw/`).
 - `F2-002` requiere `Libro1.xlsx` (hoy `missing` en `config/sources.yaml`).
-- La frontera `S0` no está capturada a disco; por eso `F2-003` registra paridad estática, no contra captura ejecutada.
+- `F2-003`: paridad ejecutada contra captura del panel vivo; 14 claves · sha256 verificado · `noct_c` corregido de `None` a `43`.
 - `F2-021` requiere el libro de 30 curvas medidas.
 - `F3-002` depende de la decisión de interfaz (resuelta: Dash activo, Next.js congelado).
 - El legacy no produce artefactos sin interacción; F0-003 debe conducir la interfaz.
