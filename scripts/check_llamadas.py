@@ -58,13 +58,15 @@ def extract(legacy: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
                     self.visit(child)
                 self.scope.pop()
 
-            def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+            def visit_FunctionDef(self, node: ast.FunctionDef, rel: str = rel) -> None:
                 qn = _qualified(self.scope, node.name)
                 node_id = f"{rel}::{qn}"
                 kind = "method" if self.class_depth else "function"
                 nodes.append({"id": node_id, "file": rel, "line": node.lineno, "kind": kind})
                 definitions.setdefault(node.name, []).append(node_id)
-                definitions_by_file.setdefault(rel, []).append({"name": node.name, "id": node_id, "scope": ".".join(self.scope)})
+                definitions_by_file.setdefault(rel, []).append(
+                    {"name": node.name, "id": node_id, "scope": ".".join(self.scope)}
+                )
                 self._scope(node, node.name)
 
             visit_AsyncFunctionDef = visit_FunctionDef
@@ -100,7 +102,13 @@ def extract(legacy: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
             def visit_ClassDef(self, node: ast.ClassDef) -> None:
                 self._scope(node, node.name)
 
-            def visit_Call(self, node: ast.Call) -> None:
+            def visit_Call(
+                self,
+                node: ast.Call,
+                rel: str = rel,
+                aliases: dict[str, str] = aliases,
+                file_defs: list[dict[str, str]] = file_defs,
+            ) -> None:
                 if self.scope:
                     caller_scope = self.scope[:-1]
                     caller = f"{rel}::{_qualified(caller_scope, self.scope[-1])}"
@@ -117,7 +125,9 @@ def extract(legacy: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
                             local = [d["id"] for d in file_defs if d["name"] == name]
                             matches = local or definitions.get(name, [])
                             target = matches[0] if matches else None
-                    elif isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
+                    elif isinstance(node.func, ast.Attribute) and isinstance(
+                        node.func.value, ast.Name
+                    ):
                         base = node.func.value.id
                         imported = aliases.get(base)
                         if imported:
@@ -126,7 +136,9 @@ def extract(legacy: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
                             imported = aliases[base]
                             target = f"legacy/{imported.replace('.', '/')}.py::{node.func.attr}"
                     if target in node_ids:
-                        edges.append({"source": caller, "target": target, "file": rel, "line": node.lineno})
+                        edges.append(
+                            {"source": caller, "target": target, "file": rel, "line": node.lineno}
+                        )
                 self.generic_visit(node)
 
         Calls().visit(tree)
@@ -160,7 +172,10 @@ def validate(graph: dict[str, Any], legacy: Path) -> list[str]:
         errors.append(f"arista huérfana: {source} -> {target} ({file}:{line})")
     for edge in actual_edges:
         if edge.get("source") not in actual_ids or edge.get("target") not in actual_ids:
-            errors.append(f"arista con extremo inexistente: {edge.get('source')} -> {edge.get('target')} ({edge.get('file')}:{edge.get('line')})")
+            errors.append(
+                f"arista con extremo inexistente: {edge.get('source')} -> {edge.get('target')} "
+                f"({edge.get('file')}:{edge.get('line')})"
+            )
     for root in graph.get("mvp_roots", []):
         node_id = root.get("node") if isinstance(root, dict) else root
         if node_id not in actual_ids:
@@ -183,7 +198,10 @@ def main() -> int:
         print("Validación fallida:")
         print("\n".join(f"- {error}" for error in errors))
         return 1
-    print(f"OK: {len(graph['nodes'])} nodos, {len(graph['edges'])} aristas, {len(graph['mvp_roots'])} raíces MVP")
+    print(
+        f"OK: {len(graph['nodes'])} nodos, {len(graph['edges'])} aristas, "
+        f"{len(graph['mvp_roots'])} raíces MVP"
+    )
     return 0
 
 
