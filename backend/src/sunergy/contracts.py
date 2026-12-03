@@ -185,25 +185,37 @@ class Placa(BoundaryModel):
     v_oc_v: float = Field(gt=0, description="Open-circuit voltage, V (legacy key 'Voc')")
     i_sc_a: float = Field(gt=0, description="Short-circuit current, A (legacy key 'Isc')")
     alpha_sc_percent_per_c: float = Field(
+        ge=-1.0,
+        le=1.0,
         description=(
             "Isc temperature coefficient in %/degC as entered in legacy UI (legacy key 'alpha'; "
             "legacy PE converts to A/degC via (alpha/100)*Isc for fit_cec_sam, divides by 100 "
-            "for Isc0/Imax, and passes raw %/degC to calcparams_desoto)"
-        )
+            "for Isc0/Imax, and passes raw %/degC to calcparams_desoto). Bounded to [-1.0, 1.0] "
+            "%/degC: PV cells (c-Si ~+0.01 to +0.10 %/degC, thin-film within +-0.2 %/degC) lie "
+            "well inside +-1 %/degC; larger magnitudes violate bandgap-narrowing Isc physics"
+        ),
     )
     beta_voc_percent_per_c: float = Field(
+        ge=-1.0,
+        le=1.0,
         description=(
             "Voc temperature coefficient in %/degC as entered in legacy UI (legacy key 'beta'; "
             "legacy PE converts to V/degC via (beta/100)*Voc for fit_cec_sam and divides by 100 "
-            "for Voc60)"
-        )
+            "for Voc60). Bounded to [-1.0, 1.0] %/degC: PV cells (c-Si ~-0.25 to -0.45 %/degC, "
+            "thin-film ~-0.2 to -0.4 %/degC) lie inside +-1 %/degC; |beta| > 1 %/degC implies "
+            ">100 % Voc shift over 100 degC"
+        ),
     )
     gamma_pmp_percent_per_c: float = Field(
+        ge=-1.0,
+        le=1.0,
         description=(
             "Pmp temperature coefficient in %/degC as entered in legacy UI under label Gamma "
             "(legacy key 'deltha'; legacy PE passes raw %/degC to fit_cec_sam and divides by "
-            "100 for Vmax60)"
-        )
+            "100 for Vmax60). Bounded to [-1.0, 1.0] %/degC: PV cells (c-Si and thin-film "
+            "typically -0.15 to -0.55 %/degC) lie inside +-1 %/degC; |gamma| > 1 %/degC implies "
+            ">100 % Pmp shift over 100 degC"
+        ),
     )
     cells_in_series: int = Field(
         gt=0,
