@@ -25,12 +25,30 @@ sources:
     description: Read-only source evidence at the inspected revision; byte inventory retained.
     consumer: docs/reproduction.md and isolated independent capture scripts
     refresh: Explicit baseline revision selection; never reset the local checkout.
+  - id: legacy_tmy_frozen
+    status: available_evidence
+    location: tests/fixtures/legacy/tmy/raw/
+    description: MVP case TMY (Temixco, 18.84045 / -99.23625) captured with the legacy environment (pvlib 0.15.0) and frozen with its sha256.
+    consumer: backend/tests/test_capture_integrity.py (-k tmy_offline) and planned offline MVP replay.
+    refresh: Recapture into a new isolated directory via scripts/capture/capture_tmy.py and review differences; never silently replace the frozen snapshot.
+  - id: legacy_mvp_captured
+    status: available_evidence
+    location: tests/fixtures/legacy/mvp/
+    description: Partial F0-003 capture of the legacy Dash app at http://127.0.0.1:8050 for MVP case Prueba(Temixco) (lat 18.84045, lon -99.23625, Feinman, tilt 18.84045, azimuth 180, TMY, pvlib 0.15.0); contains g_2019_8760.csv and PE_2019_8760.csv (S1-S4), with S0, S5 and S6 pending.
+    consumer: backend/tests/test_capture_mvp.py and planned MVP numerical parity checks.
+    refresh: Recapture into a new isolated directory via scripts/capture/capture_mvp.py and review differences; never silently replace frozen outputs.
   - id: legacy_module_workbook
     status: missing
-    location: Libro1.xlsx
-    description: Active selectors read a CWD workbook; edition, hash and redistribution rights unknown.
-    consumer: Planned legacy catalog replay; no modern retrieval implemented.
-    refresh: Obtain reviewed snapshot and source metadata before capture.
+    location: unversioned local workbook (Libro1.xlsx; excluded by *.xlsx in .gitignore, not repository evidence)
+    description: Unversioned local legacy CEC module catalog workbook (Libro1.xlsx, sha256 2f76985cc440113fa9b539730be924ccc63c40ec880b853c9fc2e27d9c689fa2 recorded in tests/fixtures/legacy/cec/meta.json); excluded from the repository because full workbooks may contain personal I-V curve measurements (redistribution rights unconfirmed).
+    consumer: Local provenance reference only; repository tests and planned S0 CEC catalog replay consume legacy_cec_catalog_csv.
+    refresh: Keep unversioned outside git; never commit *.xlsx. Re-extract only the CEC catalog sheet into a new reviewed CSV snapshot before switching.
+  - id: legacy_cec_catalog_csv
+    status: available_evidence
+    location: tests/fixtures/legacy/cec/catalog.csv
+    description: Extracted UTF-8 CSV snapshot of the CEC module catalog sheet (Hoja1, 20539 rows = 1 header + 20538 module rows, 37 columns) from local Libro1.xlsx without value transformation; sha256 and provenance in tests/fixtures/legacy/cec/meta.json (redistribution rights unconfirmed).
+    consumer: backend/tests/test_cec_catalog_fixture.py, scripts/check_repository.py, and planned S0 CEC catalog replay/normalization.
+    refresh: Retain the frozen CSV snapshot and provenance in tests/fixtures/legacy/cec/meta.json; re-extract only the catalog sheet from a reviewed local workbook into a new versioned path and review differences before switching.
   - id: weather_snapshots
     status: planned
     location: NSRDB PSM weather exports (no snapshot supplied)

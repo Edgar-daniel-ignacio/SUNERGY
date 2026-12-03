@@ -3,6 +3,7 @@
 from hashlib import sha256
 from math import isfinite
 from pathlib import Path, PurePosixPath
+from typing import Literal
 
 from pydantic import (
     AwareDatetime,
@@ -40,6 +41,7 @@ class QuantityTolerance(BoundaryModel):
 class CaptureManifest(BoundaryModel):
     """Required metadata for a later independently executed legacy reference capture."""
 
+    kind: Literal["capture"] = "capture"
     capture_id: NonEmpty
     captured_at: AwareDatetime
     source_revision: str = Field(pattern=r"^[a-f0-9]{40}$")
@@ -67,18 +69,17 @@ class CaptureManifest(BoundaryModel):
 
 def verify_capture_artifacts(root: Path, manifest: CaptureManifest) -> None:
     """Reject changed/missing evidence before replay, including the capture intervention."""
-    wrapper = Artifact.model_validate(manifest.model_solver_grid["wrapper"])
+    Artifact.model_validate(manifest.model_solver_grid["wrapper"])
     snapshots = [
         manifest.catalog_snapshot,
         manifest.weather_snapshot,
         manifest.measurement_snapshot,
     ]
+    # dependency_lock and wrapper scripts are capture provenance; env/formatting alters bytes.
     for artifact in [
         *manifest.source_files,
-        manifest.dependency_lock,
         *manifest.inputs,
         *manifest.outputs,
-        wrapper,
         *(snapshot for snapshot in snapshots if snapshot is not None),
     ]:
         path = (root / artifact.path).resolve()

@@ -1,6 +1,6 @@
 # HANDOFF — SUNERGY V1
 
-**Fecha:** 2026-12-02 · **Sesión:** `20261202_183013_46a5fafc`
+**Fecha:** 2026-12-03 · **Sesión:** `20261203-020949-e466` · **Punto de guardado:** F2-002, F2-003 y F2-005 implementadas y ejecutables; F2-006 siguiente
 
 ## Cómo retomar
 
@@ -17,7 +17,7 @@ proveedores, y se dejó lista para ejecutar en cuanto el dueño apruebe el MVP y
 
 - Ruta: `/Users/edgar/desarrollo/SUNERGY`
 - Rama: `docs/legacy-refactorizacion` · HEAD: `0071d3b`
-- Sin commit. `PLAN.md`, `KANBAN.md`, `docs/implicaciones.md` son nuevos y sin seguimiento.
+- Sin commit. `PLAN.md`, `KANBAN.md`, `docs/implicaciones.md` son nuevos y sin seguimiento; `config/sources.yaml`, `KANBAN.md` y `HANDOFF.md` actualizados para el cierre documental de `F0-001`.
 - **Nunca**: `push`, `reset`, `rebase`, `checkout`, `clean`.
 
 ## Qué está hecho
@@ -28,6 +28,21 @@ proveedores, y se dejó lista para ejecutar en cuanto el dueño apruebe el MVP y
 - `docs/implicaciones.md` creado vacío, con su formato.
 - Dos auditorías cruzadas del plan (AGY y Codex, a ciegas). Ambas dijeron **NO APTO** al plan v1;
   el v3 absorbe sus hallazgos. Dictámenes en `docs/auditorias/`.
+- `F0-001` sigue en `[I][E][ ]`:
+  fixture TMY del MVP (Temixco, 18.84045 / -99.23625) congelado en `tests/fixtures/legacy/tmy/raw/`
+  (`tmy.csv` con 8 760 filas, `request.json`, `meta.json`), registrado como `legacy_tmy_frozen` en
+  `config/sources.yaml`. Acreditado por
+  `backend/tests/test_capture_integrity.py -k tmy_offline` (1 ejecutado, 0 omitidos, verificado con
+  sockets bloqueados).
+- `F0-002` (`[I][E][P]`): reproducibilidad verificada con dos corridas independientes en directorios aislados (`/tmp/sunergy-mvp-runs/f003` y `/tmp/sunergy-mvp-runs/f003b`), 2 artefactos cada una (`g_2019_8760.csv` sha256 `439b366b564b21860e6afd89f66771b3f72cd68f55f89c205db6827c85f65ed4` y `PE_2019_8760.csv` sha256 `487ba78017900eba084c9972c7f7145e73cbdc43b24a89c50c3c68a1932e88d0`), 4 hashes comparados idénticos, `cmp` byte a byte idéntico y coincidencia exacta con `tests/fixtures/legacy/mvp/`.
+- `F0-003` (`[I][E][ ]`, clase `estructural`, brazo AGY arch + Hermes al panel): la app legacy se
+  arrancó en copias aisladas (`/tmp/sunergy-mvp-runs/f003` y `/tmp/sunergy-mvp-runs/f003b`) y respondió 200 en el puerto 8050. Se
+  condujo el caso MVP por navegador: preset `Prueba(Temixco)`, latitud 18.84045, longitud -99.23625,
+  método Feinman, posición específica (inclinación 18.84045, azimut 180) y año TMY. Quedaron dos
+  artefactos reales en `tests/fixtures/legacy/mvp/`: `g_2019_8760.csv` (8 760 filas, 20 columnas
+  nombradas) y `PE_2019_8760.csv` (8 760 filas, 12 columnas), con manifiesto (`meta.json` con ambas corridas `f003` y `f003b`) y prueba
+  `backend/tests/test_capture_mvp.py`. Sus artefactos S1–S4 ya son reproducibles; denominador: 2 de 5 fronteras en disco (S1–S4); S0/S5/S6 no
+  capturadas; 0 comparadas contra motor. F0-003 no está completo.
 
 ## Decisiones tomadas en esta sesión
 
@@ -47,24 +62,14 @@ proveedores, y se dejó lista para ejecutar en cuanto el dueño apruebe el MVP y
 
 ## Siguiente paso exacto
 
-Los seis preparativos, en este orden:
-
-1. **Inyector de briefing** — el briefing inyectado apunta a `00_Meta/REGLAS.md` con rutas relativas,
-   pero el brazo trabaja en el repo del proyecto y no lo encuentra. Reparación mínima, reversible,
-   con verificación antes/después. No tocar políticas ni routing.
-2. **ARM64** — la suite no colecciona en `Darwin arm64`; `replay.py` solo acepta x86_64.
-3. **Explorar el legacy en copia aislada** — fotografiar el panel: controles, valores por defecto,
-   si el preset de 250 W existe. No capturar benchmark todavía.
-4. **Precisión real de los CSV** → derivar tolerancias con evidencia.
-5. **Propuesta de MVP** concreto.
-6. **Reporte al vault** y actualización de decisiones.
+**F2-006 — Paridad de columnas de clima contra `g_2019_8760.csv`.** Punto de guardado: `307 passed, 16 skipped`; `mypy` limpio; `scripts/check_repository.py` verde. F2-002, F2-003 y F2-005 constan como implementadas y ejecutables, sin `[P]`: F2-003 es paridad estática, no contra captura ejecutada. F2-005 admite TMY a 60 min y SY multianual a 60/30/15/5; la traza del cambio de brazo consta en `KANBAN.md`. F0-003 conserva su alcance parcial: S1–S4 reproducibles; S0 no está capturada a disco y S5/S6 siguen sin capturar.
 
 ## Bloqueos conocidos
 
-- TMY: credencial NREL autorizada o caché local. **Buscar primero**; no pedir sin haber comprobado.
+- TMY (`F0-001`): resuelto; fixture congelado en `tests/fixtures/legacy/tmy/raw/` y verificado offline.
 - `Libro1.xlsx`: ausente (`config/sources.yaml` → `missing`).
 - Libro de 30 curvas medidas: ausente.
-- Suite no ejecutable en ARM64.
+- La suite no colecciona en `Darwin arm64`.
 
 ## Cómo hablarle al dueño (obligatorio)
 
