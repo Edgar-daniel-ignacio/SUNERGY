@@ -27,13 +27,16 @@ from sunergy.contracts import (
     NonEmpty,
     Placa,
 )
+from sunergy.thermal_contracts import FaimanProfile, NoctProfile
 
 LEGACY_AREA_M2: Final[float] = 1.33
 LEGACY_BOLTZMANN_J_PER_K: Final[float] = 1.380649e-23
 LEGACY_ELEMENTARY_CHARGE_C: Final[float] = 1.602176634e-19
 
 # Exact raw values returned by legacy Placa_Prueba (Input_File_DIV_Mac_Informe.py:984-1013)
-# plus the legacy panel NOCT_In default for Prueba(Temixco) (Input_File_DIV_Mac_Informe.py:752).
+# plus the legacy thermal defaults for Prueba(Temixco):
+# - U_0 = 25.0 (:730) and U_1 = 6.84 (:734) in Feinman_options (:723-742)
+# - noct = 43.0 (:752) in NOCT_In (:745-760)
 # Note cells_in_series is float(60) == 60.0 in legacy; Placa normalizes it to int(60).
 PRUEBA_TEMIXCO_RAW: Final[dict[str, float | str]] = {
     "Pmax": 250.0,
@@ -50,6 +53,8 @@ PRUEBA_TEMIXCO_RAW: Final[dict[str, float | str]] = {
     "A": LEGACY_AREA_M2,
     "Boltzmann": LEGACY_BOLTZMANN_J_PER_K,
     "Elementary_charge": LEGACY_ELEMENTARY_CHARGE_C,
+    "U_0": 25.0,
+    "U_1": 6.84,
     "noct": 43.0,
 }
 
@@ -95,7 +100,15 @@ class PresetPlateInput(BoundaryModel):
 
     kind: Literal["preset"] = "preset"
     preset_id: Literal["prueba_temixco"] = "prueba_temixco"
-    noct_c: float | None = Field(default=float(PRUEBA_TEMIXCO_RAW["noct"]), gt=20)
+    noct_c: float | None = Field(default_factory=lambda: float(PRUEBA_TEMIXCO_RAW["noct"]), gt=20)
+
+
+class PresetPlateBundle(BoundaryModel):
+    """Effective S0 Prueba(Temixco) Placa together with its legacy Faiman and NOCT profiles."""
+
+    placa: Placa
+    faiman: FaimanProfile
+    noct: NoctProfile
 
 
 class ManualPlateInput(BoundaryModel):
@@ -244,6 +257,29 @@ def build_preset_plate(
             "noct_c": (parsed.noct_c if parsed.noct_c is not None else PRUEBA_TEMIXCO_RAW["noct"]),
         }
     )
+
+
+def build_preset_bundle(
+    spec: PresetPlateInput | Mapping[str, Any] | None = None,
+) -> PresetPlateBundle:
+    """Build S0 Prueba(Temixco) Placa plus its legacy Faiman (U_0, U_1) and NOCT profiles.
+
+    Anchored to legacy Placa_Prueba (Input_File_DIV_Mac_Informe.py:984-1013),
+    Feinman_options (Input_File_DIV_Mac_Informe.py:723-742, :730 U_0=25.0, :734 U_1=6.84),
+    and NOCT_In (Input_File_DIV_Mac_Informe.py:745-760, :752 noct=43).
+    """
+    placa = build_preset_plate(spec)
+    assert placa.noct_c is not None
+    faiman = FaimanProfile(
+        profile_id="legacy-faiman-v1",
+        u0_w_m2_k=float(PRUEBA_TEMIXCO_RAW["U_0"]),
+        u1_w_m2_k_per_m_s=float(PRUEBA_TEMIXCO_RAW["U_1"]),
+    )
+    noct = NoctProfile(
+        profile_id="legacy-noct-v1",
+        nominal_operating_temperature_c=placa.noct_c,
+    )
+    return PresetPlateBundle(placa=placa, faiman=faiman, noct=noct)
 
 
 def build_manual_plate(spec: ManualPlateInput | Mapping[str, Any]) -> Placa:
