@@ -91,3 +91,17 @@ def test_mvp_capture_offline(monkeypatch: pytest.MonkeyPatch) -> None:
 
         assert header == expected_columns
         assert row_count == 8760
+
+
+def test_verify_capture_artifacts_excludes_dependency_lock_but_checks_outputs() -> None:
+    manifest = CaptureManifest.model_validate_json((FIXTURE / "meta.json").read_bytes())
+
+    # dependency_lock is environment provenance (uv.lock may differ across checkouts).
+    lock_mutated = manifest.model_copy(deep=True)
+    lock_mutated.dependency_lock.sha256 = "0" * 64
+    verify_capture_artifacts(ROOT, lock_mutated)
+
+    output_mutated = manifest.model_copy(deep=True)
+    output_mutated.outputs[0].sha256 = "0" * 64
+    with pytest.raises(ValueError, match="hash mismatch"):
+        verify_capture_artifacts(ROOT, output_mutated)

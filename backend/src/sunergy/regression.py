@@ -75,9 +75,9 @@ def verify_capture_artifacts(root: Path, manifest: CaptureManifest) -> None:
         manifest.weather_snapshot,
         manifest.measurement_snapshot,
     ]
+    # dependency_lock is environment provenance, not a capture artifact on disk.
     for artifact in [
         *manifest.source_files,
-        manifest.dependency_lock,
         *manifest.inputs,
         *manifest.outputs,
         wrapper,
