@@ -1,8 +1,8 @@
 # KANBAN — SUNERGY V1
 
-**Suite: 337 passed, 16 skipped**
+**Suite: 360 passed, 16 skipped**
 
-**Progreso global: 32 de 100 puntos · 13 de 35 tareas**
+**Progreso global: 33 de 100 puntos · 14 de 35 tareas**
 
 **Tres estados por tarea, siempre visibles:**
 
@@ -46,16 +46,16 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
       `build` agy · audita astra · files: `backend/src/sunergy/plate.py`
 - [ ] **F2-002** (1) · `[I][E][ ]` — Fixture del catálogo · `Libro1.xlsx 3 398 123 B · sha256 2f76985c… · forma real del catálogo leída por el test`
       `build` agy · audita astra · files: `tests/fixtures/legacy/cec/`
-- [x] **F2-003** (1) · `[I][E][P]` — Paridad del preset · `14 de 14 claves contra captura ejecutada del panel vivo · U_0/U_1 salen de FaimanProfile del preset, no del fixture · prueba negativa incluida · APTO codex astra`
+- [x] **F2-003** (1) · `[I][E][P]` — Paridad del preset · `14 de 14 claves contra captura del panel vivo · U_0/U_1 desde FaimanProfile · prueba negativa incluida`
       `build` agy · audita astra · files: `backend/tests/parity/`
 - [ ] **F2-004** (1) · `[ ][ ][ ]` — `B-06` capturado y corregido
       `build` agy · audita astra · files: `backend/tests/parity/`, `docs/implicaciones.md`
 - [ ] **F2-005** (3) · `[I][E][ ]` — Clima normalizado · `2 modos (TMY 60 min · SY multianual 60/30/15/5) · 307 pruebas en la suite`
       traza de brazo: asignado a AGY hydrogen · primera corrida volvió vacía · reintento en AGY orchestrator-neon · remate en hydrogen
       `build` agy · audita astra · files: `backend/src/sunergy/weather.py`
-- [ ] **F2-006** (4) · `[I][E][ ]` — Paridad de columnas de clima · `17 pruebas de paridad · solo columnas meteorológicas, Poa_* y TFeinman excluidas (son F2-008 y F2-010)`
+- [ ] **F2-006** (4) · `[I][E][P]` — Paridad de columnas de clima · `2 pruebas de clima · 9 variables × 8 760 filas idénticas · 15 de 21 campos comparados, 6 omitidas con motivo`
       `build` agy · audita astra · files: `backend/tests/parity/`
-- [ ] **F2-007** (2) · `[ ][ ][ ]` — POA sin mutación
+- [ ] **F2-007** (2) · `[I][E][ ]` — POA sin mutación · `poa.py · la función devuelve serie nueva y no muta el DataFrame del llamador · orientación automática y explícita`
       `build` agy · audita astra · files: `backend/src/sunergy/poa.py`
 - [ ] **F2-008** (3) · `[ ][ ][ ]` — Paridad POA
       `build` agy · audita astra · files: `backend/tests/parity/`
@@ -138,3 +138,7 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 - El legacy no produce artefactos sin interacción; F0-003 debe conducir la interfaz.
 - `S5`/`S6` siguen sin capturar; capturarlas exige disparar los callbacks de la sección Curva IV.
 - La suite no colecciona en `Darwin arm64`.
+
+---
+
+Las cifras del tablero se verifican ejecutando pytest, ruff y mypy; nunca se copian del informe de un brazo.
