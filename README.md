@@ -49,22 +49,6 @@ If a restricted Windows environment has an unwritable uv cache, set
 
 ## Checks and API synchronization
 
-Before pushing, run the following from the repository root on macOS or Linux.
-Use Python 3.12 and uv 0.9.10 to match CI. Push only after all four checks report
-`OK`.
-
-```sh
-scripts/check_local.sh
-```
-
-The script runs the same four `uv run --locked --offline` commands as the backend
-CI job, in the same order. It stops at the first failure and marks any skipped
-checks as `FALLA (no ejecutado)`. Checking with a different Python interpreter
-than CI led to six consecutive failing pushes.
-
-The four checks are listed below for reference, followed by the other repository
-checks.
-
 ```text
 uv run --locked --offline pytest
 uv run --locked --offline ruff check .

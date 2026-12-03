@@ -3,7 +3,7 @@ title: Tolerancias de paridad con el legacy
 role: Criterios aprobados con manifiesto y evidencia provisional pendiente de captura F0
 retrieve_when: Al preparar o cerrar una comparación de paridad
 read_scope: Bloque de tolerancias aprobadas, bloque provisional de Fase 0 y reglas de comparación y registro
-authority: Aprobación del dueño del 2026-12-02 para las capturas con manifiesto; aprobación del 2026-12-03 para los márgenes derivados con peor caso medido (ver §Aprobación del dueño); magnitudes sin manifiesto pendientes de Fase 0
+authority: Aprobación del dueño del 2026-12-02 para las capturas con manifiesto; magnitudes sin manifiesto pendientes de Fase 0
 verify: Contrastar cada fila con su manifiesto o captura, las versiones fijadas y el alcance declarado
 ---
 
@@ -113,105 +113,6 @@ comparan como tales. [PLAN.md:49–66](../PLAN.md#L49-L66),
 [Historia del dato:161–167](legacy-refactorizacion/02-historia-del-dato.md#L161-L167),
 [Historia del dato:199–205](legacy-refactorizacion/02-historia-del-dato.md#L199-L205)
 
-### S2 · POA — desviación tolerada en paridad CI (provisional hasta captura F0)
-
-La comparación de paridad de las cinco series `Poa_*` contra `g_2019_8760.csv` en
-[test_poa_parity.py](../backend/tests/parity/test_poa_parity.py) sustituye la igualdad exacta
-(`rtol=0`, `atol=0`) por la siguiente desviación tolerada mientras se completa el manifiesto F0:
-
-| Magnitud | Tolerancia | Motivo | Evidencia (CI GitHub Actions: Ubuntu y Windows; macOS pasa en `0`) | Fecha |
-|---|---|---|---|---|
-| S2 · `Poa_global`, `Poa_direct`, `Poa_diffuse`, `Poa_sky_diffuse`, `Poa_ground_diffuse` (`W/m²`) | `rtol = 1e-13`, `atol = 0.0` (peor caso medido `1,6e-15` relativo; margen elegido `1e-13`, ≈60× el peor caso observado y ≈450× `eps` de `float64`; mantiene exactitud en ceros) | Ruido de representación en `float64` entre plataformas, no divergencia de cálculo | 1) `Poa_global`: `max = 1.5916157281026244e-12` sobre `ref = 970.859077801146` (error relativo `1,6e-15`, ~7× `eps` de `float64`). 2) `Poa_direct`: `max = 1.59e-12` sobre `760.14` (igual, último bit). 3) `613–796` celdas afectadas de `8 760`, todas en el último bit; `zero_mask_eq=True` en todas y `non_finite=0`. | 2026-12-03 |
-
-#to-review — Desviación tolerada provisionalmente (`rtol=1e-13`, `atol=0.0`) en S2 POA para
-paridad multiplataforma en CI; las tolerancias formales de S2 siguen pendientes del manifiesto F0.
-
-### S4 · `PE_` — desviación tolerada en paridad (provisional hasta captura F0)
-
-La comparación de paridad de la serie anual Faiman (`combination="F"`) en
-[test_pe_parity.py](../backend/tests/parity/test_pe_parity.py) ejecuta la cadena moderna completa
-`S0 → S1 → S2 → S3 → S4` en memoria desde `tmy.csv` contra `PE_2019_8760.csv` (8 760 filas,
-11 columnas nombradas + índice `Time`):
-
-| Magnitud | Tolerancia | Motivo | Evidencia medida | Fecha |
-|---|---|---|---|---|
-| S4 · `Year`, `Month` (calendario) | `rtol = 0.0`, `atol = 0.0` | Igualdad exacta de enteros de calendario | `max_abs = 0`, `mismatches = 0` sobre 8 760 filas. | 2026-12-03 |
-| S2 · `Poa_global` (`W/m²`) | `rtol = 1e-13`, `atol = 0.0` | Reutiliza el criterio S2 POA + lectura legacy de `g_` sin `float_precision="round_trip"` | `max_abs = 2.2737367544323206e-13` (rel `2.2203e-16`, 490/8 760 celdas en último bit), `zero_mask_eq = True`, `non_finite = 0`. | 2026-12-03 |
-| S3 · `T_Feinman` (`°C`) | `rtol = 1e-12`, `atol = 1e-12` | Tolerancia aprobada de S3 Faiman en manifiesto térmico | `max_abs = 7.1054273576010019e-15` (rel `1.9718e-16`, 293/8 760 celdas en último bit), `non_finite = 0`. | 2026-12-03 |
-| S4 · `Gamma_F` (V²), `AF`, `Voc_F`, `Vmax_F` (V), `Pmax_F` (W) | `rtol = 1e-9`, `atol = 0.0` | Cubre el peor error relativo observado en `ubuntu-latest` con un margen de ≈1.95× y conserva los ceros exactos. | Cinco mediciones de CI en la tabla siguiente. | 2026-12-03 |
-| S4 · `Isc0_F`, `Imax_F` (A) | `rtol = 1e-13`, `atol = 0.0` | Criterio original de macOS arm64. | `Isc0_F` rel `6.00e-16` (abs `5.33e-15` A), `Imax_F` rel `4.17e-16` (abs `3.55e-15` A). | 2026-12-03 |
-
-El `rtol` anterior de `1e-13` para las siete columnas eléctricas se derivó de una sola plataforma,
-macOS arm64, cuyo peor caso fue `6.07e-16` en `Gamma_F`. La relectura de `g_` por el legacy sin
-`round_trip` explicó la desviación local de 1 ULP. Con la entrada `g_` tal como la leyó el legacy,
-las 11 columnas coincidieron exactamente en esa plataforma. CI informó fallos de paridad en Linux
-y Windows. Las cifras aportadas para esta derivación se midieron en `ubuntu-latest`.
-
-| Columna | Fila | Desviación absoluta | Referencia | Desviación relativa |
-|---|---:|---:|---:|---:|
-| `Gamma_F` | 156 | `2.701e-11` | `0.05264148728294258` | `5.13e-10` |
-| `AF` | 156 | `9.228e-10` | `1.7982271808065526` | `5.13e-10` |
-| `Voc_F` | 426 | `5.363e-9` | `27.957670595304855` | `1.92e-10` |
-| `Vmax_F` | 426 | `4.306e-9` | `22.44659249539147` | `1.92e-10` |
-| `Pmax_F` | 2848 | `1.960e-9` | `81.62115716920579` | `2.40e-11` |
-
-Causa raíz (medida en macOS arm64, 2026-12-03): no es la lectura de `g_` ni el POA. El cálculo S4 de estas columnas parte de `fit_cec_sam` (solver iterativo SAM/SSC de pvlib), cuyo `a_ref_v` puede variar entre plataformas. Un desplazamiento de `±5.13e-10` relativo en `a_ref_v` reproduce las cinco desviaciones de CI (`Gamma_F`/`AF` fila 156 `5.13e-10`; `Voc_F`/`Vmax_F` fila 426 `1.92e-10`; `Pmax_F` fila 2848 `2.40e-11`) y deja `Isc0_F`/`Imax_F` en `0`, porque no dependen del ajuste. Perturbar `Poa_global` en `±1e-13` solo mueve `Gamma_F`/`AF` a `6e-16` y `Voc_F`/`Vmax_F` a `5e-15`. Leer `g_` con `round_trip` solo da ≤`6.1e-16`. Es ruido numérico legítimo del ajuste, no un defecto; `Isc0_F`/`Imax_F` mantienen `1e-13` con evidencia en contra de un criterio único.
-
-El doble del peor caso (`2 × 5.13e-10`) da `1.026e-9`. Redondeado a una cifra significativa,
-el límite solicitado queda en `1e-9`, equivalente a aproximadamente `1.95×` el peor caso.
-
-#to-review #to-review-fase2 — El nuevo límite provisional de S4 cubre las cinco columnas con
-desviación medida en Ubuntu. Las tolerancias formales de S4 siguen pendientes del manifiesto F0.
-
-### S5 · `resume_df` y `resume_IV` — desviación tolerada en paridad (provisional)
-
-La comparación de paridad de S5 (`combination="F"`, selección `[1]`, meses `1..12`, filtrado de
-ceros/NaN con 4 407 filas válidas) en
-[test_summary_parity.py](../backend/tests/parity/test_summary_parity.py) ejecuta la cadena moderna
-completa `S0 → S1 → S2 → S3 → S4 → S5` en memoria desde `tmy.csv` contra la captura
-[meta.json S5](../tests/fixtures/legacy/s5/meta.json) (`resume_df.csv`: 10 filas × 6 columnas = 60
-campos; `resume_IV.csv`: 5 filas × 8 columnas = 40 campos):
-
-| Magnitud | Tolerancia | Motivo | Evidencia medida (macOS arm64 y CI Ubuntu) | Fecha |
-|---|---|---|---|---|
-| S5 · `resume_df.csv` · rótulos (`Parametros Electricos`, `Valor_Operacional`, `Fechas`) y numéricos (`Valores`, `Temperaturas[C°]`, `Irradiancia_Efectiva`) | `rtol = 0.0`, `atol = 0.0` (igualdad exacta en los 60 campos) | Redondeo legado `frame.round(2)` y cadenas `.2f` sin cambio de fila ni de borde `.xx5` (distancia mínima medida `0.01124` en `29.10511 * 100`) | `max_abs = 0.0`, `mismatches = 0` en las 10 filas × 6 columnas (`S0 → S5` y `PE_2019_8760.csv → S5`). | 2026-12-03 |
-| S5 · `resume_IV.csv` · `Condiciones` (rótulos y orden) | Igualdad exacta (5/5 filas) | Reproducción literal del orden y rótulos heredados (incluyendo `B-05` `"Temperatura Minima"`) | `5/5` rótulos exactos en el mismo orden. | 2026-12-03 |
-| S5 · `resume_IV.csv` · `Geff` (`W/m²`) | `rtol = 1e-13`, `atol = 0.0` (peor caso medido `1.1591e-16` relativo / `1.1369e-13` W/m²; margen `1e-13`, ≈860× el peor medido y ≈60× la propagación CI de `S2 POA`) | Reutiliza el criterio S2/S4 `Poa_global`; 1 ULP al releer `g_2019_8760.csv` en legacy sin `round_trip` y ruido `float64` multiplataforma de `S2 POA`; desde `PE_2019_8760.csv` con `round_trip` coincide a `0` | Peor caso medido en `S0 → S5`: fila 3 (`Temperatura maxima`, `2019-01-07 12:30:00-06:00`), `cand = 980.7964383061843`, `ref = 980.7964383061844`, `abs = 1.1368683772161603e-13`, `rel = 1.159127758640222e-16`, `non_finite = 0`. | 2026-12-03 |
-| S5 · `resume_IV.csv` · `Tcell` (`°C`) | `rtol = 1e-12`, `atol = 1e-12` | Tolerancia aprobada de S3 Faiman en manifiesto térmico | `max_abs = 0.0`, `max_rel = 0.0` en `S0 → S5` y en `PE_2019_8760.csv → S5` (`non_finite = 0`). | 2026-12-03 |
-| S5 · `resume_IV.csv` · `Voc`, `Isc`, `Im` (`V`, `A`, `A`) | `rtol = 1e-13`, `atol = 0.0` | Conserva el margen original frente a la posible propagación de 1 ULP en `S2 POA`. | En macOS arm64, `max_abs = 0.0`, `max_rel = 0.0` en las 5 filas de cada columna (`non_finite = 0`) en `S0 → S5` y en `PE_2019_8760.csv → S5`. | 2026-12-03 |
-| S5 · `resume_IV.csv` · `Potencia` (W), `Vm` (V) | `rtol = 6e-12`, `atol = 0.0` (antes `rtol = 1e-13`) | Margen de ≈2.20× el peor error relativo reportado en CI Ubuntu. | Desviaciones en la fila 0 de `S0 → S5`, detalladas abajo. La cadena aislada desde `PE_2019_8760.csv` exige igualdad exacta. | 2026-12-03 |
-
-Run de Ubuntu `47100668494`, cifras reportadas en el encargo para la fila 0 (`Potencia Maxima`):
-
-| Magnitud | Candidato | Referencia | Desviación absoluta | Desviación relativa |
-|---|---:|---:|---:|---:|
-| `Potencia` | `231.27719597563117` W | `231.27719597626168` W | `6.305072020040825e-10` W | `2.7261970180094964e-12` |
-| `Vm` | `24.986924019587278` V | `24.986924019655397` V | `6.8119732077320805e-11` V | `2.726215200547933e-12` |
-
-Con `atol=0`, se calcula `abs(candidato - referencia) / abs(referencia)`. Dos veces el mayor
-cociente reportado da `5.452430401095866e-12`. Redondear hacia arriba a una cifra significativa
-da `6e-12` (≈2.20×), con el mismo margen relativo para las dos salidas del punto de máxima potencia.
-La deriva de `fit_cec_sam` descrita en S4 se propaga a estas magnitudes.
-
-#to-review #to-review-fase2 — El nuevo límite de `Potencia` y `Vm` aplica a `S0 → S5`.
-La revisión cruzada de los criterios provisionales de S5 sigue pendiente. Los metadatos de S5
-fijan la integridad de los archivos por bytes.
-
-### S6 · Curva PE del MVP — residuo de un diodo sobre la captura (provisional)
-
-El test de S6 evalúa el residuo implícito de la ecuación de un diodo con los parámetros De Soto
-calculados en la plataforma de ejecución y los 500 pares `(V, I)` de `PE_figure.json`.
-El máximo reportado en el run de Ubuntu `47100668494` fue `2.8410493443931095e-08` A, frente
-al límite anterior de `1e-10` A. Dos veces el máximo da `5.682098688786219e-08` A.
-Redondear hacia arriba a una cifra significativa da el nuevo límite absoluto
-`max(abs(residuo)) < 6e-8 A` (≈2.11×).
-[test_pe_curve_parity.py](../backend/tests/parity/test_pe_curve_parity.py)
-
-#to-review #to-review-fase2 — El límite cubre el residuo al aplicar un ajuste de otra plataforma
-a los puntos capturados. La ruta aislada `S5 → S6` vuelve a calcular `fit_cec_sam` y usa los mismos
-límites por magnitud que `S0 → S6` para los 500 pares `(V, I)`, en lugar de exigir además igualdad
-exacta de coordenadas. La tabla PE redondeada sigue exigiendo igualdad exacta.
-
 ## Regla de no finitos
 
 Cada `NaN` debe aparecer en la misma posición en ambos lados. Un no finito presente en un solo
@@ -228,27 +129,6 @@ desviación tolerada por `stderr` y la incluye en el informe JSON (`tolerated_de
 que pueda citarse al cerrar un módulo. Una desviación sistemática abre un hallazgo, aunque cumpla el
 límite. [regression.py:101–170](../backend/src/sunergy/regression.py#L101-L170),
 [replay.py:66–161](../backend/src/sunergy/replay.py#L66-L161)
-
-## Aprobación del dueño (2026-12-03)
-
-El dueño autorizó, para las **tareas de Fase I**, usar los márgenes derivados del peor caso medido que
-documenta este fichero, con estas condiciones:
-
-1. **Alcance acotado:** la aprobación cubre solo las filas cuyo `rtol`/`atol` está derivado de un peor caso
-   medido y escrito en este fichero. Las filas marcadas `pendiente`, que exigen captura con manifiesto que
-   todavía no existe, **no quedan aprobadas por esta nota**; inventarles un margen sería relajar la
-   tolerancia para que pase una prueba, que es lo que el método prohíbe.
-2. **Reportable, no silenciosa:** toda diferencia distinta de cero dentro del margen sigue registrándose en
-   `ComparisonResult.tolerated_deviations` con valor esperado, obtenido, desviación y límite aplicado. La
-   paridad tolerada se reporta; no se oculta.
-3. **Revisión en Fase II obligatoria:** cada margen aprobado aquí lleva la marca `#to-review-fase2` y debe
-   recalcularse cuando exista captura certificada de la etapa, no heredarse sin revisión.
-4. **Unidad explícita:** el margen se lee en la unidad de la magnitud, tal como declara la tabla; una
-   comparación entre magnitudes de distinta unidad abierta un hallazgo, no una tolerancia.
-
-**Lo que esta aprobación no significa:** no dice que la física sea correcta, ni que el resultado sea
-utilizable en producción. Dice que dos ejecuciones del mismo cálculo, una por el legacy y otra por el código
-nuevo, no deben diferir más de lo que la aritmética de punto flotante explica.
 
 ## Vigencia
 
