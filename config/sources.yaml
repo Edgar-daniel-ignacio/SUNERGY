@@ -31,6 +31,12 @@ sources:
     description: MVP case TMY (Temixco, 18.84045 / -99.23625) captured with the legacy environment (pvlib 0.15.0) and frozen with its sha256.
     consumer: backend/tests/test_capture_integrity.py (-k tmy_offline) and planned offline MVP replay.
     refresh: Recapture into a new isolated directory via scripts/capture/capture_tmy.py and review differences; never silently replace the frozen snapshot.
+  - id: legacy_mvp_captured
+    status: available_evidence
+    location: tests/fixtures/legacy/mvp/
+    description: Partial F0-003 capture of the legacy Dash app at http://127.0.0.1:8050 for MVP case Prueba(Temixco) (lat 18.84045, lon -99.23625, Feinman, tilt 18.84045, azimuth 180, TMY, pvlib 0.15.0); contains g_2019_8760.csv and PE_2019_8760.csv (S1-S4), with S0, S5 and S6 pending.
+    consumer: backend/tests/test_capture_mvp.py and planned MVP numerical parity checks.
+    refresh: Recapture into a new isolated directory via scripts/capture/capture_mvp.py and review differences; never silently replace frozen outputs.
   - id: legacy_module_workbook
     status: missing
     location: Libro1.xlsx

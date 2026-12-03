@@ -1,0 +1,182 @@
+{
+  "capture_id": "legacy-mvp-f003-partial-v1",
+  "captured_at": "2026-12-03T00:29:12.519080+00:00",
+  "source_revision": "c81567e9e5ebfc2e37edd4a27d1054949dd64709",
+  "source_files": [
+    {
+      "path": "legacy/Clima_Car.py",
+      "sha256": "22af2b0ae8353fcf516a78a0706c3a85fea07e9d019d274fe69ee9180ddd9130",
+      "provenance": "Legacy module closure for GIU_Final_Presetacion.py"
+    },
+    {
+      "path": "legacy/CurvaIV.py",
+      "sha256": "d60c182d315d820d1a42028519ab11c67b4ba53cd02cb11676ea17c9a085e99b",
+      "provenance": "Legacy module closure for GIU_Final_Presetacion.py"
+    },
+    {
+      "path": "legacy/GIU_Final_Presetacion.py",
+      "sha256": "5dc146f6a9aea9c38a5a211f9cea9a83296b18677b52e496c55eacf7769f58a0",
+      "provenance": "Legacy Dash app entrypoint served at http://127.0.0.1:8050"
+    },
+    {
+      "path": "legacy/Input_File_DIV_Mac_Informe.py",
+      "sha256": "4c4ed36d0f8d1cd4cecfd1794ce0b99803aa8470bb0a7f3c096b992967d6702c",
+      "provenance": "Legacy calculation and CSV-writer module called by GIU_Final_Presetacion.py"
+    },
+    {
+      "path": "legacy/Parametros_Electricos.py",
+      "sha256": "54bc85c0aabc14ef8516070ee98858adfc1d26ba9a447575d97ddea73de62dec",
+      "provenance": "Legacy module closure for GIU_Final_Presetacion.py"
+    },
+    {
+      "path": "legacy/Posicion_Solar.py",
+      "sha256": "3f046f47c32b89e4210e251680626c86d3688e7d75fdc7511a1d663cb127602b",
+      "provenance": "Legacy module closure for GIU_Final_Presetacion.py"
+    },
+    {
+      "path": "legacy/Primer_Funcion_Clima.py",
+      "sha256": "366c09e38fd74e1a0cd352082937813f7839baed5cf4e4df7d8be4f89c549b23",
+      "provenance": "Legacy weather acquisition module (PSM4 TMY)"
+    }
+  ],
+  "entrypoint": "legacy/GIU_Final_Presetacion.py (Dash app at http://127.0.0.1:8050)",
+  "python_version": "3.12 (capture runtime; exact patch not emitted in /tmp/sunergy-mvp-runs/f003/)",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "dependencies": {
+    "pvlib": "0.15.0"
+  },
+  "dependency_lock": {
+    "path": "uv.lock",
+    "sha256": "104f93c7c013755bcd41262c4471a2a5ce71451554f5a2397f9a2fe93fca4780",
+    "provenance": "SUNERGY environment dependency lock"
+  },
+  "inputs": [
+    {
+      "path": "tests/fixtures/legacy/tmy/raw/request.json",
+      "sha256": "4ab1c19d0d1c0342120e84933ffdf2cf33e3a8dd7dfaddfa24fbcbfe02cbce17",
+      "provenance": "Frozen NSRDB PSM4 TMY request parameters for Temixco (18.84045, -99.23625)"
+    },
+    {
+      "path": "tests/fixtures/legacy/tmy/raw/tmy.csv",
+      "sha256": "1dad22fcde932a1cbc8b8f282feaf12fa8c4053dc835f332b85b9e220a980567",
+      "provenance": "Frozen NSRDB PSM4 TMY weather baseline for Temixco"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "tests/fixtures/legacy/mvp/g_2019_8760.csv",
+      "sha256": "439b366b564b21860e6afd89f66771b3f72cd68f55f89c205db6827c85f65ed4",
+      "provenance": "Legacy S1-S3 climate, POA, and Faiman cell-temperature output (byte-for-byte copy from /tmp/sunergy-mvp-runs/f003/g_2019_8760.csv)"
+    },
+    {
+      "path": "tests/fixtures/legacy/mvp/PE_2019_8760.csv",
+      "sha256": "487ba78017900eba084c9972c7f7145e73cbdc43b24a89c50c3c68a1932e88d0",
+      "provenance": "Legacy S4 electrical PE output with Faiman cell temperature (byte-for-byte copy from /tmp/sunergy-mvp-runs/f003/PE_2019_8760.csv)"
+    }
+  ],
+  "catalog_snapshot": null,
+  "weather_snapshot": {
+    "path": "tests/fixtures/legacy/mvp/g_2019_8760.csv",
+    "sha256": "439b366b564b21860e6afd89f66771b3f72cd68f55f89c205db6827c85f65ed4",
+    "provenance": "Legacy S1-S3 climate, POA, and Faiman output (g_2019_8760.csv)"
+  },
+  "measurement_snapshot": null,
+  "units_and_coefficients": {
+    "coordinates": "Decimal degrees, north and east positive (latitude 18.84045, longitude -99.23625)",
+    "orientation": "Specific position: tilt 18.84045 deg, azimuth 180 deg",
+    "weather": "NSRDB PSM4 TMY 60-min source units as parsed by pvlib 0.15.0",
+    "poa": "Poa_global, Poa_direct, Poa_diffuse, Poa_sky_diffuse, Poa_ground_diffuse in W/m2",
+    "thermal": "Feinman (Faiman) cell temperature: TFeinman in g_2019_8760.csv, T_Feinman in PE_2019_8760.csv (degC)",
+    "electrical": "PE method hourly outputs: Gamma_F, Isc0_F (A), Voc_F (V), Imax_F (A), Vmax_F (V), Pmax_F (W), AF"
+  },
+  "time_convention": "NSRDB local standard time, fixed offset (Etc/GMT+6 / -06:00), 8760 hourly rows",
+  "model_solver_grid": {
+    "wrapper": {
+      "path": "scripts/capture/capture_mvp.py",
+      "sha256": "9de72706b27b5187487db3d76959f496e996ca0e96da8cdbd7f64b68a71de299",
+      "provenance": "Isolated legacy Dash runner (interactive browser drive at http://127.0.0.1:8050)"
+    },
+    "app_url": "http://127.0.0.1:8050",
+    "mvp_configuration": {
+      "module_preset": "Prueba(Temixco)",
+      "latitude": 18.84045,
+      "longitude": -99.23625,
+      "thermal_model": "Feinman",
+      "orientation_mode": "specific_position",
+      "tilt_deg": 18.84045,
+      "azimuth_deg": 180,
+      "weather_year": "tmy"
+    },
+    "timezone": "Etc/GMT+6",
+    "files": {
+      "g_2019_8760.csv": {
+        "path": "tests/fixtures/legacy/mvp/g_2019_8760.csv",
+        "sha256": "439b366b564b21860e6afd89f66771b3f72cd68f55f89c205db6827c85f65ed4",
+        "rows": 8760,
+        "total_lines": 8761,
+        "column_count": 21,
+        "columns": [
+          "",
+          "Year",
+          "Month",
+          "Day",
+          "Hour",
+          "Minute",
+          "temp_air",
+          "temp_dew",
+          "dhi",
+          "dni",
+          "ghi",
+          "albedo",
+          "pressure",
+          "wind_direction",
+          "wind_speed",
+          "Poa_global",
+          "Poa_direct",
+          "Poa_diffuse",
+          "Poa_sky_diffuse",
+          "Poa_ground_diffuse",
+          "TFeinman"
+        ]
+      },
+      "PE_2019_8760.csv": {
+        "path": "tests/fixtures/legacy/mvp/PE_2019_8760.csv",
+        "sha256": "487ba78017900eba084c9972c7f7145e73cbdc43b24a89c50c3c68a1932e88d0",
+        "rows": 8760,
+        "total_lines": 8761,
+        "column_count": 12,
+        "columns": [
+          "Time",
+          "Poa_global",
+          "Year",
+          "Month",
+          "Gamma_F",
+          "Isc0_F",
+          "Voc_F",
+          "Imax_F",
+          "Vmax_F",
+          "Pmax_F",
+          "T_Feinman",
+          "AF"
+        ]
+      }
+    },
+    "pending_frontiers": {
+      "S0": "Effective nameplate (placa efectiva, lives in memory) — pending capture",
+      "S5": "resume_df / resume_IV — pending capture",
+      "S6": "Curve table and figure (tabla y figura de curva) — pending capture"
+    }
+  },
+  "random_seed": null,
+  "randomness_notes": "No random sampling in the captured S1-S4 MVP flow",
+  "capture_method": "Interactive execution of isolated legacy Dash app at http://127.0.0.1:8050 for MVP case Prueba(Temixco); byte-for-byte ingestion from /tmp/sunergy-mvp-runs/f003/",
+  "tolerances": {
+    "csv_integrity": {
+      "unit": "byte",
+      "absolute": 0,
+      "relative": 0,
+      "rationale": "Ingested legacy CSVs must match their SHA-256 digests exactly"
+    }
+  },
+  "review_status": "Partial F0-003 capture (S1-S4 CSVs only); pending S0 (placa efectiva), S5 (resume_df/resume_IV), and S6 (tabla y figura de curva); pending independent review"
+}
