@@ -155,6 +155,8 @@ y Windows. Las cifras aportadas para esta derivación se midieron en `ubuntu-lat
 | `Vmax_F` | 426 | `4.306e-9` | `22.44659249539147` | `1.92e-10` |
 | `Pmax_F` | 2848 | `1.960e-9` | `81.62115716920579` | `2.40e-11` |
 
+Causa raíz (medida en macOS arm64, 2026-12-03): no es la lectura de `g_` ni el POA. El cálculo S4 de estas columnas parte de `fit_cec_sam` (solver iterativo SAM/SSC de pvlib), cuyo `a_ref_v` puede variar entre plataformas. Un desplazamiento de `±5.13e-10` relativo en `a_ref_v` reproduce las cinco desviaciones de CI (`Gamma_F`/`AF` fila 156 `5.13e-10`; `Voc_F`/`Vmax_F` fila 426 `1.92e-10`; `Pmax_F` fila 2848 `2.40e-11`) y deja `Isc0_F`/`Imax_F` en `0`, porque no dependen del ajuste. Perturbar `Poa_global` en `±1e-13` solo mueve `Gamma_F`/`AF` a `6e-16` y `Voc_F`/`Vmax_F` a `5e-15`. Leer `g_` con `round_trip` solo da ≤`6.1e-16`. Es ruido numérico legítimo del ajuste, no un defecto; `Isc0_F`/`Imax_F` mantienen `1e-13` con evidencia en contra de un criterio único.
+
 El doble del peor caso (`2 × 5.13e-10`) da `1.026e-9`. Redondeado a una cifra significativa,
 el límite solicitado queda en `1e-9`, equivalente a aproximadamente `1.95×` el peor caso.
 

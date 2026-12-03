@@ -20,7 +20,8 @@ Tolerance provenance and derived margins (`docs/tolerancias.md`):
   `tests/fixtures/legacy/thermal/captured/manifest.json` and `docs/tolerancias.md` §S3).
 - S4 electrical columns: `atol=0.0` throughout. `Gamma_F`, `AF`, `Voc_F`, `Vmax_F`, and `Pmax_F`
   use `rtol=1e-9` (~1.95x the Ubuntu CI worst case of `5.13e-10`). `Isc0_F` and `Imax_F` retain
-  `rtol=1e-13`. See `docs/tolerancias.md` §S4 `PE_`.
+  `rtol=1e-13`. Cause: platform-dependent `a_ref_v` from `fit_cec_sam` (a 5.13e-10 shift reproduces
+  the CI deviations; `Isc0_F`/`Imax_F` do not use the fit). See `docs/tolerancias.md` §S4 `PE_`.
 """
 
 import math
