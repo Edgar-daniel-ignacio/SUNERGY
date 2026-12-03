@@ -1,6 +1,6 @@
 # HANDOFF — SUNERGY V1
 
-**Fecha:** 2026-12-03 · **Sesión:** `20261203-020949-e466`
+**Fecha:** 2026-12-03 · **Sesión:** `20261203-020949-e466` · **Punto de guardado:** cierre documental F1-004 y F2-001
 
 ## Cómo retomar
 
@@ -62,7 +62,7 @@ proveedores, y se dejó lista para ejecutar en cuanto el dueño apruebe el MVP y
 
 ## Siguiente paso exacto
 
-**F1-003 — Contratos reconciliados:** siguiente paso, brazo `arch` AGY neon-high, audita Codex astra. F1-002 está en vuelo escribiendo `docs/mapas/discrepancias.md`. F0-004 queda cerrada con el resultado aportado por Edgar: `2 manifiestos validados · 0 rechazados · 1 passed`. F0-003 conserva su alcance parcial: artefactos S1–S4 reproducibles, faltan S0, S5 y S6 (callbacks de Curva IV) y la comparación contra el motor.
+**F2-002 — Fixture del catálogo CEC** y después **F2-003 — Paridad del preset**. F2-001 (placa con orígenes preset, manual y catálogo) está en auditoría por Codex astra. F1-004 queda implementada y ejecutable, sin `xfail`, con 277 pruebas; la Fase A queda cerrada. F2-001 suma 3 orígenes y 9 pruebas propias; la suite completa cuenta 278 pruebas aprobadas y 16 omitidas. F0-004 queda cerrada con el resultado aportado por Edgar: `2 manifiestos validados · 0 rechazados · 1 passed`. F0-003 conserva su alcance parcial: artefactos S1–S4 reproducibles, faltan S0, S5 y S6 (callbacks de Curva IV) y la comparación contra el motor.
 
 ## Bloqueos conocidos
 

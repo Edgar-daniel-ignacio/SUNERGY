@@ -34,9 +34,9 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
       `mech` luna · audita agy · files: `docs/mapas/discrepancias.md`
 - [ ] **F1-003** (4) · `[ ][ ][ ]` — Contratos reconciliados
       `arch` agy neon-high · audita codex astra · files: `backend/src/sunergy/contracts.py`
-- [ ] **F1-004** (1) · `[ ][ ][ ]` — Validación en frontera
+- [ ] **F1-004** (1) · `[I][E][ ]` — Validación en frontera · `0 xfail · 277 pruebas`
       `arch` neon-high · audita astra · files: `backend/tests/contracts/`
-- [ ] **F2-001** (2) · `[ ][ ][ ]` — Placa: tres orígenes
+- [ ] **F2-001** (2) · `[I][E][ ]` — Placa: tres orígenes · `3 orígenes · 9 pruebas · 278 en la suite`
       `build` agy · audita astra · files: `backend/src/sunergy/plate.py`
 - [ ] **F2-002** (1) · `[ ][ ][ ]` — Fixture del catálogo
       `build` agy · audita astra · files: `tests/fixtures/legacy/cec/`
@@ -91,6 +91,8 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 - [ ] **F3-003** (3) · `[ ][ ][ ]` — Cierre y auditoría cruzada
       `review` astra · audita agy · files: `docs/implicaciones.md`
 ## Hecho y verificado
+
+**Fase A cerrada.** F1-004 queda implementada y ejecutable; su validación de frontera rechaza coeficientes `alpha` no finitos y fuera de rango físico, con 0 `xfail` en 277 pruebas. La auditoría permanece pendiente.
 
 **Fase 0 cerrada.** F0-004 queda acreditada con el resultado de prueba aportado por Edgar: `2 manifiestos validados · 0 rechazados · 1 passed`.
 
