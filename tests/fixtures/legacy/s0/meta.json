@@ -1,0 +1,60 @@
+{
+  "kind": "asset",
+  "asset_id": "legacy-s0-placa-temixco-f2-003",
+  "path": "tests/fixtures/legacy/s0/s0_placa_temixco.json",
+  "sha256": "0efd79439e3884a62dabf557cfa1c3d41652bb6d28b574a9401ac9ac4d49831b",
+  "bytes": 1331,
+  "origin": {
+    "path": "/Users/edgar/.hermes/cache/scratch/s0_placa_temixco.json",
+    "date": "2026-12-03T11:25:00+09:00",
+    "original_mtime_utc": "2026-12-03T02:25:33+00:00",
+    "copy_method": "byte-for-byte copy without transformation (cp -p) from live DOM capture in isolated /tmp/sunergy-s0-run"
+  },
+  "description": "Captura ejecutada de los 14 campos del panel S0 en el proceso Dash legacy vivo ejecutado en la copia aislada /tmp/sunergy-s0-run con el preset Prueba(Temixco) (lat=18.84045, lon=-99.23625). Método de captura: lectura directa del DOM de los valores de entrada tras seleccionar el preset (no leídos estáticamente del código fuente); incluye los 11 campos de placa (con etiqueta UI 'Deltha' mapeada al id 'Gamma') y los 3 controles térmicos UI (U_0, U_1, noct).",
+  "consumer": "backend/tests/parity/test_preset_parity.py",
+  "review_status": "Executed live-DOM capture verified offline by SHA-256 (F2-003); pending cross-arm audit",
+  "task": "F2-003",
+  "shape": {
+    "field_count": 14,
+    "preset_label": "Prueba(Temixco)",
+    "dom_ids": [
+      "Pm",
+      "Vm",
+      "Im",
+      "Voc",
+      "Isc",
+      "Alpha",
+      "Beta",
+      "Gamma",
+      "CS",
+      "T",
+      "monosi",
+      "U_0",
+      "U_1",
+      "noct"
+    ],
+    "field_keys": [
+      "Pmax",
+      "Vmax",
+      "Imax",
+      "Voc",
+      "Isc",
+      "alpha_percent_per_c",
+      "beta_percent_per_c",
+      "gamma_percent_per_c",
+      "cells_in_series",
+      "temp_ref_c",
+      "cell_type",
+      "U_0",
+      "U_1",
+      "noct_c"
+    ]
+  },
+  "legacy_anchors": [
+    "legacy/Input_File_DIV_Mac_Informe.py:41-69",
+    "legacy/Input_File_DIV_Mac_Informe.py:723-760",
+    "legacy/Input_File_DIV_Mac_Informe.py:982-1015",
+    "legacy/GIU_Final_Presetacion.py:242-250",
+    "legacy/GIU_Final_Presetacion.py:675-684"
+  ]
+}

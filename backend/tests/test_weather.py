@@ -222,9 +222,7 @@ def test_sy_rejects_unsupported_resolutions_gaps_duplicates_and_order_errors() -
 
     # Unsupported inferred resolution (10-min steps)
     sy_10 = _make_sy_frame("2019-12-31T23:30:00-06:00", periods=6, interval_minutes=10)
-    with pytest.raises(
-        WeatherValidationError, match=r"row 0.*row 1.*unsupported resolution"
-    ):
+    with pytest.raises(WeatherValidationError, match=r"row 0.*row 1.*unsupported resolution"):
         validate_sy_weather(sy_10)
 
     # Explicit resolution mismatch

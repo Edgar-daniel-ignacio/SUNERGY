@@ -1,0 +1,67 @@
+{
+  "capture_id": "s0-placa-temixco-20261203",
+  "captured_at": "2026-12-03T11:25:00+09:00",
+  "source": "legacy Dash app running in isolated copy /tmp/sunergy-s0-run, preset Prueba(Temixco)",
+  "method": "read from live DOM input values after selecting the preset in the panel (not from source code)",
+  "preset_label": "Prueba(Temixco)",
+  "lat": "18.84045",
+  "lon": "-99.23625",
+  "fields": {
+    "Pmax": {
+      "id": "Pm",
+      "value": "250"
+    },
+    "Vmax": {
+      "id": "Vm",
+      "value": "30.12"
+    },
+    "Imax": {
+      "id": "Im",
+      "value": "8.3"
+    },
+    "Voc": {
+      "id": "Voc",
+      "value": "37.85"
+    },
+    "Isc": {
+      "id": "Isc",
+      "value": "8.65"
+    },
+    "alpha_percent_per_c": {
+      "id": "Alpha",
+      "value": "0.01"
+    },
+    "beta_percent_per_c": {
+      "id": "Beta",
+      "value": "-0.31"
+    },
+    "gamma_percent_per_c": {
+      "id": "Gamma",
+      "value": "-0.5"
+    },
+    "cells_in_series": {
+      "id": "CS",
+      "value": "60"
+    },
+    "temp_ref_c": {
+      "id": "T",
+      "value": "25"
+    },
+    "cell_type": {
+      "id": "monosi",
+      "value": "polySi"
+    },
+    "U_0": {
+      "id": "U_0",
+      "value": "25"
+    },
+    "U_1": {
+      "id": "U_1",
+      "value": "6.84"
+    },
+    "noct_c": {
+      "id": "noct",
+      "value": "43"
+    }
+  }
+}

@@ -142,13 +142,9 @@ def _parse_timestamp_value(raw: Any, row_idx: int) -> datetime:
         try:
             parsed = datetime.fromisoformat(text)
         except ValueError as exc:
-            raise WeatherValidationError(
-                f"Timestamp at row {row_idx} is invalid: {raw!r}"
-            ) from exc
+            raise WeatherValidationError(f"Timestamp at row {row_idx} is invalid: {raw!r}") from exc
     else:
-        raise WeatherValidationError(
-            f"Timestamp at row {row_idx} has unsupported value: {raw!r}"
-        )
+        raise WeatherValidationError(f"Timestamp at row {row_idx} has unsupported value: {raw!r}")
 
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise WeatherValidationError(
