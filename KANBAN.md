@@ -1,6 +1,8 @@
 # KANBAN — SUNERGY V1
 
-**Progreso global: 31 de 100 puntos · 12 de 35 tareas**
+**Suite: 337 passed, 16 skipped**
+
+**Progreso global: 32 de 100 puntos · 13 de 35 tareas**
 
 **Tres estados por tarea, siempre visibles:**
 
@@ -42,7 +44,7 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
       `build` agy · audita astra · files: `backend/src/sunergy/plate.py`
 - [ ] **F2-002** (1) · `[I][E][ ]` — Fixture del catálogo · `Libro1.xlsx 3 398 123 B · sha256 2f76985c… · forma real del catálogo leída por el test`
       `build` agy · audita astra · files: `tests/fixtures/legacy/cec/`
-- [ ] **F2-003** (1) · `[I][E][ ]` — Paridad del preset · `14 claves · paridad EJECUTADA contra captura del panel vivo · sha256 verificado · noct_c corregido de None a 43`
+- [x] **F2-003** (1) · `[I][E][P]` — Paridad del preset · `14 de 14 claves contra captura ejecutada del panel vivo · U_0/U_1 salen de FaimanProfile del preset, no del fixture · prueba negativa incluida · APTO codex astra`
       `build` agy · audita astra · files: `backend/tests/parity/`
 - [ ] **F2-004** (1) · `[ ][ ][ ]` — `B-06` capturado y corregido
       `build` agy · audita astra · files: `backend/tests/parity/`, `docs/implicaciones.md`
