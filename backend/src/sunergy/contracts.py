@@ -1,5 +1,6 @@
 """Provisional external contracts; successful parsing is only schema validation."""
 
+from pathlib import PurePosixPath
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -8,6 +9,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    JsonValue,
     field_validator,
     model_validator,
 )
@@ -472,3 +474,41 @@ class MeasurementBook(BoundaryModel):
                 "MeasurementBook cannot drop pending_fields while unvalidated_against_capture"
             )
         return self
+
+
+class AssetOrigin(BoundaryModel):
+    """Source path and acquisition timestamp for a static repository asset."""
+
+    path: NonEmpty = Field(description="Original source path from which the asset was acquired")
+    date: AwareDatetime = Field(description="Timezone-aware acquisition/copy timestamp")
+    original_mtime_utc: AwareDatetime | None = None
+    workbook_created_utc: AwareDatetime | None = None
+    workbook_modified_utc: AwareDatetime | None = None
+    copy_method: NonEmpty | None = None
+
+
+class AssetManifest(BoundaryModel):
+    """Strict provenance contract for a static non-capture repository asset."""
+
+    kind: Literal["asset"]
+    asset_id: NonEmpty
+    path: NonEmpty | None = None
+    sha256: Sha256
+    bytes: int = Field(gt=0, strict=True)
+    origin: AssetOrigin
+    description: NonEmpty
+    consumer: NonEmpty
+    review_status: NonEmpty
+    task: NonEmpty | None = None
+    shape: dict[str, JsonValue] | None = None
+    legacy_anchors: list[NonEmpty] | None = None
+
+    @field_validator("path")
+    @classmethod
+    def contained_asset_path(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        path = PurePosixPath(value)
+        if path.is_absolute() or ".." in path.parts or "\\" in value or ":" in value:
+            raise ValueError("Asset path must be a contained portable relative path")
+        return value

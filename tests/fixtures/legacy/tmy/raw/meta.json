@@ -1,4 +1,5 @@
 {
+  "kind": "capture",
   "capture_id": "legacy-nsrdb-psm4-tmy-v1",
   "captured_at": "2026-12-02T16:55:49.781364+00:00",
   "source_revision": "d814c8b4cef5fe600e126f6c55b654f0fff6f77a",

@@ -3,6 +3,7 @@
 from hashlib import sha256
 from math import isfinite
 from pathlib import Path, PurePosixPath
+from typing import Literal
 
 from pydantic import (
     AwareDatetime,
@@ -40,6 +41,7 @@ class QuantityTolerance(BoundaryModel):
 class CaptureManifest(BoundaryModel):
     """Required metadata for a later independently executed legacy reference capture."""
 
+    kind: Literal["capture"] = "capture"
     capture_id: NonEmpty
     captured_at: AwareDatetime
     source_revision: str = Field(pattern=r"^[a-f0-9]{40}$")

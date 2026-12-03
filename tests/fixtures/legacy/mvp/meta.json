@@ -1,4 +1,5 @@
 {
+  "kind": "capture",
   "capture_id": "legacy-mvp-f003-partial-v1",
   "captured_at": "2026-12-03T00:29:12.519080+00:00",
   "source_revision": "c81567e9e5ebfc2e37edd4a27d1054949dd64709",
