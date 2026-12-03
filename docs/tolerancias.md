@@ -126,6 +126,24 @@ La comparación de paridad de las cinco series `Poa_*` contra `g_2019_8760.csv` 
 #to-review — Desviación tolerada provisionalmente (`rtol=1e-13`, `atol=0.0`) en S2 POA para
 paridad multiplataforma en CI; las tolerancias formales de S2 siguen pendientes del manifiesto F0.
 
+### S4 · `PE_` — desviación tolerada en paridad (provisional hasta captura F0)
+
+La comparación de paridad de la serie anual Faiman (`combination="F"`) en
+[test_pe_parity.py](../backend/tests/parity/test_pe_parity.py) ejecuta la cadena moderna completa
+`S0 → S1 → S2 → S3 → S4` en memoria desde `tmy.csv` contra `PE_2019_8760.csv` (8 760 filas,
+11 columnas nombradas + índice `Time`):
+
+| Magnitud | Tolerancia | Motivo | Evidencia medida (macOS arm64; propagación CI `S2`) | Fecha |
+|---|---|---|---|---|
+| S4 · `Year`, `Month` (calendario) | `rtol = 0.0`, `atol = 0.0` | Igualdad exacta de enteros de calendario | `max_abs = 0`, `mismatches = 0` sobre 8 760 filas. | 2026-12-03 |
+| S2 · `Poa_global` (`W/m²`) | `rtol = 1e-13`, `atol = 0.0` | Reutiliza el criterio S2 POA + lectura legacy de `g_` sin `float_precision="round_trip"` | `max_abs = 2.2737367544323206e-13` (rel `2.2203e-16`, 490/8 760 celdas en último bit), `zero_mask_eq = True`, `non_finite = 0`. | 2026-12-03 |
+| S3 · `T_Feinman` (`°C`) | `rtol = 1e-12`, `atol = 1e-12` | Tolerancia aprobada de S3 Faiman en manifiesto térmico | `max_abs = 7.1054273576010019e-15` (rel `1.9718e-16`, 293/8 760 celdas en último bit), `non_finite = 0`. | 2026-12-03 |
+| S4 · `Gamma_F`, `Isc0_F`, `Voc_F`, `Imax_F`, `Vmax_F`, `Pmax_F`, `AF` (`V²`, `A`, `V`, `W`) | `rtol = 1e-13`, `atol = 0.0` (peor relativo medido `6.07e-16` en `Gamma_F`; margen `1e-13`, ≈165× el peor medido y ≈45× la propagación CI de `S2 POA`, conservando ceros exactos) | Propagación de 1 ULP al releer `g_` en el legacy (`pd.read_csv` sin `round_trip`) y ruido `float64` multiplataforma de `S2 POA`; con la entrada `g_` tal como la leyó el legacy, las 11 columnas coinciden a `0` | Peores casos medidos (`non_finite = 0`, `zero_mask_eq = True`): `Gamma_F` rel `6.07e-16` (`2.78e-17`); `Isc0_F` rel `6.00e-16` (`5.33e-15`); `Pmax_F` rel `5.22e-16` (`1.14e-13`); `Imax_F` rel `4.17e-16` (`3.55e-15`); `Voc_F` rel `4.07e-16` (`1.42e-14`); `AF` rel `2.87e-16` (`4.44e-16`); `Vmax_F` rel `2.82e-16` (`7.11e-15`). | 2026-12-03 |
+
+#to-review — Desviación tolerada provisionalmente (`rtol=1e-13`, `atol=0.0`) para las 7 columnas
+eléctricas S4 (`Gamma_F`, `Isc0_F`, `Voc_F`, `Imax_F`, `Vmax_F`, `Pmax_F`, `AF`) en `PE_2019_8760.csv`;
+las tolerancias formales de S4 siguen pendientes del manifiesto F0.
+
 ## Regla de no finitos
 
 Cada `NaN` debe aparecer en la misma posición en ambos lados. Un no finito presente en un solo
