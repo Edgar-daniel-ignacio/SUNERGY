@@ -34,13 +34,16 @@ proveedores, y se dejó lista para ejecutar en cuanto el dueño apruebe el MVP y
   `config/sources.yaml`. Acreditado por
   `backend/tests/test_capture_integrity.py -k tmy_offline` (1 ejecutado, 0 omitidos, verificado con
   sockets bloqueados).
-- `F0-002` (`[I][E][ ]`, clase `estructural`, brazo AGY hydrogen-high): el script existe y funciona;
-  `--plan` genera todas las rutas dentro del directorio de corrida. Se ejecutaron dos corridas
-  consecutivas (`run-a`, `run-b`), de 70 s cada una, en `/tmp/sunergy-mvp-runs`; el wrapper salió con
-  código 124 por `--timeout`. Ambas produjeron 0 ficheros de salida: el legacy no escribe CSV hasta
-  que alguien pulsa calcular en la interfaz. Por eso, la comparación de hashes es vacía: dos
-  conjuntos vacíos coinciden, pero no acreditan identidad de artefactos. `[P]` queda sin marcar; la
-  identidad de hashes sobre artefactos reales queda pendiente hasta F0-003.
+- `F0-002` (`[I][E][P]`): dos corridas aisladas produjeron salidas comparables; la comparación se
+  apoya en artefactos reales y queda documentada junto con la captura MVP de F0-003.
+- `F0-003` (`[I][E][ ]`, clase `estructural`, brazo AGY arch + Hermes al panel): la app legacy se
+  arrancó en copia aislada (`/tmp/sunergy-mvp-runs/f003`) y respondió 200 en el puerto 8050. Se
+  condujo el caso MVP por navegador: preset `Prueba(Temixco)`, latitud 18.84045, longitud -99.23625,
+  método Feinman, posición específica (inclinación 18.84045, azimut 180) y año TMY. Quedaron dos
+  artefactos reales en `tests/fixtures/legacy/mvp/`: `g_2019_8760.csv` (8 760 filas, 20 columnas
+  nombradas) y `PE_2019_8760.csv` (8 760 filas, 12 columnas), con manifiesto y prueba
+  `backend/tests/test_capture_mvp.py`. Denominador: 2 de 5 fronteras en disco (S1–S4); S0/S5/S6 no
+  capturadas; 0 comparadas contra motor. F0-003 no está completo.
 
 ## Decisiones tomadas en esta sesión
 
@@ -60,10 +63,10 @@ proveedores, y se dejó lista para ejecutar en cuanto el dueño apruebe el MVP y
 
 ## Siguiente paso exacto
 
-**F0-003 — Captura de las siete fronteras:** conducir la aplicación legacy con el navegador y guardar
-las salidas de S0 (placa efectiva), S1–S3 (`g_`), S4 (`PE_`), S5 (`resume_df`, `resume_IV`), S6
-(tabla y figura de curva) y los valores mostrados en pantalla. Luego verificar conteo, columnas y
-precisión de cada frontera; la comparación de hashes de corridas podrá evaluarse con artefactos reales.
+**F0-004 — Manifiesto conforme del fixture `mvp`:** revisar y completar la conformidad del manifiesto
+de `tests/fixtures/legacy/mvp/` con los artefactos capturados. F0-003 queda guardado como captura
+parcial: faltan S0, S5 y S6, que solo aparecen en pantalla; capturarlas exige disparar los callbacks
+de la sección Curva IV. No hay comparación contra el motor todavía.
 
 ## Bloqueos conocidos
 

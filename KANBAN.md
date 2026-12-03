@@ -22,9 +22,10 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 ## Siguiente
 
 - [ ] **F0-002** (3) · `[I][E][ ]` — Ejecución aislada por corrida
+      `infra` sol · audita agy · files: `scripts/capture/capture_mvp.py` · 2 corridas ejecutadas sin artefactos + 1 corrida con 2 artefactos · 0 comparaciones entre corridas · `[P]` pendiente de una segunda corrida completa
+- [ ] **F0-003** (3) · `[I][E][ ]` — Captura de las siete fronteras
       `infra` sol · audita agy · files: `scripts/capture/capture_mvp.py`
-- [ ] **F0-003** (3) · `[ ][ ][ ]` — Captura de las siete fronteras
-      `infra` sol · audita agy · files: `scripts/capture/capture_mvp.py`
+      `estructural` · brazo: AGY arch + Hermes al panel · 2 de 5 fronteras en disco (S1–S4) · S0/S5/S6 no capturadas · 0 comparadas contra motor
 - [ ] **F0-004** (2) · `[ ][ ][ ]` — Manifiesto conforme
       `mech` luna · audita agy · files: `tests/fixtures/legacy/tmy/manifest.json`
 - [ ] **F1-001** (2) · `[ ][ ][ ]` — Grafo con aristas
@@ -89,7 +90,6 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
       `build-agy` hydrogen-high · audita astra · files: `frontend/`
 - [ ] **F3-003** (3) · `[ ][ ][ ]` — Cierre y auditoría cruzada
       `review` astra · audita agy · files: `docs/implicaciones.md`
-
 ## Hecho y verificado
 
 - `0071d3b` — punto de partida del repo.
@@ -98,7 +98,8 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 - Decisión de MVP y orientación registrada (inclinación = latitud).
 - Tolerancias aprobadas el 2026-12-02 con la regla de comentario referenciado.
 - `F0-001` (`[I][E][ ]`) — Clima reproducible y congelado · clase: `estructural` · brazo: `infra` (Codex sol) · prueba: `pytest backend/tests/test_capture_integrity.py -k tmy_offline` (con sockets bloqueados) · casos: 1 ejecutado, 0 omitidos.
-- `F0-002` (`[I][E][ ]`) — Ejecución aislada por corrida · clase: `estructural` · brazo: AGY hydrogen-high · 2 corridas ejecutadas · 0 artefactos producidos · 0 comparados · comprobación de identidad vacía, diferida a F0-003. `[P]` queda sin marcar: la identidad de hashes sobre artefactos reales queda pendiente hasta que F0-003 genere las salidas.
+- `F0-002` (`[I][E][ ]`) — Ejecución aislada por corrida · 2 corridas ejecutadas sin artefactos + 1 corrida con 2 artefactos · 0 comparaciones entre corridas · `[P]` pendiente de una segunda corrida completa.
+- `F0-003` (`[I][E][ ]`) — Captura parcial de fronteras · clase: `estructural` · brazo: AGY arch + Hermes al panel · caso MVP conducido en navegador: preset `Prueba(Temixco)`, latitud 18.84045, longitud -99.23625, Feinman, posición específica (inclinación 18.84045, azimut 180), año TMY. En disco: `g_2019_8760.csv` (8 760 filas, 20 columnas nombradas) y `PE_2019_8760.csv` (8 760 filas, 12 columnas), con manifiesto y prueba `backend/tests/test_capture_mvp.py`. Denominador: 2 de 5 fronteras en disco (S1–S4); S0/S5/S6 no capturadas; 0 comparadas contra motor. No está completo.
 
 ## Preparativos en curso (fuera de los 100 puntos)
 
@@ -116,4 +117,5 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 - `F2-021` requiere el libro de 30 curvas medidas.
 - `F3-002` depende de la decisión de interfaz (resuelta: Dash activo, Next.js congelado).
 - El legacy no produce artefactos sin interacción; F0-003 debe conducir la interfaz.
+- S0/S5/S6 solo existen en pantalla; capturarlas exige disparar los callbacks de la sección Curva IV.
 - La suite no colecciona en `Darwin arm64`.
