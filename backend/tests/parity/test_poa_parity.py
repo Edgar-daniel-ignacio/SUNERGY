@@ -16,12 +16,19 @@ Tolerance provenance and precision note:
 - ``docs/tolerancias.md`` marks all five S2 ``Poa_*`` rows as ``rtol=pendiente``,
   ``atol=pendiente`` (provisional block awaiting formal F0 manifest tolerances), and
   ``tests/fixtures/legacy/mvp/meta.json`` only declares ``0 / 0`` ``csv_integrity`` (bytes).
-- Following ``docs/tolerancias.md`` without inventing or relaxing limits, this test applies
-  ``atol=0.0, rtol=0.0`` (exact IEEE-754 float64 equality) and parses ``g_2019_8760.csv`` with
-  ``float_precision="round_trip"`` so pandas recovers the exact float64 bits written by legacy
-  ``to_csv()`` (avoiding up to 1 ULP / ``2.274e-13`` W/m2 reader drift from pandas' default C
-  parser). Formal ``[P]`` closure in ``docs/tolerancias.md`` and ``KANBAN.md`` remains pending
-  approved F0 tolerances and cross-arm audit.
+- GitHub Actions CI (Ubuntu and Windows; macOS matches at ``0``) measured IEEE-754 ``float64``
+  last-bit representation noise across platforms: ``Poa_global`` max ``1.5916157281026244e-12``
+  on ``ref=970.859077801146`` (relative error ``1.6e-15``, ~7x ``float64`` eps),
+  ``Poa_direct`` max ``1.59e-12`` on ``760.14`` (~2.1e-15), 613-796/8760 affected cells,
+  ``zero_mask_eq=True`` everywhere, ``non_finite=0``.
+- Derived tolerance (documented in ``docs/tolerancias.md`` under S2 POA): worst measured relative
+  error ``1.6e-15``; chosen margin ``rtol=1e-13`` (~60x worst measured relative error, ~450x
+  ``float64`` eps, orders of magnitude below any physical difference) and ``atol=0.0`` (preserving
+  exact zero entries). Parses ``g_2019_8760.csv`` with ``float_precision="round_trip"`` so pandas
+  recovers the exact float64 bits written by legacy ``to_csv()`` (avoiding up to 1 ULP /
+  ``2.274e-13`` W/m2 reader drift from pandas' default C parser). Formal ``[P]`` closure in
+  ``docs/tolerancias.md`` and ``KANBAN.md`` remains pending approved F0 tolerances and cross-arm
+  audit.
 """
 
 import math
@@ -62,6 +69,12 @@ MVP_LONGITUDE_DEG: Final[float] = -99.23625
 MVP_TILT_DEG: Final[float] = 18.84045
 MVP_AZIMUTH_DEG: Final[float] = 180.0
 
+# Tolerancia derivada de mediciones CI multiplataforma (Ubuntu/Windows vs macOS):
+# peor caso medido 1,6e-15 relativo (Poa_global: 1.5916157281026244e-12 / 970.859077801146);
+# margen elegido rtol=1e-13 (~60x el peor caso medido, ~450x eps float64) y atol=0.0.
+POA_ATOL_WM2: Final[float] = 0.0
+POA_RTOL: Final[float] = 1e-13
+
 OMITTED_COLUMNS_REASONS: Final[dict[str, str]] = {
     **{
         col: "S1 weather input column (verified in F2-006 test_weather_columns_parity.py)"
@@ -100,16 +113,17 @@ def _load_legacy_g_reference(path: Path) -> pd.DataFrame:
     return frame
 
 
-def _build_strict_poa_tolerances() -> dict[str, QuantityTolerance]:
+def _build_poa_tolerances() -> dict[str, QuantityTolerance]:
     return {
         col: QuantityTolerance(
             unit="W/m2",
-            absolute=0.0,
-            relative=0.0,
+            absolute=POA_ATOL_WM2,
+            relative=POA_RTOL,
             rationale=(
-                "docs/tolerancias.md marks S2 Poa_* as 'pendiente / pendiente' and mvp/meta.json "
-                "only declares csv_integrity 0/0; enforce strict atol=0.0, rtol=0.0 IEEE-754 "
-                "equality without relaxing thresholds"
+                "Derived cross-platform float64 ULP tolerance (docs/tolerancias.md S2 POA): "
+                "worst measured CI relative error 1.6e-15 (1.5916157281026244e-12 / "
+                "970.859077801146); chosen margin rtol=1e-13, atol=0.0 (formal F0 manifest "
+                "pending)"
             ),
         )
         for col in POA_COLUMNS
@@ -247,7 +261,7 @@ def test_poa_columns_parity_against_mvp_g_capture(
     assert set(POA_COLUMNS) | set(omitted_columns) == set(ref_named_columns)
     assert set(omitted_columns) == set(OMITTED_COLUMNS_REASONS)
 
-    tolerances = _build_strict_poa_tolerances()
+    tolerances = _build_poa_tolerances()
     comparison, reports = _evaluate_poa_columns(
         reference=reference,
         candidate=candidate_explicit,
@@ -268,9 +282,10 @@ def test_poa_columns_parity_against_mvp_g_capture(
         "(modo explícito y automático idénticos)."
     )
     print(
-        "Tolerancia aplicada y origen: atol=0.0, rtol=0.0 (igualdad exacta IEEE-754 con "
-        "float_precision='round_trip'). En docs/tolerancias.md las 5 magnitudes S2 Poa_* "
-        "figuran como 'pendiente / pendiente' y mvp/meta.json solo declara csv_integrity 0/0."
+        f"Tolerancia aplicada y origen: atol={POA_ATOL_WM2:g}, rtol={POA_RTOL:g} "
+        "(margen derivado del ruido ULP multiplataforma: peor caso medido 1,6e-15 relativo, "
+        "margen elegido 1e-13, float_precision='round_trip'; documentado en docs/tolerancias.md "
+        "S2 POA mientras sigue pendiente el manifiesto formal F0)."
     )
     print("Columnas omitidas (15/20): 14 de entrada S1 (F2-006) + TFeinman S3 (F2-009/F2-010).")
     print("Tabla de desviaciones por columna (8760 filas):")
@@ -287,7 +302,8 @@ def test_poa_columns_parity_against_mvp_g_capture(
 
     failing = [rep for rep in reports if not rep.passed]
     assert not failing and comparison.passed, (
-        "POA column parity failed without relaxing tolerances:\n"
+        f"POA column parity failed beyond derived tolerance "
+        f"(atol={POA_ATOL_WM2:g}, rtol={POA_RTOL:g}):\n"
         + "\n".join(
             f"{rep.column}: max={rep.max_abs_dev!r}, mean={rep.mean_abs_dev!r}, "
             f"worst_row={rep.worst_row} ({rep.worst_time}), "
@@ -305,19 +321,20 @@ def test_poa_columns_parity_against_mvp_g_capture(
 
 
 def test_poa_parity_comparator_rejects_discrepancy_and_reports_worst_row() -> None:
-    """Verify the strict comparator rejects perturbations and reports max, mean, and worst row."""
+    """Verify the comparator tolerates <=1e-13 ULP noise, rejects >1e-13, and reports worst row."""
     reference = _load_legacy_g_reference(MVP_G_CSV)
     weather_input = validate_tmy_weather(TMY_RAW_CSV)
-    candidate = calculate_poa(
+    baseline = calculate_poa(
         weather_input,
         latitude=MVP_LATITUDE_DEG,
         longitude=MVP_LONGITUDE_DEG,
         tilt=MVP_TILT_DEG,
         azimuth=MVP_AZIMUTH_DEG,
     )
+    candidate = baseline.copy(deep=True)
     candidate.iloc[493, candidate.columns.get_loc("Poa_global")] += 0.5
 
-    tolerances = _build_strict_poa_tolerances()
+    tolerances = _build_poa_tolerances()
     comparison, reports = _evaluate_poa_columns(
         reference=reference,
         candidate=candidate,
@@ -338,6 +355,39 @@ def test_poa_parity_comparator_rejects_discrepancy_and_reports_worst_row() -> No
     )
     assert global_report.mismatch_count == 1
     assert all(rep.passed for name, rep in by_col.items() if name != "Poa_global")
+
+    peak_row = int(reference["Poa_global"].to_numpy(dtype=np.float64).argmax())
+    peak_ref = float(reference.iloc[peak_row, reference.columns.get_loc("Poa_global")])
+
+    within_margin = baseline.copy(deep=True)
+    within_margin.iloc[peak_row, within_margin.columns.get_loc("Poa_global")] += peak_ref * 5.0e-15
+    within_comp, within_reports = _evaluate_poa_columns(
+        reference=reference,
+        candidate=within_margin,
+        tolerances=tolerances,
+    )
+    assert within_comp.passed
+    assert all(rep.passed for rep in within_reports)
+    assert any(
+        dev.quantity == "Poa_global" and dev.index == peak_row
+        for dev in within_comp.tolerated_deviations
+    )
+
+    above_margin = baseline.copy(deep=True)
+    above_margin.iloc[peak_row, above_margin.columns.get_loc("Poa_global")] += (
+        peak_ref * 2.0 * POA_RTOL
+    )
+    above_comp, above_reports = _evaluate_poa_columns(
+        reference=reference,
+        candidate=above_margin,
+        tolerances=tolerances,
+    )
+    assert not above_comp.passed
+    above_by_col = {rep.column: rep for rep in above_reports}
+    assert not above_by_col["Poa_global"].passed
+    assert above_by_col["Poa_global"].worst_row == peak_row
+    assert above_by_col["Poa_global"].mismatch_count == 1
+    assert all(rep.passed for name, rep in above_by_col.items() if name != "Poa_global")
 
     wrong_orientation = calculate_poa(
         weather_input,

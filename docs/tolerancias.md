@@ -113,6 +113,19 @@ comparan como tales. [PLAN.md:49–66](../PLAN.md#L49-L66),
 [Historia del dato:161–167](legacy-refactorizacion/02-historia-del-dato.md#L161-L167),
 [Historia del dato:199–205](legacy-refactorizacion/02-historia-del-dato.md#L199-L205)
 
+### S2 · POA — desviación tolerada en paridad CI (provisional hasta captura F0)
+
+La comparación de paridad de las cinco series `Poa_*` contra `g_2019_8760.csv` en
+[test_poa_parity.py](../backend/tests/parity/test_poa_parity.py) sustituye la igualdad exacta
+(`rtol=0`, `atol=0`) por la siguiente desviación tolerada mientras se completa el manifiesto F0:
+
+| Magnitud | Tolerancia | Motivo | Evidencia (CI GitHub Actions: Ubuntu y Windows; macOS pasa en `0`) | Fecha |
+|---|---|---|---|---|
+| S2 · `Poa_global`, `Poa_direct`, `Poa_diffuse`, `Poa_sky_diffuse`, `Poa_ground_diffuse` (`W/m²`) | `rtol = 1e-13`, `atol = 0.0` (peor caso medido `1,6e-15` relativo; margen elegido `1e-13`, ≈60× el peor caso observado y ≈450× `eps` de `float64`; mantiene exactitud en ceros) | Ruido de representación en `float64` entre plataformas, no divergencia de cálculo | 1) `Poa_global`: `max = 1.5916157281026244e-12` sobre `ref = 970.859077801146` (error relativo `1,6e-15`, ~7× `eps` de `float64`). 2) `Poa_direct`: `max = 1.59e-12` sobre `760.14` (igual, último bit). 3) `613–796` celdas afectadas de `8 760`, todas en el último bit; `zero_mask_eq=True` en todas y `non_finite=0`. | 2026-12-03 |
+
+#to-review — Desviación tolerada provisionalmente (`rtol=1e-13`, `atol=0.0`) en S2 POA para
+paridad multiplataforma en CI; las tolerancias formales de S2 siguen pendientes del manifiesto F0.
+
 ## Regla de no finitos
 
 Cada `NaN` debe aparecer en la misma posición en ambos lados. Un no finito presente en un solo
