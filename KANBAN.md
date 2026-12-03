@@ -38,13 +38,14 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
       `arch` neon-high · audita astra · files: `backend/tests/contracts/`
 - [ ] **F2-001** (2) · `[I][E][ ]` — Placa: tres orígenes · `3 orígenes · 9 pruebas · 278 en la suite`
       `build` agy · audita astra · files: `backend/src/sunergy/plate.py`
-- [ ] **F2-002** (1) · `[ ][ ][ ]` — Fixture del catálogo
+- [ ] **F2-002** (1) · `[I][E][ ]` — Fixture del catálogo · `Libro1.xlsx 3 398 123 B · sha256 2f76985c… · forma real del catálogo leída por el test`
       `build` agy · audita astra · files: `tests/fixtures/legacy/cec/`
-- [ ] **F2-003** (1) · `[ ][ ][ ]` — Paridad del preset
+- [ ] **F2-003** (1) · `[I][E][ ]` — Paridad del preset · `14 claves comparadas · paridad ESTÁTICA, no contra captura ejecutada`
       `build` agy · audita astra · files: `backend/tests/parity/`
 - [ ] **F2-004** (1) · `[ ][ ][ ]` — `B-06` capturado y corregido
       `build` agy · audita astra · files: `backend/tests/parity/`, `docs/implicaciones.md`
-- [ ] **F2-005** (3) · `[ ][ ][ ]` — Clima normalizado
+- [ ] **F2-005** (3) · `[I][E][ ]` — Clima normalizado · `2 modos (TMY 60 min · SY multianual 60/30/15/5) · 307 pruebas en la suite`
+      traza de brazo: asignado a AGY hydrogen · primera corrida volvió vacía · reintento en AGY orchestrator-neon · remate en hydrogen
       `build` agy · audita astra · files: `backend/src/sunergy/weather.py`
 - [ ] **F2-006** (4) · `[ ][ ][ ]` — Paridad de columnas de clima
       `build` agy · audita astra · files: `backend/tests/parity/`
@@ -125,8 +126,9 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 
 - `F0-001` requiere TMY: credencial NREL autorizada **o** caché local existente (resuelto: fixture congelado en `tests/fixtures/legacy/tmy/raw/`).
 - `F2-002` requiere `Libro1.xlsx` (hoy `missing` en `config/sources.yaml`).
+- La frontera `S0` no está capturada a disco; por eso `F2-003` registra paridad estática, no contra captura ejecutada.
 - `F2-021` requiere el libro de 30 curvas medidas.
 - `F3-002` depende de la decisión de interfaz (resuelta: Dash activo, Next.js congelado).
 - El legacy no produce artefactos sin interacción; F0-003 debe conducir la interfaz.
-- S0/S5/S6 solo existen en pantalla; capturarlas exige disparar los callbacks de la sección Curva IV.
+- `S5`/`S6` siguen sin capturar; capturarlas exige disparar los callbacks de la sección Curva IV.
 - La suite no colecciona en `Darwin arm64`.

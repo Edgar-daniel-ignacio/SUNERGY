@@ -1,6 +1,6 @@
 # HANDOFF — SUNERGY V1
 
-**Fecha:** 2026-12-03 · **Sesión:** `20261203-020949-e466` · **Punto de guardado:** cierre documental F1-004 y F2-001
+**Fecha:** 2026-12-03 · **Sesión:** `20261203-020949-e466` · **Punto de guardado:** F2-002, F2-003 y F2-005 implementadas y ejecutables; F2-006 siguiente
 
 ## Cómo retomar
 
@@ -62,7 +62,7 @@ proveedores, y se dejó lista para ejecutar en cuanto el dueño apruebe el MVP y
 
 ## Siguiente paso exacto
 
-**F2-002 — Fixture del catálogo CEC** y después **F2-003 — Paridad del preset**. F2-001 (placa con orígenes preset, manual y catálogo) está en auditoría por Codex astra. F1-004 queda implementada y ejecutable, sin `xfail`, con 277 pruebas; la Fase A queda cerrada. F2-001 suma 3 orígenes y 9 pruebas propias; la suite completa cuenta 278 pruebas aprobadas y 16 omitidas. F0-004 queda cerrada con el resultado aportado por Edgar: `2 manifiestos validados · 0 rechazados · 1 passed`. F0-003 conserva su alcance parcial: artefactos S1–S4 reproducibles, faltan S0, S5 y S6 (callbacks de Curva IV) y la comparación contra el motor.
+**F2-006 — Paridad de columnas de clima contra `g_2019_8760.csv`.** Punto de guardado: `307 passed, 16 skipped`; `mypy` limpio; `scripts/check_repository.py` verde. F2-002, F2-003 y F2-005 constan como implementadas y ejecutables, sin `[P]`: F2-003 es paridad estática, no contra captura ejecutada. F2-005 admite TMY a 60 min y SY multianual a 60/30/15/5; la traza del cambio de brazo consta en `KANBAN.md`. F0-003 conserva su alcance parcial: S1–S4 reproducibles; S0 no está capturada a disco y S5/S6 siguen sin capturar.
 
 ## Bloqueos conocidos
 
