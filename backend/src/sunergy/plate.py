@@ -32,7 +32,8 @@ LEGACY_AREA_M2: Final[float] = 1.33
 LEGACY_BOLTZMANN_J_PER_K: Final[float] = 1.380649e-23
 LEGACY_ELEMENTARY_CHARGE_C: Final[float] = 1.602176634e-19
 
-# Exact raw values returned by legacy Placa_Prueba (Input_File_DIV_Mac_Informe.py:984-1013).
+# Exact raw values returned by legacy Placa_Prueba (Input_File_DIV_Mac_Informe.py:984-1013)
+# plus the legacy panel NOCT_In default for Prueba(Temixco) (Input_File_DIV_Mac_Informe.py:752).
 # Note cells_in_series is float(60) == 60.0 in legacy; Placa normalizes it to int(60).
 PRUEBA_TEMIXCO_RAW: Final[dict[str, float | str]] = {
     "Pmax": 250.0,
@@ -49,6 +50,7 @@ PRUEBA_TEMIXCO_RAW: Final[dict[str, float | str]] = {
     "A": LEGACY_AREA_M2,
     "Boltzmann": LEGACY_BOLTZMANN_J_PER_K,
     "Elementary_charge": LEGACY_ELEMENTARY_CHARGE_C,
+    "noct": 43.0,
 }
 
 CEC_WORKBOOK_COLUMNS: Final[tuple[str, ...]] = (
@@ -93,7 +95,7 @@ class PresetPlateInput(BoundaryModel):
 
     kind: Literal["preset"] = "preset"
     preset_id: Literal["prueba_temixco"] = "prueba_temixco"
-    noct_c: float | None = Field(default=None, gt=20)
+    noct_c: float | None = Field(default=float(PRUEBA_TEMIXCO_RAW["noct"]), gt=20)
 
 
 class ManualPlateInput(BoundaryModel):
@@ -239,7 +241,7 @@ def build_preset_plate(
             "area_m2": PRUEBA_TEMIXCO_RAW["A"],
             "boltzmann_j_per_k": PRUEBA_TEMIXCO_RAW["Boltzmann"],
             "elementary_charge_c": PRUEBA_TEMIXCO_RAW["Elementary_charge"],
-            "noct_c": parsed.noct_c,
+            "noct_c": (parsed.noct_c if parsed.noct_c is not None else PRUEBA_TEMIXCO_RAW["noct"]),
         }
     )
 

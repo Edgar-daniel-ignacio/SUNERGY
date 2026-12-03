@@ -16,8 +16,8 @@ Method note:
     (`legacy/Input_File_DIV_Mac_Informe.py:723-742`, consumed by `Temperature_feinman` at
     `:805-814`), which belong to `FaimanProfile` in `sunergy.thermal_contracts`, NOT `Placa`.
   - 1 NOCT UI default (`noct`) from `NOCT_In` (`legacy/Input_File_DIV_Mac_Informe.py:745-760`,
-    consumed by `Temperature_NOCT` at `:817-825`), which belongs to `NoctProfile` and is also
-    exposed optionally on `Placa.noct_c` (default `None` in `build_preset_plate()`).
+    `:752`, consumed by `Temperature_NOCT` at `:817-825`), which belongs to `NoctProfile` and is
+    supplied on `Placa.noct_c` from `PRUEBA_TEMIXCO_RAW["noct"]` in `build_preset_plate()`.
 """
 
 import json
@@ -186,17 +186,22 @@ def test_preset_prueba_temixco_executed_14_keys_parity(
                 f"C-06=<excluded> [{spec.unit}] -> OUTSIDE_PLACA (FaimanProfile)"
             )
         else:
-            # noct comes from NOCT_In (Input_File_DIV_Mac_Informe.py:745-760); Placa exposes
-            # optional noct_c=None by default when omitted in build_preset_plate().
+            # noct comes from NOCT_In (Input_File_DIV_Mac_Informe.py:745-760, :752);
+            # build_preset_plate() supplies PRUEBA_TEMIXCO_RAW["noct"] == 43.0 on Placa.noct_c.
             assert spec.placa_attr == "noct_c"
-            default_noct = getattr(placa, spec.placa_attr)
-            assert default_noct is None
+            placa_noct = getattr(placa, spec.placa_attr)
             assert spec.capture_key not in actual_from_builder
+            matched = placa_noct == legacy_val
+            status = "MATCH" if matched else "MISMATCH"
+            if not matched:
+                plate_mismatches.append(
+                    f"{spec.capture_key} (dom={spec.expected_dom_id}): "
+                    f"captured={legacy_val!r} != Placa.{spec.placa_attr}={placa_noct!r}"
+                )
             report_lines.append(
                 f"  - {spec.capture_key:20s} | dom={spec.expected_dom_id:6s} | "
-                f"legacy={legacy_val!r:8s} | Placa.noct_c={default_noct!r} (default None; "
-                f"explicit={legacy_val!r} / NoctProfile) | C-06=<excluded> [{spec.unit}] -> "
-                "OPTIONAL_THERMAL_DEFAULT_DIFFERS"
+                f"legacy={legacy_val!r:8s} | Placa.noct_c={placa_noct!r} "
+                f"(NoctProfile={legacy_val!r}) | C-06=<excluded> [{spec.unit}] -> {status}"
             )
 
     print(
@@ -274,7 +279,7 @@ def test_preset_prueba_temixco_executed_key_by_key(spec: CapturedFieldSpec) -> N
             assert profile.u1_w_m2_k_per_m_s == float(legacy_val)
     else:
         assert spec.placa_attr == "noct_c"
-        assert placa.noct_c is None
+        assert placa.noct_c == legacy_val
         assert "noct_c" not in c06
         assert build_preset_plate(PresetPlateInput(noct_c=float(legacy_val))).noct_c == float(
             legacy_val
