@@ -28,10 +28,12 @@ from sunergy.electrical import (
 from sunergy.measurements import (
     CURVE_CANONICAL_COLUMNS,
     CURVE_LEGACY_ALIAS_COLUMNS,
+    IdentityVerificationMode,
     LoadedMeasurementBook,
     MeasuredCurve,
     MeasurementInfoRow,
     MissingSheetError,
+    PlateIdentityError,
     PlateIdentityValidation,
     validate_plate_workbook_identity,
 )
@@ -1007,6 +1009,13 @@ class CIModuleIVResult:
     identity_validation: PlateIdentityValidation | None
     table_columns: tuple[str, ...]
     table_records: tuple[tuple[str | float, ...], ...]
+    identity_verification_mode: IdentityVerificationMode | Literal["bypassed"] = (
+        "strict_plate_verified"
+    )
+    identity_verified_against_plate: bool = True
+    identity_confirmed_by_user: bool = False
+    missing_plate_fields: tuple[str, ...] = ()
+    identity_warning: str | None = None
 
     def table_dataframe(self) -> pd.DataFrame:
         """Return a fresh DataFrame matching legacy IV_CI summary table."""
@@ -1049,6 +1058,26 @@ class CIIVResult:
     @property
     def module_count(self) -> Literal[1, 2]:
         return 1 if self.secondary is None else 2
+
+    @property
+    def identity_verification_mode(self) -> IdentityVerificationMode | Literal["bypassed"]:
+        return self.primary.identity_verification_mode
+
+    @property
+    def identity_verified_against_plate(self) -> bool:
+        return self.primary.identity_verified_against_plate
+
+    @property
+    def identity_confirmed_by_user(self) -> bool:
+        return self.primary.identity_confirmed_by_user
+
+    @property
+    def missing_plate_fields(self) -> tuple[str, ...]:
+        return self.primary.missing_plate_fields
+
+    @property
+    def identity_warning(self) -> str | None:
+        return self.primary.identity_warning
 
 
 def _guard_uncorrected_ci(correction_enabled: bool) -> None:
@@ -1163,6 +1192,7 @@ def _compute_ci_module(
     validate_identity: bool,
     plate_identity: str | None,
     require_explicit_identity: bool,
+    user_confirmation: str | None = None,
 ) -> CIModuleIVResult:
     if not isinstance(measurement_book, LoadedMeasurementBook):
         raise IVValidationError(
@@ -1172,13 +1202,32 @@ def _compute_ci_module(
         raise IVValidationError("LoadedMeasurementBook contains no measured curves")
 
     identity_validation: PlateIdentityValidation | None = None
+    verification_mode: IdentityVerificationMode | Literal["bypassed"] = "bypassed"
+    verified_against_plate = False
+    confirmed_by_user = False
+    missing_fields: tuple[str, ...] = ()
+    identity_warning: str | None = (
+        "Validacion de identidad placa-libro deshabilitada (validate_identity=False)."
+    )
     if validate_identity:
         identity_validation = validate_plate_workbook_identity(
             measurement_book,
             placa,
             plate_identity=plate_identity,
             require_explicit_identity=require_explicit_identity,
+            user_confirmation=user_confirmation,
         )
+        if not identity_validation.passed:
+            raise PlateIdentityError(
+                identity_validation.warning
+                or "Plate-workbook identity confirmation is required (R-04)",
+                validation=identity_validation,
+            )
+        verification_mode = identity_validation.verification_mode
+        verified_against_plate = identity_validation.verified_against_plate
+        confirmed_by_user = identity_validation.confirmed_by_user
+        missing_fields = identity_validation.missing_plate_fields
+        identity_warning = identity_validation.warning
 
     fit_inputs, fit_params = _fit_plate(placa)
     simulated_curve = _solve_single_diode_curve(
@@ -1208,6 +1257,13 @@ def _compute_ci_module(
             )
         )
 
+    assumptions = dict(
+        _base_effective_assumptions(placa, gamma_effective=placa.gamma_pmp_percent_per_c)
+    )
+    assumptions["identity_verification_mode"] = verification_mode
+    assumptions["identity_verified_against_plate"] = verified_against_plate
+    assumptions["identity_confirmed_by_user"] = confirmed_by_user
+
     return CIModuleIVResult(
         module_index=1,
         legacy_variant="IV_CI",
@@ -1216,15 +1272,18 @@ def _compute_ci_module(
         measurement_temperature_c=measurement_temperature_c,
         fit_inputs=fit_inputs,
         fit_parameters=fit_params,
-        effective_assumptions=_base_effective_assumptions(
-            placa, gamma_effective=placa.gamma_pmp_percent_per_c
-        ),
+        effective_assumptions=MappingProxyType(assumptions),
         simulated_curve=simulated_curve,
         measured_curves=tuple(summaries),
         measurement_book_sha256=measurement_book.sha256,
         identity_validation=identity_validation,
         table_columns=CI_TABLE_COLUMNS,
         table_records=tuple(rows),
+        identity_verification_mode=verification_mode,
+        identity_verified_against_plate=verified_against_plate,
+        identity_confirmed_by_user=confirmed_by_user,
+        missing_plate_fields=missing_fields,
+        identity_warning=identity_warning,
     )
 
 
@@ -1434,6 +1493,7 @@ def calculate_ci_iv(
     validate_identity: bool = True,
     plate_identity: str | None = None,
     require_explicit_identity: bool = False,
+    user_confirmation: str | None = None,
     second_placa: Placa | None = None,
     second_annual_series: pd.DataFrame | None = None,
     second_measured_curve: MeasuredCurve | pd.DataFrame | None = None,
@@ -1444,6 +1504,19 @@ def calculate_ci_iv(
     primary_placa = _require_placa(placa, name="placa")
     io, to = _validate_ci_conditions(measurement_irradiance_w_m2, measurement_temperature_c)
 
+    second_args = (
+        second_placa,
+        second_annual_series,
+        second_measured_curve,
+        second_selection,
+    )
+    has_second = not all(arg is None for arg in second_args)
+    if has_second and any(arg is None for arg in second_args):
+        raise IVValidationError(
+            "All of second_placa, second_annual_series, second_measured_curve, and "
+            "second_selection must be provided together for 2-module CI"
+        )
+
     primary_result = _compute_ci_module(
         placa=primary_placa,
         measurement_irradiance_w_m2=io,
@@ -1452,25 +1525,15 @@ def calculate_ci_iv(
         validate_identity=validate_identity,
         plate_identity=plate_identity,
         require_explicit_identity=require_explicit_identity,
+        user_confirmation=user_confirmation,
     )
 
-    second_args = (
-        second_placa,
-        second_annual_series,
-        second_measured_curve,
-        second_selection,
-    )
-    if all(arg is None for arg in second_args):
+    if not has_second:
         return CIIVResult(
             method="CI",
             correction_enabled=False,
             primary=primary_result,
             secondary=None,
-        )
-    if any(arg is None for arg in second_args):
-        raise IVValidationError(
-            "All of second_placa, second_annual_series, second_measured_curve, and "
-            "second_selection must be provided together for 2-module CI"
         )
 
     assert second_placa is not None
@@ -1926,6 +1989,7 @@ def prepare_correction_chain(
     validate_identity: bool = True,
     plate_identity: str | None = None,
     require_explicit_identity: bool = False,
+    user_confirmation: str | None = None,
 ) -> CorrectionChainResult:
     """Build the declared sensor -> derivado -> correccion chain for a LoadedMeasurementBook."""
     checked_placa = _require_placa(placa, name="placa")
@@ -1943,6 +2007,7 @@ def prepare_correction_chain(
             checked_placa,
             plate_identity=plate_identity,
             require_explicit_identity=require_explicit_identity,
+            user_confirmation=user_confirmation,
         )
 
     links: list[CorrectionChainLink] = []

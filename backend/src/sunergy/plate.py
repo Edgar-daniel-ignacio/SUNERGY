@@ -6,14 +6,18 @@ All temperature coefficients enter and remain in %/degC in Placa; downstream cal
 modules own percent-to-absolute conversions.
 """
 
+import csv
+import io
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Final, Literal
+from typing import Any, Final, Literal, get_args
 
 from pydantic import (
     AliasChoices,
     ConfigDict,
     Field,
+    ValidationError,
+    ValidationInfo,
     field_validator,
     model_validator,
 )
@@ -73,6 +77,55 @@ CEC_WORKBOOK_COLUMNS: Final[tuple[str, ...]] = (
     "Average NOCT",
     "Technology",
 )
+
+# Explicit CEC Technology -> CellType conversion table (F2-001/F2-002).
+# Observed Technology values across the 20,538 rows of tests/fixtures/legacy/cec/catalog.csv:
+#   - Mono-c-Si (14,943 rows) -> "monoSi"
+#   - Multi-c-Si (5,300 rows) -> "multiSi"
+#   - CdTe (107 rows)         -> "cdte"
+#   - CIGS (16 rows)          -> "cigs"
+#   - a-Si/nc (6 rows)        -> "amorphous"
+# The 6th value, "Thin Film" (166 rows), is a module family rather than a specific cell
+# material and is rejected per row without guessing an equivalence.
+CEC_TECHNOLOGY_TO_CELL_TYPE: Final[dict[str, CellType]] = {
+    "Mono-c-Si": "monoSi",
+    "Multi-c-Si": "multiSi",
+    "CdTe": "cdte",
+    "CIGS": "cigs",
+    "a-Si/nc": "amorphous",
+}
+CEC_UNMAPPED_TECHNOLOGY_FAMILY: Final[str] = "Thin Film"
+CEC_THIN_FILM_AFFECTED_ROWS: Final[int] = 166
+_CANONICAL_CELL_TYPES: Final[frozenset[str]] = frozenset(get_args(CellType))
+
+
+def map_cec_technology(
+    value: str,
+    *,
+    affected_rows: int = CEC_THIN_FILM_AFFECTED_ROWS,
+) -> CellType:
+    """Map an explicit CEC Technology value to CellType; reject 'Thin Film' without guessing."""
+    if value == CEC_UNMAPPED_TECHNOLOGY_FAMILY:
+        scope_note = (
+            f"affects {CEC_THIN_FILM_AFFECTED_ROWS} rows in the CEC catalog"
+            if affected_rows == CEC_THIN_FILM_AFFECTED_ROWS
+            else (
+                f"affects {affected_rows} rows in input; "
+                f"{CEC_THIN_FILM_AFFECTED_ROWS} in the CEC catalog"
+            )
+        )
+        raise ValueError(
+            f"Unsupported CEC Technology {CEC_UNMAPPED_TECHNOLOGY_FAMILY!r}: "
+            f"'Thin Film' is a module family rather than a specific CellType material "
+            f"({scope_note}); rejecting row instead of guessing an equivalence."
+        )
+    mapped = CEC_TECHNOLOGY_TO_CELL_TYPE.get(value)
+    if mapped is not None:
+        return mapped
+    raise ValueError(
+        f"Unsupported CEC Technology {value!r}; "
+        f"expected one of {tuple(CEC_TECHNOLOGY_TO_CELL_TYPE)}"
+    )
 
 
 class CatalogUnavailableError(FileNotFoundError):
@@ -200,6 +253,22 @@ class CecCatalogRow(BoundaryModel):
         validation_alias=AliasChoices("Average NOCT", "average_noct_c"),
     )
     technology: CellType = Field(validation_alias=AliasChoices("Technology", "technology"))
+
+    @field_validator("technology", mode="before")
+    @classmethod
+    def map_cec_technology_to_cell_type(cls, value: object, info: ValidationInfo) -> object:
+        if isinstance(value, str):
+            if value in _CANONICAL_CELL_TYPES:
+                return value
+            context = info.context if isinstance(info.context, Mapping) else None
+            raw_affected = context.get("thin_film_affected_rows") if context is not None else None
+            affected = (
+                raw_affected
+                if isinstance(raw_affected, int) and not isinstance(raw_affected, bool)
+                else CEC_THIN_FILM_AFFECTED_ROWS
+            )
+            return map_cec_technology(value, affected_rows=affected)
+        return value
 
     @field_validator("n_s", mode="before")
     @classmethod
@@ -342,6 +411,94 @@ def build_cec_plate(
             "elementary_charge_c": LEGACY_ELEMENTARY_CHARGE_C,
             "noct_c": effective_noct,
         }
+    )
+
+
+class CecCatalogRejection(BoundaryModel):
+    """Single rejected CEC catalog row with CSV provenance and explicit failure reason."""
+
+    csv_row: int = Field(ge=2, strict=True)
+    manufacturer: str
+    model_number: str
+    technology: str
+    error: str
+
+
+class CecCatalogLoadResult(BoundaryModel):
+    """Validated CEC catalog rows paired with explicit per-row rejections."""
+
+    rows: tuple[CecCatalogRow, ...]
+    rejections: tuple[CecCatalogRejection, ...]
+    thin_film_rejected_count: int = Field(ge=0, strict=True)
+
+
+def parse_cec_csv_row(
+    raw: Mapping[str, Any],
+    *,
+    thin_film_affected_rows: int = CEC_THIN_FILM_AFFECTED_ROWS,
+) -> CecCatalogRow:
+    """Project and validate a single CEC CSV record into CecCatalogRow without relaxing rules."""
+    missing = [col for col in CEC_WORKBOOK_COLUMNS if col not in raw]
+    if missing:
+        raise ValueError(f"CEC catalog row is missing required columns: {missing}")
+    projected: dict[str, Any] = {col: raw[col] for col in CEC_WORKBOOK_COLUMNS}
+    raw_ns = projected["N_s"]
+    if isinstance(raw_ns, str):
+        stripped_ns = raw_ns.strip()
+        if not stripped_ns:
+            raise ValueError("CEC catalog row has empty N_s")
+        try:
+            parsed_ns = float(stripped_ns)
+        except ValueError as exc:
+            raise ValueError(f"CEC catalog row has non-numeric N_s {raw_ns!r}") from exc
+        if not parsed_ns.is_integer():
+            raise ValueError(f"CEC catalog row has non-integral N_s {raw_ns!r}")
+        projected["N_s"] = int(parsed_ns)
+    return CecCatalogRow.model_validate(
+        projected,
+        context={"thin_film_affected_rows": thin_film_affected_rows},
+    )
+
+
+def load_cec_catalog_csv(
+    path: Path,
+    *,
+    expected_sha256: str,
+) -> CecCatalogLoadResult:
+    """Load a CEC catalog CSV snapshot, mapping known technologies and rejecting 'Thin Film'."""
+    raw_bytes = read_catalog_snapshot(path, expected_sha256=expected_sha256)
+    reader = csv.DictReader(io.StringIO(raw_bytes.decode("utf-8"), newline=""))
+    fieldnames = set(reader.fieldnames or ())
+    if reader.fieldnames is None or not (set(CEC_WORKBOOK_COLUMNS) <= fieldnames):
+        missing = sorted(set(CEC_WORKBOOK_COLUMNS) - fieldnames)
+        raise ValueError(f"CEC catalog CSV {path} is missing required columns: {missing}")
+    raw_records = list(reader)
+    thin_film_count = sum(
+        1 for rec in raw_records if rec.get("Technology") == CEC_UNMAPPED_TECHNOLOGY_FAMILY
+    )
+    accepted: list[CecCatalogRow] = []
+    rejected: list[CecCatalogRejection] = []
+    thin_film_rejected = 0
+    for csv_row, rec in enumerate(raw_records, start=2):
+        try:
+            accepted.append(parse_cec_csv_row(rec, thin_film_affected_rows=thin_film_count))
+        except (ValidationError, ValueError) as exc:
+            tech = rec.get("Technology", "")
+            if tech == CEC_UNMAPPED_TECHNOLOGY_FAMILY:
+                thin_film_rejected += 1
+            rejected.append(
+                CecCatalogRejection(
+                    csv_row=csv_row,
+                    manufacturer=rec.get("Manufacturer", ""),
+                    model_number=rec.get("Model Number", ""),
+                    technology=tech,
+                    error=str(exc),
+                )
+            )
+    return CecCatalogLoadResult(
+        rows=tuple(accepted),
+        rejections=tuple(rejected),
+        thin_film_rejected_count=thin_film_rejected,
     )
 
 

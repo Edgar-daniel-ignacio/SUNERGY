@@ -3,7 +3,7 @@ title: Tolerancias de paridad con el legacy
 role: Criterios aprobados con manifiesto y evidencia provisional pendiente de captura F0
 retrieve_when: Al preparar o cerrar una comparación de paridad
 read_scope: Bloque de tolerancias aprobadas, bloque provisional de Fase 0 y reglas de comparación y registro
-authority: Aprobación del dueño del 2026-12-02 para las capturas con manifiesto; magnitudes sin manifiesto pendientes de Fase 0
+authority: Aprobación del dueño del 2026-12-02 para las capturas con manifiesto; aprobación del 2026-12-03 para los márgenes derivados con peor caso medido (ver §Aprobación del dueño); magnitudes sin manifiesto pendientes de Fase 0
 verify: Contrastar cada fila con su manifiesto o captura, las versiones fijadas y el alcance declarado
 ---
 
@@ -182,6 +182,27 @@ desviación tolerada por `stderr` y la incluye en el informe JSON (`tolerated_de
 que pueda citarse al cerrar un módulo. Una desviación sistemática abre un hallazgo, aunque cumpla el
 límite. [regression.py:101–170](../backend/src/sunergy/regression.py#L101-L170),
 [replay.py:66–161](../backend/src/sunergy/replay.py#L66-L161)
+
+## Aprobación del dueño (2026-12-03)
+
+El dueño autorizó, para las **tareas de Fase I**, usar los márgenes derivados del peor caso medido que
+documenta este fichero, con estas condiciones:
+
+1. **Alcance acotado:** la aprobación cubre solo las filas cuyo `rtol`/`atol` está derivado de un peor caso
+   medido y escrito en este fichero. Las filas marcadas `pendiente`, que exigen captura con manifiesto que
+   todavía no existe, **no quedan aprobadas por esta nota**; inventarles un margen sería relajar la
+   tolerancia para que pase una prueba, que es lo que el método prohíbe.
+2. **Reportable, no silenciosa:** toda diferencia distinta de cero dentro del margen sigue registrándose en
+   `ComparisonResult.tolerated_deviations` con valor esperado, obtenido, desviación y límite aplicado. La
+   paridad tolerada se reporta; no se oculta.
+3. **Revisión en Fase II obligatoria:** cada margen aprobado aquí lleva la marca `#to-review-fase2` y debe
+   recalcularse cuando exista captura certificada de la etapa, no heredarse sin revisión.
+4. **Unidad explícita:** el margen se lee en la unidad de la magnitud, tal como declara la tabla; una
+   comparación entre magnitudes de distinta unidad abierta un hallazgo, no una tolerancia.
+
+**Lo que esta aprobación no significa:** no dice que la física sea correcta, ni que el resultado sea
+utilizable en producción. Dice que dos ejecuciones del mismo cálculo, una por el legacy y otra por el código
+nuevo, no deben diferir más de lo que la aritmética de punto flotante explica.
 
 ## Vigencia
 

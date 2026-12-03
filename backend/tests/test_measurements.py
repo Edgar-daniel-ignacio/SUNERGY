@@ -11,9 +11,11 @@ from xml.sax.saxutils import escape
 import pytest
 
 from sunergy.contracts import MeasurementBook, Placa
+from sunergy.iv import calculate_ci_iv
 from sunergy.measurements import (
     INFO_LEGACY_COLUMNS,
     MEASUREMENTS_BOOK_ENV_VAR,
+    USER_SAME_MODULE_CONFIRMATION,
     LoadedMeasurementBook,
     MeasurementBookError,
     MeasurementBookNotFoundError,
@@ -21,6 +23,7 @@ from sunergy.measurements import (
     PlateIdentityError,
     load_measurement_book,
     load_measurement_book_bytes,
+    missing_plate_identity_fields,
     resolve_measurement_book_path,
     validate_plate_workbook_identity,
 )
@@ -380,7 +383,12 @@ def test_synthetic_workbook_locates_info_by_name_even_when_sheets_reordered(
     assert book.contract.source_record.snapshot_sha256 == book.sha256
 
     validation = validate_plate_workbook_identity(book, build_preset_plate())
-    assert validation.passed is True
+    assert validation.passed is False
+    assert validation.verification_mode == "unverified_pending_confirmation"
+    assert validation.requires_user_confirmation is True
+    assert validation.missing_plate_fields == ("workbook.module_identity", "plate_identity")
+    assert validation.warning is not None
+    assert USER_SAME_MODULE_CONFIRMATION in validation.warning
     assert validation.compared_curves == 2
 
 
@@ -493,3 +501,187 @@ def test_resolve_measurement_book_path_from_env(tmp_path: Path) -> None:
     assert resolve_measurement_book_path({MEASUREMENTS_BOOK_ENV_VAR: str(sample_path)}) == (
         sample_path
     )
+
+
+def test_r04_strict_matching_plate_and_mismatched_plate_in_measurements_and_ci(
+    tmp_path: Path,
+) -> None:
+    """R-04 strict mode: matching plate runs as plate-verified; distinct plate is rejected."""
+    placa = build_preset_plate()
+    matched_path = tmp_path / "matched_250w.xlsx"
+    matched_path.write_bytes(
+        _build_synthetic_xlsx_bytes(
+            _synthetic_sheets_for_250w_module(include_module_col="Prueba-250W")
+        )
+    )
+    matched_book = load_measurement_book(matched_path)
+    assert matched_book.missing_plate_fields == ()
+
+    strict_val = validate_plate_workbook_identity(
+        matched_book,
+        placa,
+        plate_identity="Prueba-250W",
+        require_explicit_identity=True,
+    )
+    assert strict_val.passed is True
+    assert strict_val.module_identity_checked is True
+    assert strict_val.verification_mode == "strict_plate_verified"
+    assert strict_val.verified_against_plate is True
+    assert strict_val.confirmed_by_user is False
+    assert strict_val.requires_user_confirmation is False
+    assert strict_val.missing_plate_fields == ()
+    assert strict_val.warning is None
+
+    ci_strict = calculate_ci_iv(
+        placa,
+        measurement_irradiance_w_m2=900.0,
+        measurement_temperature_c=42.0,
+        measurement_book=matched_book,
+        plate_identity="Prueba-250W",
+        require_explicit_identity=True,
+    )
+    assert ci_strict.identity_verification_mode == "strict_plate_verified"
+    assert ci_strict.identity_verified_against_plate is True
+    assert ci_strict.identity_confirmed_by_user is False
+    assert ci_strict.missing_plate_fields == ()
+    assert ci_strict.identity_warning is None
+    assert ci_strict.primary.effective_assumptions["identity_verification_mode"] == (
+        "strict_plate_verified"
+    )
+    assert ci_strict.primary.effective_assumptions["identity_verified_against_plate"] is True
+    assert ci_strict.primary.effective_assumptions["identity_confirmed_by_user"] is False
+
+    # Distinct plate identity (even with user_confirmation) and distinct electrical ratings fail.
+    with pytest.raises(PlateIdentityError, match="does not match plate identity"):
+        validate_plate_workbook_identity(
+            matched_book,
+            placa,
+            plate_identity="OtroModulo-250W",
+            user_confirmation=USER_SAME_MODULE_CONFIRMATION,
+        )
+    with pytest.raises(PlateIdentityError, match="does not match plate identity"):
+        calculate_ci_iv(
+            placa,
+            measurement_irradiance_w_m2=900.0,
+            measurement_temperature_c=42.0,
+            measurement_book=matched_book,
+            plate_identity="OtroModulo-250W",
+            user_confirmation=USER_SAME_MODULE_CONFIRMATION,
+        )
+    with pytest.raises(PlateIdentityError, match="R-04"):
+        calculate_ci_iv(
+            _make_570w_plate(),
+            measurement_irradiance_w_m2=900.0,
+            measurement_temperature_c=42.0,
+            measurement_book=matched_book,
+            plate_identity="Prueba-250W",
+        )
+
+
+def test_r04_missing_plate_data_requires_user_confirmation_and_marks_unverified(
+    tmp_path: Path,
+) -> None:
+    """R-04 owner design: missing plate data warns, blocks if unconfirmed, runs if confirmed."""
+    placa = build_preset_plate()
+    no_plate_path = tmp_path / "no_plate_250w.xlsx"
+    no_plate_path.write_bytes(_build_synthetic_xlsx_bytes(_synthetic_sheets_for_250w_module()))
+    book_no_plate = load_measurement_book(no_plate_path)
+    assert book_no_plate.module_identity is None
+    assert book_no_plate.missing_plate_fields == ("workbook.module_identity",)
+    assert missing_plate_identity_fields(book_no_plate, plate_identity="Prueba-250W") == (
+        "workbook.module_identity",
+    )
+    assert missing_plate_identity_fields(book_no_plate, plate_identity=None) == (
+        "workbook.module_identity",
+        "plate_identity",
+    )
+
+    # 1-3, 5: Without confirmation, never pass silently; list missing fields and block CI.
+    pending_only_wb = validate_plate_workbook_identity(
+        book_no_plate,
+        placa,
+        plate_identity="Prueba-250W",
+    )
+    assert pending_only_wb.passed is False
+    assert pending_only_wb.verification_mode == "unverified_pending_confirmation"
+    assert pending_only_wb.verified_against_plate is False
+    assert pending_only_wb.confirmed_by_user is False
+    assert pending_only_wb.requires_user_confirmation is True
+    assert pending_only_wb.missing_plate_fields == ("workbook.module_identity",)
+    assert pending_only_wb.required_confirmation_phrase == USER_SAME_MODULE_CONFIRMATION
+    assert pending_only_wb.warning is not None
+    assert "workbook.module_identity" in pending_only_wb.warning
+    assert USER_SAME_MODULE_CONFIRMATION in pending_only_wb.warning
+
+    # Wrong/partial confirmation is rejected and does not run CI.
+    wrong_confirm = validate_plate_workbook_identity(
+        book_no_plate,
+        placa,
+        user_confirmation="si",
+    )
+    assert wrong_confirm.passed is False
+    assert wrong_confirm.missing_plate_fields == ("workbook.module_identity", "plate_identity")
+    assert wrong_confirm.warning is not None
+    assert "workbook.module_identity" in wrong_confirm.warning
+    assert "plate_identity" in wrong_confirm.warning
+
+    bad_bool_confirm: Any = True
+    with pytest.raises(PlateIdentityError, match=USER_SAME_MODULE_CONFIRMATION):
+        validate_plate_workbook_identity(
+            book_no_plate,
+            placa,
+            user_confirmation=bad_bool_confirm,
+        )
+
+    with pytest.raises(PlateIdentityError) as exc_info:
+        calculate_ci_iv(
+            placa,
+            measurement_irradiance_w_m2=900.0,
+            measurement_temperature_c=42.0,
+            measurement_book=book_no_plate,
+            plate_identity="Prueba-250W",
+        )
+    assert "workbook.module_identity" in str(exc_info.value)
+    assert USER_SAME_MODULE_CONFIRMATION in str(exc_info.value)
+    assert exc_info.value.validation is not None
+    assert exc_info.value.validation.passed is False
+
+    # 4: With exact user confirmation, CI analysis runs and declares user-confirmed unverified path.
+    confirmed_val = validate_plate_workbook_identity(
+        book_no_plate,
+        placa,
+        plate_identity="Prueba-250W",
+        user_confirmation="si, las mediciones son del mismo modulo",
+    )
+    assert confirmed_val.passed is True
+    assert confirmed_val.module_identity_checked is False
+    assert confirmed_val.verification_mode == "user_confirmed_unverified"
+    assert confirmed_val.verified_against_plate is False
+    assert confirmed_val.confirmed_by_user is True
+    assert confirmed_val.requires_user_confirmation is False
+    assert confirmed_val.missing_plate_fields == ("workbook.module_identity",)
+    assert confirmed_val.warning is not None
+    assert "confirmada por el usuario" in confirmed_val.warning
+
+    ci_confirmed = calculate_ci_iv(
+        placa,
+        measurement_irradiance_w_m2=900.0,
+        measurement_temperature_c=42.0,
+        measurement_book=book_no_plate,
+        plate_identity="Prueba-250W",
+        user_confirmation="si, las mediciones son del mismo modulo",
+    )
+    assert ci_confirmed.identity_verification_mode == "user_confirmed_unverified"
+    assert ci_confirmed.identity_verified_against_plate is False
+    assert ci_confirmed.identity_confirmed_by_user is True
+    assert ci_confirmed.missing_plate_fields == ("workbook.module_identity",)
+    assert ci_confirmed.identity_warning is not None
+    assert "no verificada contra placa" in ci_confirmed.identity_warning
+    assert ci_confirmed.primary.identity_validation is not None
+    assert ci_confirmed.primary.identity_validation.passed is True
+    assert ci_confirmed.primary.effective_assumptions["identity_verification_mode"] == (
+        "user_confirmed_unverified"
+    )
+    assert ci_confirmed.primary.effective_assumptions["identity_verified_against_plate"] is False
+    assert ci_confirmed.primary.effective_assumptions["identity_confirmed_by_user"] is True
+    assert len(ci_confirmed.primary.table_records) == 2

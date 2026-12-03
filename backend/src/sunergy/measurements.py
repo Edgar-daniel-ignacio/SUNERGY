@@ -9,6 +9,7 @@ R-04 plate-to-workbook identity validation.
 import io
 import os
 import posixpath
+import unicodedata
 import zipfile
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -17,7 +18,7 @@ from math import isfinite
 from pathlib import Path
 from statistics import median
 from types import MappingProxyType
-from typing import Final
+from typing import Final, Literal
 from xml.etree import ElementTree as ET
 
 import pandas as pd  # type: ignore[import-untyped]
@@ -52,6 +53,19 @@ _IDENTITY_COLUMN_CANDIDATES: Final[tuple[str, ...]] = (
     "Model",
     "Model Number",
 )
+USER_SAME_MODULE_CONFIRMATION: Final[str] = "si, las mediciones son del mismo modulo"
+IdentityVerificationMode = Literal[
+    "strict_plate_verified",
+    "user_confirmed_unverified",
+    "unverified_pending_confirmation",
+]
+
+_MISSING_FIELD_DESCRIPTIONS: Final[dict[str, str]] = {
+    "workbook.module_identity": (
+        "workbook.module_identity (identidad del modulo en hoja 'Info' o parametro module_identity)"
+    ),
+    "plate_identity": "plate_identity (identificador/modelo de la placa seleccionada)",
+}
 
 
 class MeasurementBookError(ValueError):
@@ -68,6 +82,15 @@ class MissingSheetError(MeasurementBookError):
 
 class PlateIdentityError(MeasurementBookError):
     """Raised when R-04 plate-workbook identity or electrical consistency validation fails."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        validation: "PlateIdentityValidation | None" = None,
+    ) -> None:
+        super().__init__(message)
+        self.validation = validation
 
 
 @dataclass(frozen=True)
@@ -137,6 +160,11 @@ class LoadedMeasurementBook:
     source_path: Path | None
     contract: MeasurementBook
 
+    @property
+    def missing_plate_fields(self) -> tuple[str, ...]:
+        """Return plate identity fields missing from this loaded workbook."""
+        return () if self.module_identity is not None else ("workbook.module_identity",)
+
     def curve_by_name(self, sheet_name: str) -> MeasuredCurve:
         """Return the measured curve matching a sheet name."""
         for curve in self.curves:
@@ -162,6 +190,13 @@ class PlateIdentityValidation:
     median_voc_ratio: float | None
     median_isc_stc_ratio: float | None
     median_pmax_stc_ratio: float | None
+    verification_mode: IdentityVerificationMode = "strict_plate_verified"
+    verified_against_plate: bool = True
+    confirmed_by_user: bool = False
+    requires_user_confirmation: bool = False
+    missing_plate_fields: tuple[str, ...] = ()
+    warning: str | None = None
+    required_confirmation_phrase: str | None = None
 
 
 def resolve_measurement_book_path(env: Mapping[str, str] | None = None) -> Path | None:
@@ -692,35 +727,89 @@ def load_measurement_book(
     )
 
 
+def _normalize_confirmation_text(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text)
+    ascii_folded = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return " ".join(ascii_folded.strip().casefold().split())
+
+
+def _is_valid_user_confirmation(user_confirmation: object) -> bool:
+    if user_confirmation is None:
+        return False
+    if not isinstance(user_confirmation, str):
+        raise PlateIdentityError(
+            "user_confirmation must be the exact confirmation text "
+            f"{USER_SAME_MODULE_CONFIRMATION!r} (R-04)"
+        )
+    return _normalize_confirmation_text(user_confirmation) == USER_SAME_MODULE_CONFIRMATION
+
+
+def missing_plate_identity_fields(
+    book: LoadedMeasurementBook,
+    *,
+    plate_identity: str | None = None,
+) -> tuple[str, ...]:
+    """Return missing R-04 module plate identity fields for a workbook and target plate."""
+    normalized_plate_id = plate_identity.strip() if plate_identity is not None else None
+    if plate_identity is not None and not normalized_plate_id:
+        raise PlateIdentityError("plate_identity cannot be blank")
+    missing: list[str] = []
+    if book.module_identity is None:
+        missing.append("workbook.module_identity")
+    if normalized_plate_id is None:
+        missing.append("plate_identity")
+    return tuple(missing)
+
+
+def _format_missing_plate_warning(
+    missing_fields: tuple[str, ...],
+    *,
+    rejected_confirmation: str | None = None,
+) -> str:
+    listed = "; ".join(_MISSING_FIELD_DESCRIPTIONS.get(field, field) for field in missing_fields)
+    prefix = (
+        f"Confirmacion recibida ({rejected_confirmation!r}) no valida. "
+        if rejected_confirmation is not None
+        else ""
+    )
+    return (
+        f"{prefix}Faltan datos de placa del modulo para verificar identidad (R-04): {listed}. "
+        "No se verifico contra placa. "
+        "Para continuar bajo su responsabilidad, confirme exactamente: "
+        f"{USER_SAME_MODULE_CONFIRMATION!r}."
+    )
+
+
 def validate_plate_workbook_identity(
     book: LoadedMeasurementBook,
     placa: Placa,
     *,
     plate_identity: str | None = None,
     require_explicit_identity: bool = False,
+    user_confirmation: str | None = None,
     voc_ratio_bounds: tuple[float, float] = (0.65, 1.25),
     isc_ratio_bounds: tuple[float, float] = (0.60, 1.40),
     power_ratio_bounds: tuple[float, float] = (0.50, 1.40),
 ) -> PlateIdentityValidation:
-    """Validate R-04 plate-to-workbook identity via explicit metadata and electrical envelope.
+    """Validate R-04 plate-to-workbook identity via strict plate match or user confirmation.
 
-    Checks both:
-    1. Explicit ``module_identity`` vs ``plate_identity`` when supplied or required.
-    2. Physical electrical consistency between measured curves/Info (``Voc``, irradiance-scaled
-       ``Isc``, irradiance-scaled ``Pmp``) and the target ``Placa`` nameplate.
+    Strict mode verifies both explicit ``module_identity`` vs ``plate_identity`` and electrical
+    consistency (``Voc``, irradiance-scaled ``Isc``, irradiance-scaled ``Pmp``) against ``Placa``.
+    When module plate identity data are missing (and ``require_explicit_identity`` is False),
+    never returns ``passed=True`` silently: requires explicit confirmation
+    ``'si, las mediciones son del mismo modulo'`` and records which path was used.
     """
+    missing_fields = missing_plate_identity_fields(book, plate_identity=plate_identity)
     normalized_plate_id = plate_identity.strip() if plate_identity is not None else None
-    if plate_identity is not None and not normalized_plate_id:
-        raise PlateIdentityError("plate_identity cannot be blank")
-
     wb_id = book.module_identity
-    identity_checked = False
-    if require_explicit_identity and (wb_id is None or normalized_plate_id is None):
+
+    if require_explicit_identity and missing_fields:
         raise PlateIdentityError(
-            "Explicit module identity is required for both workbook and Placa (R-04)"
+            "Explicit module identity is required for both workbook and Placa (R-04): "
+            f"missing {', '.join(missing_fields)}"
         )
-    if wb_id is not None and normalized_plate_id is not None:
-        identity_checked = True
+    if not missing_fields:
+        assert wb_id is not None and normalized_plate_id is not None
         if wb_id != normalized_plate_id:
             raise PlateIdentityError(
                 f"Workbook module identity {wb_id!r} does not match plate identity "
@@ -775,13 +864,65 @@ def validate_plate_workbook_identity(
             "Workbook measurements do not match Placa nameplate (R-04): " + "; ".join(failures)
         )
 
+    if not missing_fields:
+        return PlateIdentityValidation(
+            passed=True,
+            module_identity_checked=True,
+            plate_identity=normalized_plate_id,
+            workbook_identity=wb_id,
+            compared_curves=len(selected_pairs),
+            median_voc_ratio=med_voc,
+            median_isc_stc_ratio=med_isc,
+            median_pmax_stc_ratio=med_pmax,
+            verification_mode="strict_plate_verified",
+            verified_against_plate=True,
+            confirmed_by_user=False,
+            requires_user_confirmation=False,
+            missing_plate_fields=(),
+            warning=None,
+            required_confirmation_phrase=None,
+        )
+
+    if _is_valid_user_confirmation(user_confirmation):
+        return PlateIdentityValidation(
+            passed=True,
+            module_identity_checked=False,
+            plate_identity=normalized_plate_id,
+            workbook_identity=wb_id,
+            compared_curves=len(selected_pairs),
+            median_voc_ratio=med_voc,
+            median_isc_stc_ratio=med_isc,
+            median_pmax_stc_ratio=med_pmax,
+            verification_mode="user_confirmed_unverified",
+            verified_against_plate=False,
+            confirmed_by_user=True,
+            requires_user_confirmation=False,
+            missing_plate_fields=missing_fields,
+            warning=(
+                f"Identidad confirmada por el usuario ({USER_SAME_MODULE_CONFIRMATION!r}) "
+                "y no verificada contra placa (R-04); datos de placa faltantes: "
+                f"{', '.join(missing_fields)}."
+            ),
+            required_confirmation_phrase=USER_SAME_MODULE_CONFIRMATION,
+        )
+
     return PlateIdentityValidation(
-        passed=True,
-        module_identity_checked=identity_checked,
+        passed=False,
+        module_identity_checked=False,
         plate_identity=normalized_plate_id,
         workbook_identity=wb_id,
         compared_curves=len(selected_pairs),
         median_voc_ratio=med_voc,
         median_isc_stc_ratio=med_isc,
         median_pmax_stc_ratio=med_pmax,
+        verification_mode="unverified_pending_confirmation",
+        verified_against_plate=False,
+        confirmed_by_user=False,
+        requires_user_confirmation=True,
+        missing_plate_fields=missing_fields,
+        warning=_format_missing_plate_warning(
+            missing_fields,
+            rejected_confirmation=user_confirmation if user_confirmation is not None else None,
+        ),
+        required_confirmation_phrase=USER_SAME_MODULE_CONFIRMATION,
     )
