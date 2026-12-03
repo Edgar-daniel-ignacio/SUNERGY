@@ -1,0 +1,140 @@
+{
+  "kind": "capture",
+  "captured_at": "2026-12-03T09:45:49.017111+00:00",
+  "source_revision": "c81567e9e5ebfc2e37edd4a27d1054949dd64709",
+  "source_files": [
+    {
+      "path": "legacy/Input_File_DIV_Mac_Informe.py",
+      "sha256": "4c4ed36d0f8d1cd4cecfd1794ce0b99803aa8470bb0a7f3c096b992967d6702c",
+      "provenance": "Frozen legacy definitions loaded by AST"
+    },
+    {
+      "path": "legacy/GIU_Final_Presetacion.py",
+      "sha256": "5dc146f6a9aea9c38a5a211f9cea9a83296b18677b52e496c55eacf7769f58a0",
+      "provenance": "Frozen legacy definitions loaded by AST"
+    }
+  ],
+  "python_version": "3.11.14",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "dependencies": {
+    "pvlib": "0.15.0",
+    "numpy": "2.4.6",
+    "pandas": "3.1.2",
+    "scipy": "1.17.1",
+    "plotly": "7.2.0",
+    "dash": "4.5.2",
+    "NREL-PySAM": "7.1.1.post1"
+  },
+  "dependency_lock": {
+    "path": "uv.lock",
+    "sha256": "104f93c7c013755bcd41262c4471a2a5ce71451554f5a2397f9a2fe93fca4780",
+    "provenance": "SUNERGY validation lock; legacy capture versions listed separately"
+  },
+  "inputs": [
+    {
+      "path": "tests/fixtures/legacy/mvp/meta.json",
+      "sha256": "6d5eff201a4e0195e7601e0f491a309183518250f51877b818fad39f5101bb46",
+      "provenance": "F0-003 source and upstream capture provenance"
+    },
+    {
+      "path": "tests/fixtures/legacy/mvp/PE_2019_8760.csv",
+      "sha256": "487ba78017900eba084c9972c7f7145e73cbdc43b24a89c50c3c68a1932e88d0",
+      "provenance": "S4 Temixco F0-003 hourly PE output"
+    }
+  ],
+  "catalog_snapshot": null,
+  "weather_snapshot": {
+    "path": "tests/fixtures/legacy/mvp/g_2019_8760.csv",
+    "sha256": "439b366b564b21860e6afd89f66771b3f72cd68f55f89c205db6827c85f65ed4",
+    "provenance": "Legacy S1-S3 climate, POA, and Faiman output (g_2019_8760.csv)"
+  },
+  "measurement_snapshot": null,
+  "units_and_coefficients": {
+    "conditions": "Irradiance in W/m² and cell temperature in °C; legacy labels retained",
+    "electrical": "Voltage in V, current in A, module power in W"
+  },
+  "time_convention": "NSRDB local standard time, fixed offset (Etc/GMT+6 / -06:00), 8760 hourly rows",
+  "model_solver_grid": {
+    "wrapper": {
+      "path": "scripts/capture/capture_s5_s6.py",
+      "sha256": "9cda2058967e49da81a941bc856dcddcbf59d3afc07a072a3ede1ffa924cb206",
+      "provenance": "AST capture runner"
+    },
+    "mvp_configuration": {
+      "module_preset": "Prueba(Temixco)",
+      "latitude": 18.84045,
+      "longitude": -99.23625,
+      "thermal_model": "Feinman",
+      "orientation_mode": "specific_position",
+      "tilt_deg": 18.84045,
+      "azimuth_deg": 180,
+      "weather_year": "tmy"
+    },
+    "thermal_selection": [
+      1
+    ],
+    "month_range_inclusive": [
+      1,
+      12
+    ],
+    "year_label": "Año 2019 [Horas: 8760]",
+    "module_mode": "SELEC",
+    "modules": 1,
+    "correction": [],
+    "filter": "Month in range; replace zeros with NaN; then drop rows with any NaN",
+    "hourly_rows": 8760,
+    "filtered_rows": 4407,
+    "output_shapes": {
+      "resume_df.csv": {
+        "rows": 10,
+        "columns": [
+          "Parametros Electricos",
+          "Valores",
+          "Valor_Operacional",
+          "Temperaturas[C°]",
+          "Irradiancia_Efectiva",
+          "Fechas"
+        ]
+      },
+      "resume_IV.csv": {
+        "rows": 5,
+        "columns": [
+          "Condiciones",
+          "Geff",
+          "Tcell",
+          "Voc",
+          "Isc",
+          "Potencia",
+          "Vm",
+          "Im"
+        ]
+      }
+    }
+  },
+  "random_seed": null,
+  "randomness_notes": "No random sampling in the captured S5/S6 paths",
+  "capture_method": "AST load of hash-checked legacy function bodies without decorators or Dash startup; serialize S5 DataFrames, S6 Dash table records and returned Plotly figures",
+  "tolerances": {
+    "artifact_integrity": {
+      "unit": "byte",
+      "absolute": 0,
+      "relative": 0,
+      "rationale": "Compare repeat captures byte for byte in the same runtime"
+    }
+  },
+  "review_status": "Independent cross-arm review and comparison against replacement pending",
+  "capture_id": "legacy-mvp-s5-temixco-v1",
+  "entrypoint": "resume_df and resume_IV, selection [1]",
+  "outputs": [
+    {
+      "path": "tests/fixtures/legacy/s5/resume_df.csv",
+      "sha256": "82bea25639fc5f0d35f422fcec7f5a64aa976a8cccf5a16c05b9417f798d21e0",
+      "provenance": "resume_df and resume_IV, selection [1]"
+    },
+    {
+      "path": "tests/fixtures/legacy/s5/resume_IV.csv",
+      "sha256": "4d29bf90d5aa97d6e4d811420a5d96d5ac05cbb4eb6856552ddfb6dc877cac39",
+      "provenance": "resume_df and resume_IV, selection [1]"
+    }
+  ]
+}

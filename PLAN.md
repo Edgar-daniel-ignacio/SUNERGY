@@ -293,6 +293,20 @@ Depende de F3-002. `review` codex astra · audita agy hydrogen-high. Clase: estr
 
 ---
 
+## Alcance de la comparación en Fase I (decisión del dueño, 2026-12-03)
+
+Fase I compara **salidas**, no intermedios. Para cada etapa, la paridad se exige sobre lo que el legacy
+entrega al usuario o a la etapa siguiente: la curva `IV_R`, la tabla resumen, la serie `PE_`/`VE` y los
+valores de placa.
+
+**Quedan fuera de Fase I, por decisión explícita:** los parámetros de ajuste de la curva y los parámetros de
+De Soto, que son intermedios de un modelo físico y no salidas del programa. El dueño los resolvió con
+funciones de `pvlib` y ecuaciones del diodo en la versión original; su reproducción exacta, junto con la
+mejora del cálculo de `Rs`, pertenece a la **Fase II**.
+
+Consecuencia práctica: una tarea no se rechaza porque la captura no guarde un intermedio de ajuste. Se
+rechaza si difiere una salida, o si el código no produce la salida que el legacy producía.
+
 ## Cierre de fase
 
 - **Fase 0** cierra cuando el manifiesto valida, el replay funciona sin red y legacy sigue sellado.
@@ -328,3 +342,14 @@ Todos son **correr y comparar**, no desarrollar: el código ya está cableado.
 
 Corregir física y matemática con el estado del arte y las mediciones como autoridad. Requiere sus
 propias decisiones (`D-01`…`D-07`), su evidencia y su auditoría.
+
+### Lista de revisión que deja la Fase I (decisión del dueño, 2026-12-03)
+
+Cuatro cosas que **se reproducen ahora y se corrigen en Fase II**, con su motivo:
+
+| # | Qué se hereda | Por qué se deja para Fase II |
+|---|---|---|
+| 1 | `Simu_Med` continúa la secuencia del generador en la rama simulada, igual que el legacy, cuando lo correcto sería **sembrar de forma independiente por rama** | hoy el criterio es paridad; corregir el método cambia el resultado y exige decidir cómo se reporta |
+| 2 | Los parámetros de ajuste y de **De Soto** se calculan con ecuaciones del diodo y funciones de `pvlib`, con una solución manual para `Rs` que el propio dueño describe como mejorable | es física; su reproducción exacta no es condición de la paridad de salidas |
+| 3 | La **rama CI** de S6 exige irradiancia y temperatura medidas que la GUI no trae por defecto | falta captura con datos medidos; hoy la rama se declara bloqueada, no se inventa |
+| 4 | Los márgenes de tolerancia aprobados el 2026-12-03 llevan `#to-review-fase2` y se recalculan con captura certificada | hoy se derivan del peor caso medido; en Fase II se derivan de la captura completa |

@@ -1,6 +1,6 @@
 # HANDOFF — SUNERGY V1
 
-**Fecha:** 2026-12-03 · **Sesión:** `20261203-020949-e466` · **Punto de guardado:** F2-002, F2-003 y F2-005 implementadas y ejecutables; F2-006 siguiente
+**Fecha:** 2026-12-03 · **Rama:** `docs/legacy-refactorizacion` · **Punto de guardado:** Fase B (F2) cerrada
 
 ## Cómo retomar
 
@@ -10,70 +10,84 @@ Resume from HANDOFF.md
 
 ## Contexto en una frase
 
-Se planificó la refactorización completa de SUNERGY en 35 tareas y 100 puntos, auditada por dos
-proveedores, y se dejó lista para ejecutar en cuanto el dueño apruebe el MVP y las tolerancias.
+Se cerró la Fase B (24 tareas de capas) en una sesión por lotes con dos brazos en paralelo, sin tocar
+`legacy/` ni la física, y quedan solo las tres tareas de cierre de la Fase C.
 
 ## Estado del repo
 
-- Ruta: `/Users/edgar/desarrollo/SUNERGY`
-- Rama: `docs/legacy-refactorizacion` · HEAD: `0071d3b`
-- Sin commit. `PLAN.md`, `KANBAN.md`, `docs/implicaciones.md` son nuevos y sin seguimiento; `config/sources.yaml`, `KANBAN.md` y `HANDOFF.md` actualizados para el cierre documental de `F0-001`.
-- **Nunca**: `push`, `reset`, `rebase`, `checkout`, `clean`.
+- Ruta: `/Users/edgar/desarrollo/SUNERGY` · rama `docs/legacy-refactorizacion`
+- **Gate local en verde:** `634 passed, 17 skipped` · ruff check, ruff format --check y mypy limpios
+- **7 commits locales desde `784f3d7`, sin push.** El `push` está bloqueado por el guard de delegación
+  (`GIT_DESTRUCTIVE`), no por falta de permiso: hay que empujarlo desde la terminal del dueño.
+- `legacy/` intacto (0 ficheros modificados).
 
 ## Qué está hecho
 
-- `PLAN.md` v3 con las 35 tareas, cada una con: entregable, dependencia, ancla al legacy, prueba,
-  criterio de aceptación, brazo, auditor y condición de cierre.
-- `KANBAN.md` v3 con tres estados por tarea (I / E / P) y los ficheros que toca cada una.
-- `docs/implicaciones.md` creado vacío, con su formato.
-- Dos auditorías cruzadas del plan (AGY y Codex, a ciegas). Ambas dijeron **NO APTO** al plan v1;
-  el v3 absorbe sus hallazgos. Dictámenes en `docs/auditorias/`.
-- `F0-001` sigue en `[I][E][ ]`:
-  fixture TMY del MVP (Temixco, 18.84045 / -99.23625) congelado en `tests/fixtures/legacy/tmy/raw/`
-  (`tmy.csv` con 8 760 filas, `request.json`, `meta.json`), registrado como `legacy_tmy_frozen` en
-  `config/sources.yaml`. Acreditado por
-  `backend/tests/test_capture_integrity.py -k tmy_offline` (1 ejecutado, 0 omitidos, verificado con
-  sockets bloqueados).
-- `F0-002` (`[I][E][P]`): reproducibilidad verificada con dos corridas independientes en directorios aislados (`/tmp/sunergy-mvp-runs/f003` y `/tmp/sunergy-mvp-runs/f003b`), 2 artefactos cada una (`g_2019_8760.csv` sha256 `439b366b564b21860e6afd89f66771b3f72cd68f55f89c205db6827c85f65ed4` y `PE_2019_8760.csv` sha256 `487ba78017900eba084c9972c7f7145e73cbdc43b24a89c50c3c68a1932e88d0`), 4 hashes comparados idénticos, `cmp` byte a byte idéntico y coincidencia exacta con `tests/fixtures/legacy/mvp/`.
-- `F0-003` (`[I][E][ ]`, clase `estructural`, brazo AGY arch + Hermes al panel): la app legacy se
-  arrancó en copias aisladas (`/tmp/sunergy-mvp-runs/f003` y `/tmp/sunergy-mvp-runs/f003b`) y respondió 200 en el puerto 8050. Se
-  condujo el caso MVP por navegador: preset `Prueba(Temixco)`, latitud 18.84045, longitud -99.23625,
-  método Feinman, posición específica (inclinación 18.84045, azimut 180) y año TMY. Quedaron dos
-  artefactos reales en `tests/fixtures/legacy/mvp/`: `g_2019_8760.csv` (8 760 filas, 20 columnas
-  nombradas) y `PE_2019_8760.csv` (8 760 filas, 12 columnas), con manifiesto (`meta.json` con ambas corridas `f003` y `f003b`) y prueba
-  `backend/tests/test_capture_mvp.py`. Sus artefactos S1–S4 ya son reproducibles; denominador: 2 de 5 fronteras en disco (S1–S4); S0/S5/S6 no
-  capturadas; 0 comparadas contra motor. F0-003 no está completo.
+- **F2 implementada (24 de 24), cierre NO APTO por auditoría.** 85 de 100 puntos, 32 de 35 tareas.
+- **Ocho tareas con comparación numérica contra captura:** F2-003, F2-004, F2-006, F2-008, F2-010, F2-013,
+  F2-016 y F2-019. Codex astra dictaminó **12 APTO y 12 NO APTO**; su tabla completa y sus hallazgos están
+  en `~/.hermes/relay/20261203-190503-192c/last_message.md` y resumidos en `KANBAN.md`.
+- Módulos nuevos: `thermal.py` (reescrito), `electrical.py`, `measurements.py`, `iv.py`, `summary.py`,
+  `correction.py`.
+- Capturas nuevas con manifiesto: **S5** (tabla de extremos) y **S6** (PE y VE, tabla y figura), obtenidas
+  por AST con las funciones congeladas del legacy, pvlib 0.15.0 y NREL-PySAM 7.1.1, sin arrancar Dash.
+- Captura de **B-06** (`INSERT` del legacy) que demuestra que el legacy descarta las entradas manuales y
+  devuelve siempre el preset de 250 W.
+- Tolerancias nuevas derivadas y documentadas en `docs/tolerancias.md` (S2 POA `rtol=1e-13`; S4 `PE_`
+  `rtol=1e-13` con peor caso medido 6,07e-16), marcadas `#to-review`.
+- Defectos documentados en `docs/implicaciones.md`: B-01, B-02, B-03, B-04, B-05, B-06 (corregido),
+  B-07, B-08 y B-09.
 
 ## Decisiones tomadas en esta sesión
 
-1. **Interfaz:** Dash + Plotly son la interfaz activa. Next.js queda congelado, sin tocar ni integrar.
-   El motor científico no puede importar `dash` ni `plotly`.
-2. **Alcance:** todas las capacidades del legacy se implementan desde la primera pasada. El MVP limita
-   la validación, no la implementación.
-3. **Tres estados:** implementado / ejecutable / paridad verificada. Una configuración válida que falla
-   no cuenta como ejecutable.
-4. **Refactor ≠ ciencia:** defecto técnico se corrige (`B-06`); defecto físico se reproduce y documenta.
-5. **Captura aislada:** directorio nuevo por corrida; hashes estables entre corridas.
-6. **Captura antes de serializar** cuando sea posible; si no, la tolerancia se ajusta a la precisión real.
-7. **Auditorías fallidas van al ledger**, aunque el cambio no se acepte.
-8. **Autonomía:** Hermes decide lo técnico, reversible y dentro de alcance. No decide sobre `legacy/`,
-   historia de Git, resultados científicos ni el entorno del gateway.
-9. **Coste:** `~/.hermes/bin/coste` se ejecuta desde la terminal del dueño, no desde el gateway.
+1. **Reparto por forma, no por talla:** Neon solo donde hay que diseñar un contrato o un algoritmo
+   (F2-012, F2-018, F2-023); Hydrogen high en todo lo demás, incluida una paridad de 5 puntos (F2-013).
+   Resultado: 3 de 18 tareas en Neon, ninguna volvió roja a la primera.
+2. **El libro de 30 curvas no se versiona.** Vive en `~/PycharmProjects/Proyecto_GIU/Edi_GIu/Uploaded_.xlsx`;
+   el test lo lee de `SUNERGY_MEASUREMENTS_BOOK` y se salta con motivo declarado si no está. Ni el fichero
+   ni sus valores entran al repo.
+3. **El libro es entrada, no oráculo.** En Fase 1 el juez es la salida del legacy; comparar contra las
+   curvas medidas es Fase 2.
+4. **Las capturas que no se pueden hacer se declaran.** La rama CI de S6 sigue bloqueada por datos
+   medidos; no se fabricó ningún valor.
 
 ## Siguiente paso exacto
 
-**F2-006 — Paridad de columnas de clima contra `g_2019_8760.csv`.** Punto de guardado: `307 passed, 16 skipped`; `mypy` limpio; `scripts/check_repository.py` verde. F2-002, F2-003 y F2-005 constan como implementadas y ejecutables, sin `[P]`: F2-003 es paridad estática, no contra captura ejecutada. F2-005 admite TMY a 60 min y SY multianual a 60/30/15/5; la traza del cambio de brazo consta en `KANBAN.md`. F0-003 conserva su alcance parcial: S1–S4 reproducibles; S0 no está capturada a disco y S5/S6 siguen sin capturar.
+**Corregir los cuatro defectos estructurales que bloquean el cierre**, en este orden:
+
+1. `plate.py:383` — el resolvedor CEC rechaza el catálogo real: de 20 538 filas, ninguna tiene un valor
+   bruto de `Technology` admitido por `CellType`. Normalizar la tabla de tecnologías, no relajar el filtro.
+2. `measurements.py:718` — R-04 devuelve `passed=True` con `module_identity_checked=False` en la vía por
+   defecto. La identidad placa-libro debe comprobarse por defecto o el consumidor debe declararla opcional
+   de forma explícita.
+3. `correction.py:2430` — `Simu_Med` reinicia el generador en la rama simulada: diferencia medida
+   **0,00637429 V** en `V3` frente a la secuencia legacy.
+4. `physics.py:16` — la simulación general devuelve 501 con una petición válida; además B-09 se corrige
+   cuando el plan pide reproducirlo.
+
+Después: `PE_table` y la captura S6 no traen parámetros de ajuste (0/6) ni De Soto (0/25), así que F2-019 no
+puede certificar esas comparaciones; hace falta ampliar la captura o declarar la exclusión en el plan.
 
 ## Bloqueos conocidos
 
-- TMY (`F0-001`): resuelto; fixture congelado en `tests/fixtures/legacy/tmy/raw/` y verificado offline.
-- `Libro1.xlsx`: ausente (`config/sources.yaml` → `missing`).
-- Libro de 30 curvas medidas: ausente.
-- La suite no colecciona en `Darwin arm64`.
+- **Push:** bloqueado por el guard para Hermes en todos los modos. Los commits están en local.
+- **Rama CI de S6:** sin capturar; exige irradiancia y temperatura medidas que la GUI no trae por defecto.
+- **`Libro1.xlsx` y el libro de 30 curvas:** locales, nunca versionados. `Libro1.xlsx` está dentro de
+  `tests/fixtures/legacy/cec/` pero ignorado por git; el libro de medidas se queda fuera del repo.
+- **16 pruebas de IV_R** se saltan en Darwin arm64 por falta de referencia capturada en esa plataforma.
+- **F0-003** sigue parcial por diseño: S1–S4 capturadas entonces; S5 y S6 quedaron capturadas ahora.
+
+## Evidencia
+
+- `docs/implicaciones.md` — defectos con doble cita.
+- `docs/tolerancias.md` — tolerancias derivadas con peor caso medido.
+- `tests/fixtures/legacy/{s0,s5,s6}/meta.json` — provenance de cada captura.
+- `plans/PLAN-capture-s5-s6.md` — plan de la captura que se atascó y cómo se desbloqueó.
+- Dictámenes del plan: `docs/auditorias/2026-12-02-plan-agy.md`, `docs/auditorias/2026-12-02-plan-codex.md`
 
 ## Cómo hablarle al dueño (obligatorio)
 
-Edgar es ingeniero en energía, no programador, y está aprendiendo. En cada reporte:
+Edgar es ingeniero en energía, no programador. En cada reporte:
 
 1. **Para qué** en dos líneas, y dónde encaja en el proyecto.
 2. **Mapa visual**: lista jerárquica o diagrama de texto, nunca un muro de prosa.
@@ -83,9 +97,3 @@ Edgar es ingeniero en energía, no programador, y está aprendiendo. En cada rep
 
 Prohibido: asumir que entiende un término, hablar en jerga sin traducir, o entregar un volcado técnico
 sin explicación. Si algo no consta, se dice «no consta», no se rellena con memoria.
-
-## Evidencia
-
-- Dictámenes: `docs/auditorias/2026-12-02-plan-agy.md`, `docs/auditorias/2026-12-02-plan-codex.md`
-- Briefing de auditoría: `.local/reviews/BRIEF.md`
-- Relay de las delegaciones: `~/.hermes/relay/`

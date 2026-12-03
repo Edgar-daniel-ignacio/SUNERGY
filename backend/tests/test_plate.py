@@ -1,5 +1,7 @@
 """Tests for S0 effective nameplate (Placa / C-06) construction from preset, manual, and CEC."""
 
+import csv
+import io
 from hashlib import sha256
 from pathlib import Path
 from typing import Any
@@ -7,8 +9,11 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from sunergy.contracts import PLACA_LEGACY_KEYS, CatalogModule, Placa, SourceRecord
+from sunergy.contracts import PLACA_LEGACY_KEYS, AssetManifest, CatalogModule, Placa, SourceRecord
 from sunergy.plate import (
+    CEC_TECHNOLOGY_TO_CELL_TYPE,
+    CEC_THIN_FILM_AFFECTED_ROWS,
+    CEC_UNMAPPED_TECHNOLOGY_FAMILY,
     CEC_WORKBOOK_COLUMNS,
     PRUEBA_TEMIXCO_RAW,
     CatalogUnavailableError,
@@ -23,9 +28,16 @@ from sunergy.plate import (
     build_plates,
     build_preset_plate,
     filter_cec_rows,
+    load_cec_catalog_csv,
+    map_cec_technology,
+    parse_cec_csv_row,
     placa_to_c06,
     resolve_cec_catalog_module,
 )
+
+ROOT = Path(__file__).resolve().parents[2]
+CEC_CATALOG_PATH = ROOT / "tests/fixtures/legacy/cec/catalog.csv"
+CEC_META_PATH = ROOT / "tests/fixtures/legacy/cec/meta.json"
 
 
 def _manual_payload(
@@ -342,3 +354,94 @@ def test_resolve_cec_catalog_module_fails_explicitly_when_repo_catalog_missing(
     snapshot.write_bytes(b"tampered")
     with pytest.raises(ValueError, match="hash mismatch"):
         resolve_cec_catalog_module(tampered_module, catalog_path=snapshot)
+
+
+def test_cec_technology_mapping_table_is_explicit_and_rejects_unknown() -> None:
+    assert CEC_TECHNOLOGY_TO_CELL_TYPE == {
+        "Mono-c-Si": "monoSi",
+        "Multi-c-Si": "multiSi",
+        "CdTe": "cdte",
+        "CIGS": "cigs",
+        "a-Si/nc": "amorphous",
+    }
+    assert CEC_UNMAPPED_TECHNOLOGY_FAMILY == "Thin Film"
+    assert CEC_THIN_FILM_AFFECTED_ROWS == 166
+
+    for raw_tech, expected_cell_type in CEC_TECHNOLOGY_TO_CELL_TYPE.items():
+        assert map_cec_technology(raw_tech) == expected_cell_type
+        placa = build_cec_plate(_cec_row(technology=raw_tech))
+        assert placa.cell_type == expected_cell_type
+
+    for bad_tech in ("Silicon", "thin film", ""):
+        with pytest.raises(ValueError, match="Unsupported CEC Technology"):
+            map_cec_technology(bad_tech)
+        with pytest.raises(ValidationError, match="Unsupported CEC Technology"):
+            CecCatalogRow.model_validate(_cec_row(technology=bad_tech))
+
+
+def test_real_cec_catalog_row_ablytek_6mn6a270_and_all_five_mapped_technologies() -> None:
+    raw_bytes = CEC_CATALOG_PATH.read_bytes()
+    records = list(csv.DictReader(io.StringIO(raw_bytes.decode("utf-8"), newline="")))
+
+    ablytek_raw = next(
+        row
+        for row in records
+        if row["Manufacturer"] == "Ablytek" and row["Model Number"] == "6MN6A270"
+    )
+    assert ablytek_raw["Technology"] == "Mono-c-Si"
+
+    ablytek_row = parse_cec_csv_row(ablytek_raw)
+    assert ablytek_row.technology == "monoSi"
+    assert ablytek_row.n_s == 60
+    assert type(ablytek_row.n_s) is int
+
+    placa = build_cec_plate(ablytek_row)
+    assert placa.p_max_w == 270.0
+    assert placa.v_mp_v == 30.72
+    assert placa.i_mp_a == 8.81
+    assert placa.v_oc_v == pytest.approx(38.63)
+    assert placa.i_sc_a == 9.34
+    assert placa.alpha_sc_percent_per_c == pytest.approx(0.0521)
+    assert placa.beta_voc_percent_per_c == pytest.approx(-0.3137)
+    assert placa.gamma_pmp_percent_per_c == pytest.approx(-0.4509)
+    assert placa.cells_in_series == 60
+    assert placa.temp_ref_c == 47.4
+    assert placa.cell_type == "monoSi"
+
+    c06 = placa_to_c06(placa)
+    assert tuple(c06.keys()) == PLACA_LEGACY_KEYS
+    assert c06["cell_type"] == "monoSi"
+
+    for raw_tech, expected_cell_type in CEC_TECHNOLOGY_TO_CELL_TYPE.items():
+        sample = next(row for row in records if row["Technology"] == raw_tech)
+        parsed_sample = parse_cec_csv_row(sample)
+        assert parsed_sample.technology == expected_cell_type
+
+
+def test_cec_catalog_rejects_thin_film_rows_explicitly_without_blind_mapping() -> None:
+    manifest = AssetManifest.model_validate_json(CEC_META_PATH.read_bytes())
+    raw_bytes = CEC_CATALOG_PATH.read_bytes()
+    records = list(csv.DictReader(io.StringIO(raw_bytes.decode("utf-8"), newline="")))
+    thin_film_raw = next(row for row in records if row["Technology"] == "Thin Film")
+    assert thin_film_raw["Manufacturer"] == "Advanced Solar Power (Hangzhou)"
+    assert thin_film_raw["Model Number"] == "ASP-S1-80"
+
+    with pytest.raises(ValidationError) as exc_info:
+        parse_cec_csv_row(thin_film_raw)
+    msg = str(exc_info.value)
+    assert "Thin Film" in msg
+    assert "166" in msg
+
+    projected_thin_film = {col: thin_film_raw[col] for col in CEC_WORKBOOK_COLUMNS}
+    projected_thin_film["N_s"] = int(float(projected_thin_film["N_s"]))
+    with pytest.raises(ValidationError) as build_exc:
+        build_cec_plate(projected_thin_film)
+    assert "Thin Film" in str(build_exc.value)
+    assert "166" in str(build_exc.value)
+
+    loaded = load_cec_catalog_csv(CEC_CATALOG_PATH, expected_sha256=manifest.sha256)
+    thin_film_rejections = [r for r in loaded.rejections if r.technology == "Thin Film"]
+    assert loaded.thin_film_rejected_count == 166
+    assert len(thin_film_rejections) == 166
+    assert all("Thin Film" in item.error and "166" in item.error for item in thin_film_rejections)
+    assert len(loaded.rows) == 20_335

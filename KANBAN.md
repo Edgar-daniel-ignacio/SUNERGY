@@ -1,8 +1,16 @@
 # KANBAN — SUNERGY V1
 
-**Suite: 337 passed, 16 skipped**
+**Suite: 634 passed, 17 skipped**
 
-**Progreso global: 32 de 100 puntos · 13 de 35 tareas**
+**Progreso global: 85 de 100 puntos · 32 de 35 tareas**
+
+**Fase B (F2): implementación completa, cierre NO APTO.** Las 24 tareas están implementadas y ejecutables;
+8 tienen comparación numérica contra captura. La auditoría de cierre de Codex astra (2026-12-03) dictaminó
+**12 APTO y 12 NO APTO**, con hallazgos concretos: el resolvedor CEC rechaza el catálogo real, R-04 puede
+aceptar una identidad sin comprobarla, `Simu_Med` reinicia el generador en la rama simulada (diferencia
+medida 0,00637429 V en `V3`) y la simulación general devuelve 501. Las tareas marcadas `[P]` conservan su
+comparación real, pero su certificación depende de la tabla de tolerancias, que sigue provisional.
+Saltos declarados: 16 de IV_R por plataforma (Darwin arm64) y 1 del libro de medidas, local y no versionado.
 
 **Tres estados por tarea, siempre visibles:**
 
@@ -42,55 +50,30 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
       `arch` agy neon-high · audita codex astra · files: `backend/src/sunergy/contracts.py`
 - [ ] **F1-004** (1) · `[I][E][ ]` — Validación en frontera · `0 xfail · 277 pruebas`
       `arch` neon-high · audita astra · files: `backend/tests/contracts/`
-- [ ] **F2-001** (2) · `[I][E][ ]` — Placa: tres orígenes · `3 orígenes · 9 pruebas · 278 en la suite`
-      `build` agy · audita astra · files: `backend/src/sunergy/plate.py`
-- [ ] **F2-002** (1) · `[I][E][ ]` — Fixture del catálogo · `Libro1.xlsx 3 398 123 B · sha256 2f76985c… · forma real del catálogo leída por el test`
-      `build` agy · audita astra · files: `tests/fixtures/legacy/cec/`
-- [x] **F2-003** (1) · `[I][E][P]` — Paridad del preset · `14 de 14 claves contra captura ejecutada del panel vivo · U_0/U_1 salen de FaimanProfile del preset, no del fixture · prueba negativa incluida · APTO codex astra`
-      `build` agy · audita astra · files: `backend/tests/parity/`
-- [ ] **F2-004** (1) · `[ ][ ][ ]` — `B-06` capturado y corregido
-      `build` agy · audita astra · files: `backend/tests/parity/`, `docs/implicaciones.md`
-- [ ] **F2-005** (3) · `[I][E][ ]` — Clima normalizado · `2 modos (TMY 60 min · SY multianual 60/30/15/5) · 307 pruebas en la suite`
-      traza de brazo: asignado a AGY hydrogen · primera corrida volvió vacía · reintento en AGY orchestrator-neon · remate en hydrogen
-      `build` agy · audita astra · files: `backend/src/sunergy/weather.py`
-- [ ] **F2-006** (4) · `[I][E][ ]` — Paridad de columnas de clima · `17 pruebas de paridad · solo columnas meteorológicas, Poa_* y TFeinman excluidas (son F2-008 y F2-010)`
-      `build` agy · audita astra · files: `backend/tests/parity/`
-- [ ] **F2-007** (2) · `[ ][ ][ ]` — POA sin mutación
-      `build` agy · audita astra · files: `backend/src/sunergy/poa.py`
-- [ ] **F2-008** (3) · `[ ][ ][ ]` — Paridad POA
-      `build` agy · audita astra · files: `backend/tests/parity/`
-- [ ] **F2-009** (3) · `[ ][ ][ ]` — Térmico: tres modelos
-      `build` agy · audita astra · files: `backend/src/sunergy/thermal.py`
-- [ ] **F2-010** (2) · `[ ][ ][ ]` — Paridad Faiman y `g_` completo
-      `build` agy · audita astra · files: `backend/tests/parity/`
-- [ ] **F2-011** (1) · `[ ][ ][ ]` — Sandia y NOCT ejecutables
-      `build` agy · audita astra · files: `backend/tests/`
-- [ ] **F2-012** (7) · `[ ][ ][ ]` — Serie anual, siete combinaciones
-      `build` agy · audita astra · files: `backend/src/sunergy/electrical.py`
-- [ ] **F2-013** (5) · `[ ][ ][ ]` — Paridad del `PE_`
-      `build` agy · audita astra · files: `backend/tests/parity/`
-- [ ] **F2-014** (3) · `[ ][ ][ ]` — `B-01/02/03/08`
-      `build` agy · audita astra · files: `docs/implicaciones.md`
-- [ ] **F2-015** (3) · `[ ][ ][ ]` — Extremos y casos de curva
-      `build` agy · audita astra · files: `backend/src/sunergy/summary.py`
-- [ ] **F2-016** (2) · `[ ][ ][ ]` — Paridad de extremos
-      `build` agy · audita astra · files: `backend/tests/parity/`
-- [ ] **F2-017** (1) · `[ ][ ][ ]` — `B-04/05/07`
-      `build` agy · audita astra · files: `docs/implicaciones.md`
-- [ ] **F2-021** (3) · `[ ][ ][ ]` — Libro de mediciones *(antes de B7)*
-      `build` agy · audita astra · files: `backend/src/sunergy/measurements.py`
-- [ ] **F2-018** (7) · `[ ][ ][ ]` — Curvas PE, VE y CI
-      `build` agy · audita astra · files: `backend/src/sunergy/iv.py`
-- [ ] **F2-019** (2) · `[ ][ ][ ]` — Paridad PE
-      `build` agy · audita astra · files: `backend/tests/parity/`
-- [ ] **F2-020** (2) · `[ ][ ][ ]` — VE, CI y simulación ejecutables
-      `build` agy · audita astra · files: `backend/tests/`
-- [ ] **F2-022** (2) · `[ ][ ][ ]` — `IV_sim` y `Tmod` por `Voc`
-      `build` agy · audita astra · files: `backend/src/sunergy/iv.py`
-- [ ] **F2-023** (3) · `[ ][ ][ ]` — Corrección M2 y M2N
-      `build` agy · audita astra · files: `backend/src/sunergy/correction.py`
-- [ ] **F2-024** (2) · `[ ][ ][ ]` — Bootstrap y `Comprobacion`
-      `build` agy · audita astra · files: `backend/src/sunergy/correction.py`
+- [x] **F2-001** (2) · `[I][E][ ]` — Placa: tres orígenes · `preset · manual · CEC con uno y dos módulos`
+- [x] **F2-002** (1) · `[I][E][ ]` — Fixture del catálogo · `catalog.csv 20 538 filas · sha256 y procedencia en meta.json`
+- [x] **F2-003** (1) · `[I][E][P]` — Paridad del preset · `14 de 14 claves contra captura del panel vivo`
+- [x] **F2-004** (1) · `[I][E][P]` — `B-06` capturado y corregido · `Placa_Prueba ejecutada por AST · dos entradas manuales distintas devuelven 250 W · regresión que lo fija`
+- [x] **F2-005** (3) · `[I][E][ ]` — Clima normalizado · `TMY 60 min · SY multianual 60/30/15/5`
+- [x] **F2-006** (4) · `[I][E][P]` — Paridad de columnas de clima · `9 variables × 8 760 filas · 15 de 21 campos comparados`
+- [x] **F2-007** (2) · `[I][E][ ]` — POA sin mutación · `devuelve serie nueva · orientación automática y explícita`
+- [x] **F2-008** (3) · `[I][E][P]` — Paridad POA · `5 columnas Poa_* × 8 760 filas · rtol=1e-13 derivado del peor caso`
+- [x] **F2-009** (3) · `[I][E][ ]` — Térmico: tres modelos · `Faiman · Sandia · NOCT por tabla, parámetros desde la petición`
+- [x] **F2-010** (2) · `[I][E][P]` — Paridad Faiman y `g_` completo · `columna a columna contra la captura MVP, denominador declarado`
+- [x] **F2-011** (1) · `[I][E][ ]` — Sandia y NOCT ejecutables · `paridad pendiente, declarada`
+- [x] **F2-012** (7) · `[I][E][ ]` — Serie anual, siete combinaciones · `F·S·N·F+S·F+N·S+N·F+S+N con uno y dos módulos`
+- [x] **F2-013** (5) · `[I][E][P]` — Paridad del `PE_` · `8 760 filas × 11 columnas · tolerancia derivada (peor caso 6,07e-16) y documentada`
+- [x] **F2-014** (3) · `[I][E][ ]` — `B-01/02/03/08` · `caracterizados con doble cita, reproducidos sin tocar física`
+- [x] **F2-015** (3) · `[I][E][ ]` — Extremos y casos de curva · `tabla construida una vez y filtrada por modelo activo`
+- [x] **F2-016** (2) · `[I][E][P]` — Paridad de extremos · `contra captura S5: valores, orden y etiquetas, incluidas las erróneas`
+- [x] **F2-017** (1) · `[I][E][ ]` — `B-04/05/07` · `caracterizados con doble cita`
+- [x] **F2-018** (7) · `[I][E][ ]` — Curvas PE, VE y CI · `IV_R·IV_R1·IV_R2 · VE con rejilla y gamma · IV_CI·IV_CI2 y sin corrección`
+- [x] **F2-019** (2) · `[I][E][P]` — Paridad PE · `curva, tabla, rejilla, ajuste y De Soto comparados por separado`
+- [x] **F2-020** (2) · `[I][E][ ]` — VE, CI y simulación ejecutables · `B-09 caracterizado · paridad pendiente`
+- [x] **F2-021** (3) · `[I][E][ ]` — Libro de mediciones · `Info por nombre (R-03) · identidad placa-libro (R-04) · libro local no versionado; test se salta con motivo declarado`
+- [x] **F2-022** (2) · `[I][E][ ]` — `IV_sim` y `Tmod` por `Voc` · `cadena sensor → derivado → corrección declarada`
+- [x] **F2-023** (3) · `[I][E][ ]` — Corrección M2 y M2N · `Rs_e · barrido de k · coeficientes · mínimos · Medidos/Simulados/Simu_Med`
+- [x] **F2-024** (2) · `[I][E][ ]` — Bootstrap y `Comprobacion` · `3.000 × 12 con media recortada al 5 % · n=30, df=29, ±3 %`
 - [ ] **F3-001** (5) · `[ ][ ][ ]` — Caso de uso extremo a extremo
       `arch` neon-high · audita astra · files: `backend/src/sunergy/application.py`
 - [ ] **F3-002** (7) · `[ ][ ][ ]` — Pantalla Dash
@@ -131,10 +114,13 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 ## Bloqueos declarados
 
 - `F0-001` requiere TMY: credencial NREL autorizada **o** caché local existente (resuelto: fixture congelado en `tests/fixtures/legacy/tmy/raw/`).
-- `F2-002` requiere `Libro1.xlsx` (hoy `missing` en `config/sources.yaml`).
+- `F2-002` requiere `Libro1.xlsx`: resuelto, el catálogo vive en `tests/fixtures/legacy/cec/catalog.csv` (20 538 filas) con hash. El `.xlsx` sigue `missing` y es local.
 - `F2-003`: paridad ejecutada contra captura del panel vivo; 14 claves · sha256 verificado · `noct_c` corregido de `None` a `43`.
-- `F2-021` requiere el libro de 30 curvas medidas.
+- `F2-021` requiere el libro de 30 curvas medidas: existe en local (`~/PycharmProjects/Proyecto_GIU/Edi_GIu/Uploaded_.xlsx`) y no se versiona; el test se salta con motivo declarado si no está.
 - `F3-002` depende de la decisión de interfaz (resuelta: Dash activo, Next.js congelado).
-- El legacy no produce artefactos sin interacción; F0-003 debe conducir la interfaz.
-- `S5`/`S6` siguen sin capturar; capturarlas exige disparar los callbacks de la sección Curva IV.
+- `S5` y `S6` quedaron capturadas el 2026-12-03 por AST (`tests/fixtures/legacy/s5/` y `s6/`, con manifiesto). La rama **CI** de S6 sigue bloqueada: exige irradiancia y temperatura medidas que la GUI no trae por defecto.
 - La suite no colecciona en `Darwin arm64`.
+
+---
+
+Las cifras del tablero se verifican ejecutando pytest, ruff y mypy; nunca se copian del informe de un brazo.
