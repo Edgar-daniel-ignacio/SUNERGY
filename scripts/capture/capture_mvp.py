@@ -322,25 +322,35 @@ def build_plan_payload(
     }
 
 
-def terminate_process_group(pid: int) -> None:
-    """Terminate an isolated process group cleanly, escalating to SIGKILL if needed."""
-    try:
-        os.killpg(pid, signal.SIGTERM)
-    except ProcessLookupError:
-        return
-    deadline = time.monotonic() + 5.0
-    while time.monotonic() < deadline:
+def terminate_process_group(proc: subprocess.Popen[bytes]) -> None:
+    """Terminate an isolated process group cleanly, escalating to SIGKILL/kill if needed."""
+    if sys.platform != "win32":
+        pid = proc.pid
         try:
-            waited_pid, _ = os.waitpid(pid, os.WNOHANG)
-            if waited_pid == pid:
-                return
-        except ChildProcessError:
+            os.killpg(pid, signal.SIGTERM)
+        except ProcessLookupError:
             return
-        time.sleep(0.05)
-    try:
-        os.killpg(pid, signal.SIGKILL)
-    except ProcessLookupError:
+        deadline = time.monotonic() + 5.0
+        while time.monotonic() < deadline:
+            try:
+                waited_pid, _ = os.waitpid(pid, os.WNOHANG)
+                if waited_pid == pid:
+                    return
+            except ChildProcessError:
+                return
+            time.sleep(0.05)
+        try:
+            os.killpg(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            return
         return
+
+    proc.terminate()
+    try:
+        proc.wait(timeout=5.0)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -505,11 +515,11 @@ def main(argv: list[str] | None = None) -> int:
             exit_code = proc.wait(timeout=args.timeout)
         except subprocess.TimeoutExpired:
             timed_out = True
-            terminate_process_group(proc.pid)
+            terminate_process_group(proc)
             exit_code = proc.wait()
         except KeyboardInterrupt:
             interrupted = True
-            terminate_process_group(proc.pid)
+            terminate_process_group(proc)
             exit_code = proc.wait()
 
     duration_seconds = round(time.monotonic() - started, 6)

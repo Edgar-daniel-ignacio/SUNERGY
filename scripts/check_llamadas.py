@@ -22,6 +22,115 @@ def _qualified(scope: list[str], name: str) -> str:
     return ".".join([*scope, name])
 
 
+class _DefinitionsVisitor(ast.NodeVisitor):
+    def __init__(
+        self,
+        rel: str,
+        nodes: list[dict[str, Any]],
+        definitions: dict[str, list[str]],
+        definitions_by_file: dict[str, list[dict[str, str]]],
+    ) -> None:
+        self.rel = rel
+        self.nodes = nodes
+        self.definitions = definitions
+        self.definitions_by_file = definitions_by_file
+        self.scope: list[str] = []
+        self.class_depth = 0
+
+    def _scope(self, node: ast.AST, name: str) -> None:
+        self.scope.append(name)
+        for child in ast.iter_child_nodes(node):
+            self.visit(child)
+        self.scope.pop()
+
+    def _visit_function(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
+        qn = _qualified(self.scope, node.name)
+        node_id = f"{self.rel}::{qn}"
+        kind = "method" if self.class_depth else "function"
+        self.nodes.append({"id": node_id, "file": self.rel, "line": node.lineno, "kind": kind})
+        self.definitions.setdefault(node.name, []).append(node_id)
+        self.definitions_by_file.setdefault(self.rel, []).append(
+            {"name": node.name, "id": node_id, "scope": ".".join(self.scope)}
+        )
+        self._scope(node, node.name)
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        self._visit_function(node)
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        self._visit_function(node)
+
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        self.class_depth += 1
+        self._scope(node, node.name)
+        self.class_depth -= 1
+
+
+class _CallsVisitor(ast.NodeVisitor):
+    def __init__(
+        self,
+        rel: str,
+        aliases: dict[str, str],
+        file_defs: list[dict[str, str]],
+        node_ids: set[str],
+        definitions: dict[str, list[str]],
+        edges: list[dict[str, Any]],
+    ) -> None:
+        self.rel = rel
+        self.aliases = aliases
+        self.file_defs = file_defs
+        self.node_ids = node_ids
+        self.definitions = definitions
+        self.edges = edges
+        self.scope: list[str] = []
+
+    def _scope(self, node: ast.AST, name: str) -> None:
+        self.scope.append(name)
+        for child in ast.iter_child_nodes(node):
+            self.visit(child)
+        self.scope.pop()
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        self._scope(node, node.name)
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        self._scope(node, node.name)
+
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        self._scope(node, node.name)
+
+    def visit_Call(self, node: ast.Call) -> None:
+        if self.scope:
+            caller_scope = self.scope[:-1]
+            caller = f"{self.rel}::{_qualified(caller_scope, self.scope[-1])}"
+            if caller not in self.node_ids:
+                caller = f"{self.rel}::{self.scope[-1]}"
+            target: str | None = None
+            if isinstance(node.func, ast.Name):
+                name = node.func.id
+                imported = self.aliases.get(name)
+                if imported:
+                    mod, _, function = imported.rpartition(".")
+                    target = f"legacy/{mod.replace('.', '/')}.py::{function}"
+                else:
+                    local = [d["id"] for d in self.file_defs if d["name"] == name]
+                    matches = local or self.definitions.get(name, [])
+                    target = matches[0] if matches else None
+            elif isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
+                base = node.func.value.id
+                imported = self.aliases.get(base)
+                if imported:
+                    target = f"legacy/{imported.replace('.', '/')}.py::{node.func.attr}"
+                elif base in self.aliases:
+                    imported = self.aliases[base]
+                    target = f"legacy/{imported.replace('.', '/')}.py::{node.func.attr}"
+            if target in self.node_ids:
+                self.edges.append(
+                    {"source": caller, "target": target, "file": self.rel, "line": node.lineno}
+                )
+        self.generic_visit(node)
+
+
 def extract(legacy: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     legacy = legacy.resolve()
     parsed: list[tuple[str, ast.Module]] = []
@@ -47,101 +156,14 @@ def extract(legacy: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
                     aliases[alias.asname or alias.name] = f"{item.module}.{alias.name}"
         import_aliases[rel] = aliases
 
-        class Definitions(ast.NodeVisitor):
-            def __init__(self) -> None:
-                self.scope: list[str] = []
-                self.class_depth = 0
-
-            def _scope(self, node: ast.AST, name: str) -> None:
-                self.scope.append(name)
-                for child in ast.iter_child_nodes(node):
-                    self.visit(child)
-                self.scope.pop()
-
-            def visit_FunctionDef(self, node: ast.FunctionDef, rel: str = rel) -> None:
-                qn = _qualified(self.scope, node.name)
-                node_id = f"{rel}::{qn}"
-                kind = "method" if self.class_depth else "function"
-                nodes.append({"id": node_id, "file": rel, "line": node.lineno, "kind": kind})
-                definitions.setdefault(node.name, []).append(node_id)
-                definitions_by_file.setdefault(rel, []).append(
-                    {"name": node.name, "id": node_id, "scope": ".".join(self.scope)}
-                )
-                self._scope(node, node.name)
-
-            visit_AsyncFunctionDef = visit_FunctionDef
-
-            def visit_ClassDef(self, node: ast.ClassDef) -> None:
-                self.class_depth += 1
-                self._scope(node, node.name)
-                self.class_depth -= 1
-
-        Definitions().visit(tree)
+        _DefinitionsVisitor(rel, nodes, definitions, definitions_by_file).visit(tree)
 
     node_ids = {node["id"] for node in nodes}
     edges: list[dict[str, Any]] = []
     for rel, tree in parsed:
         aliases = import_aliases[rel]
         file_defs = definitions_by_file.get(rel, [])
-
-        class Calls(ast.NodeVisitor):
-            def __init__(self) -> None:
-                self.scope: list[str] = []
-
-            def _scope(self, node: ast.AST, name: str) -> None:
-                self.scope.append(name)
-                for child in ast.iter_child_nodes(node):
-                    self.visit(child)
-                self.scope.pop()
-
-            def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
-                self._scope(node, node.name)
-
-            visit_AsyncFunctionDef = visit_FunctionDef
-
-            def visit_ClassDef(self, node: ast.ClassDef) -> None:
-                self._scope(node, node.name)
-
-            def visit_Call(
-                self,
-                node: ast.Call,
-                rel: str = rel,
-                aliases: dict[str, str] = aliases,
-                file_defs: list[dict[str, str]] = file_defs,
-            ) -> None:
-                if self.scope:
-                    caller_scope = self.scope[:-1]
-                    caller = f"{rel}::{_qualified(caller_scope, self.scope[-1])}"
-                    if caller not in node_ids:
-                        caller = f"{rel}::{self.scope[-1]}"
-                    target: str | None = None
-                    if isinstance(node.func, ast.Name):
-                        name = node.func.id
-                        imported = aliases.get(name)
-                        if imported:
-                            mod, _, function = imported.rpartition(".")
-                            target = f"legacy/{mod.replace('.', '/')}.py::{function}"
-                        else:
-                            local = [d["id"] for d in file_defs if d["name"] == name]
-                            matches = local or definitions.get(name, [])
-                            target = matches[0] if matches else None
-                    elif isinstance(node.func, ast.Attribute) and isinstance(
-                        node.func.value, ast.Name
-                    ):
-                        base = node.func.value.id
-                        imported = aliases.get(base)
-                        if imported:
-                            target = f"legacy/{imported.replace('.', '/')}.py::{node.func.attr}"
-                        elif base in aliases:
-                            imported = aliases[base]
-                            target = f"legacy/{imported.replace('.', '/')}.py::{node.func.attr}"
-                    if target in node_ids:
-                        edges.append(
-                            {"source": caller, "target": target, "file": rel, "line": node.lineno}
-                        )
-                self.generic_visit(node)
-
-        Calls().visit(tree)
+        _CallsVisitor(rel, aliases, file_defs, node_ids, definitions, edges).visit(tree)
     return nodes, edges
 
 
@@ -157,7 +179,7 @@ def validate(graph: dict[str, Any], legacy: Path) -> list[str]:
     for node_id in sorted(expected_ids - actual_ids):
         node = next(item for item in expected_nodes if item["id"] == node_id)
         errors.append(f"nodo AST ausente: {node_id} ({node['file']}:{node['line']})")
-    for node_id in sorted(actual_ids - expected_ids):
+    for node_id in sorted(node_id for node_id in actual_ids - expected_ids if node_id is not None):
         errors.append(f"nodo huérfano: {node_id}")
 
     def edge_key(edge: dict[str, Any]) -> tuple[Any, ...]:
