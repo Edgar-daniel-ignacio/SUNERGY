@@ -30,11 +30,14 @@ from sunergy.measurements import (
     CURVE_LEGACY_ALIAS_COLUMNS,
     LoadedMeasurementBook,
     MeasuredCurve,
+    MeasurementInfoRow,
+    MissingSheetError,
     PlateIdentityValidation,
     validate_plate_workbook_identity,
 )
 from sunergy.model import (
     DESOTO_NAMES,
+    FIT_NAMES,
     METRIC_NAMES,
     LegacyCalculationError,
     LegacyModuleParameters,
@@ -45,10 +48,14 @@ from sunergy.thermal import ThermalModelKey
 
 type IVMethod = Literal["PE", "VE", "CI"]
 type PEVariant = Literal["IV_R", "IV_R1", "IV_R2"]
+type DataOrigin = Literal["sensor", "measured", "derived", "simulated"]
+type ChainStage = Literal["sensor", "derivado", "correccion"]
 
 LEGACY_IV_GRID_POINTS: Final[int] = 100
 LEGACY_IV_FIT_CELLTYPE: Final[str] = "monoSi"
 LEGACY_IV_FIT_TEMP_REF_C: Final[float] = 25.0
+LEGACY_REFERENCE_IRRADIANCE_W_M2: Final[float] = 1000.0
+KELVIN_OFFSET_C: Final[float] = 273.15
 LEGACY_IV_DESOTO_EG_REF_EV: Final[float] = 1.121
 LEGACY_IV_DESOTO_DEGDT: Final[float] = -0.0002677
 LEGACY_IV_SOLVER_METHOD: Final[str] = "lambertw"
@@ -207,6 +214,7 @@ def _fit_plate(
     placa: Placa,
     *,
     gamma_pmp_override: float | None = None,
+    temp_ref_c: float | None = None,
 ) -> tuple[Mapping[str, str | float], Mapping[str, float]]:
     gamma_effective = (
         placa.gamma_pmp_percent_per_c if gamma_pmp_override is None else gamma_pmp_override
@@ -222,16 +230,36 @@ def _fit_plate(
         cells_in_series=placa.cells_in_series,
     )
     fit_inputs = legacy_fit_inputs(module)
+    if temp_ref_c is None or temp_ref_c == LEGACY_IV_FIT_TEMP_REF_C:
+        try:
+            fit_params = fit_legacy_iv(module)
+        except LegacyCalculationError as error:
+            raise IVCalculationError(str(error)) from error
+        return MappingProxyType(dict(fit_inputs)), MappingProxyType(dict(fit_params))
+
+    fit_inputs["temp_ref"] = float(temp_ref_c)
     try:
-        fit_params = fit_legacy_iv(module)
-    except LegacyCalculationError as error:
-        raise IVCalculationError(str(error)) from error
-    return MappingProxyType(dict(fit_inputs)), MappingProxyType(dict(fit_params))
+        values = pvlib.ivtools.sdm.fit_cec_sam(**fit_inputs)
+    except (ValueError, RuntimeError, OverflowError) as error:
+        raise IVCalculationError(f"CEC/SAM fit failed: {error}") from error
+    raw_params = tuple(float(value) for value in values)
+    if not all(isfinite(value) for value in raw_params):
+        raise IVCalculationError("Nonfinite CEC/SAM fit output")
+    fit_params = dict(zip(FIT_NAMES, raw_params, strict=True))
+    if (
+        fit_params["I_L_ref"] <= 0.0
+        or fit_params["I_o_ref"] <= 0.0
+        or fit_params["R_s"] < 0.0
+        or fit_params["R_sh_ref"] <= 0.0
+        or fit_params["a_ref"] <= 0.0
+    ):
+        raise IVCalculationError("CEC/SAM fit returned unsupported diode parameters")
+    return MappingProxyType(fit_inputs), MappingProxyType(fit_params)
 
 
 @dataclass(frozen=True)
 class SimulatedIVCurve:
-    """Single 100-point De Soto + Lambert W I-V curve and its scalar single-diode metrics."""
+    """Single De Soto + Lambert W I-V curve and its scalar single-diode metrics."""
 
     condition_id: str
     label: str
@@ -268,23 +296,21 @@ class SimulatedIVCurve:
         return (self.v_mp_v, self.i_mp_a, self.p_mp_w)
 
 
-def _solve_single_diode_curve(
+def _translate_desoto(
     *,
-    condition_id: str,
-    label: str,
-    placa: Placa,
     fit: Mapping[str, float],
     effective_irradiance_w_m2: float,
     cell_temperature_c: float,
-) -> SimulatedIVCurve:
-    if effective_irradiance_w_m2 <= 0.0 or cell_temperature_c <= -273.15:
+    alpha_sc_desoto: float,
+) -> tuple[dict[str, float], dict[str, float]]:
+    if effective_irradiance_w_m2 <= 0.0 or cell_temperature_c <= -KELVIN_OFFSET_C:
         raise IVCalculationError(
             "Positive effective irradiance and cell temperature > -273.15 degC required"
         )
     desoto_inputs: dict[str, float] = {
         "effective_irradiance": effective_irradiance_w_m2,
         "temp_cell": cell_temperature_c,
-        "alpha_sc": placa.alpha_sc_percent_per_c,
+        "alpha_sc": alpha_sc_desoto,
         "a_ref": fit["a_ref"],
         "I_L_ref": fit["I_L_ref"],
         "I_o_ref": fit["I_o_ref"],
@@ -295,17 +321,40 @@ def _solve_single_diode_curve(
     }
     try:
         translated = pvlib.pvsystem.calcparams_desoto(**desoto_inputs)
-        translated_tuple = tuple(float(value) for value in translated)
-        if not all(isfinite(value) for value in translated_tuple):
-            raise IVCalculationError("Nonfinite De Soto translation output")
-        desoto_parameters = dict(zip(DESOTO_NAMES, translated_tuple, strict=True))
+    except (ValueError, RuntimeError, OverflowError, ZeroDivisionError) as error:
+        raise IVCalculationError(f"De Soto translation failed: {error}") from error
+    translated_tuple = tuple(float(value) for value in translated)
+    if not all(isfinite(value) for value in translated_tuple):
+        raise IVCalculationError("Nonfinite De Soto translation output")
+    return desoto_inputs, dict(zip(DESOTO_NAMES, translated_tuple, strict=True))
+
+
+def _solve_single_diode_curve(
+    *,
+    condition_id: str,
+    label: str,
+    placa: Placa,
+    fit: Mapping[str, float],
+    effective_irradiance_w_m2: float,
+    cell_temperature_c: float,
+    alpha_sc_desoto: float | None = None,
+    grid_points: int = LEGACY_IV_GRID_POINTS,
+) -> SimulatedIVCurve:
+    alpha_arg = placa.alpha_sc_percent_per_c if alpha_sc_desoto is None else alpha_sc_desoto
+    desoto_inputs, desoto_parameters = _translate_desoto(
+        fit=fit,
+        effective_irradiance_w_m2=effective_irradiance_w_m2,
+        cell_temperature_c=cell_temperature_c,
+        alpha_sc_desoto=alpha_arg,
+    )
+    try:
         raw_metrics = pvlib.pvsystem.singlediode(
             method=LEGACY_IV_SOLVER_METHOD, **desoto_parameters
         )
         metrics = {key: float(raw_metrics[key]) for key in METRIC_NAMES}
         if not all(isfinite(value) for value in metrics.values()):
             raise IVCalculationError("Nonfinite single-diode metrics output")
-        voltage_arr = np.linspace(0.0, metrics["v_oc"], LEGACY_IV_GRID_POINTS)
+        voltage_arr = np.linspace(0.0, metrics["v_oc"], grid_points)
         current_arr = pvlib.pvsystem.i_from_v(
             voltage=voltage_arr,
             method=LEGACY_IV_SOLVER_METHOD,
@@ -341,20 +390,24 @@ def _base_effective_assumptions(
     *,
     gamma_effective: float,
     gamma_overridden: bool = False,
+    fit_temp_ref_c: float = LEGACY_IV_FIT_TEMP_REF_C,
+    desoto_alpha_sc: float | None = None,
+    grid_points: int = LEGACY_IV_GRID_POINTS,
 ) -> Mapping[str, str | float | int | bool]:
+    alpha_used = placa.alpha_sc_percent_per_c if desoto_alpha_sc is None else desoto_alpha_sc
     return MappingProxyType(
         {
             "fit_cell_type": LEGACY_IV_FIT_CELLTYPE,
             "source_cell_type": placa.cell_type,
-            "fit_temp_ref_c": LEGACY_IV_FIT_TEMP_REF_C,
+            "fit_temp_ref_c": fit_temp_ref_c,
             "source_temp_ref_c": placa.temp_ref_c,
-            "desoto_alpha_sc_legacy_raw": placa.alpha_sc_percent_per_c,
+            "desoto_alpha_sc_legacy_raw": alpha_used,
             "gamma_pmp_plate_percent_per_c": placa.gamma_pmp_percent_per_c,
             "gamma_pmp_effective_percent_per_c": gamma_effective,
             "gamma_overridden": gamma_overridden,
             "eg_ref_ev": LEGACY_IV_DESOTO_EG_REF_EV,
             "deg_dt_per_k": LEGACY_IV_DESOTO_DEGDT,
-            "grid_points": LEGACY_IV_GRID_POINTS,
+            "grid_points": grid_points,
             "solver": LEGACY_IV_SOLVER_METHOD,
         }
     )
@@ -1414,6 +1467,480 @@ def calculate_ci_iv(
     )
 
 
+# ---------------------------------------------------------------------------
+# Family 4: Correction chain (sensor -> derivado -> correccion) & IV_sim
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ChainStageContract:
+    """Declarative contract for one stage in the sensor -> derivado -> correccion chain."""
+
+    stage: ChainStage
+    data_origin: DataOrigin
+    temperature_role: Literal["sensor_mean", "voc_derived", "effective_for_correction"]
+    legacy_anchor: str
+    consumes: tuple[str, ...]
+    produces: tuple[str, ...]
+    preserves_measured_isolation: bool = True
+
+
+IV_CORRECTION_CHAIN_STAGES: Final[tuple[ChainStage, ...]] = (
+    "sensor",
+    "derivado",
+    "correccion",
+)
+
+IV_CORRECTION_CHAIN_CONTRACTS: Final[Mapping[ChainStage, ChainStageContract]] = MappingProxyType(
+    {
+        "sensor": ChainStageContract(
+            stage="sensor",
+            data_origin="sensor",
+            temperature_role="sensor_mean",
+            legacy_anchor="Input_File_DIV_Mac_Informe.py:5949-5960",
+            consumes=("Irrad1", "Temp1", "Temp2", "Voc"),
+            produces=(
+                "irradiance_w_m2",
+                "temp1_c",
+                "temp2_c",
+                "sensor_mean_temperature_c",
+                "voc_measured_v",
+            ),
+        ),
+        "derivado": ChainStageContract(
+            stage="derivado",
+            data_origin="derived",
+            temperature_role="voc_derived",
+            legacy_anchor="Input_File_DIV_Mac_Informe.py:5957-5989",
+            consumes=("Placa", "SensorThermalCondition"),
+            produces=(
+                "initial_desoto_parameters",
+                "delta_thermal_voltage_v",
+                "derived_temperature_c",
+                "reported_temperature_c",
+            ),
+        ),
+        "correccion": ChainStageContract(
+            stage="correccion",
+            data_origin="simulated",
+            temperature_role="effective_for_correction",
+            legacy_anchor="Input_File_DIV_Mac_Informe.py:5771-5815,5993-6231",
+            consumes=(
+                "Placa",
+                "MeasuredCurve",
+                "SensorThermalCondition",
+                "DerivedModuleTemperature",
+            ),
+            produces=(
+                "measured_curve",
+                "simulated_curve",
+                "effective_correction_temperature_c",
+                "reported_temperature_c",
+            ),
+        ),
+    }
+)
+
+
+@dataclass(frozen=True)
+class SensorThermalCondition:
+    """Link 1 (sensor): raw measured Info readings without overwriting or derived temperature."""
+
+    irradiance_w_m2: float
+    temp1_c: float
+    temp2_c: float
+    voc_measured_v: float
+    row_index: int | None = None
+    curve_id: str | None = None
+    curve_sheet_name: str | None = None
+    stage: Literal["sensor"] = "sensor"
+    data_origin: Literal["sensor"] = "sensor"
+
+    def __post_init__(self) -> None:
+        irrad = _require_finite_float(self.irradiance_w_m2, name="irradiance_w_m2")
+        t1 = _require_finite_float(self.temp1_c, name="temp1_c")
+        t2 = _require_finite_float(self.temp2_c, name="temp2_c")
+        voc = _require_finite_float(self.voc_measured_v, name="voc_measured_v")
+        if irrad <= 0.0:
+            raise IVValidationError(f"irradiance_w_m2 must be > 0, got {irrad}")
+        if t1 <= -KELVIN_OFFSET_C or t2 <= -KELVIN_OFFSET_C:
+            raise IVValidationError(
+                f"Sensor temperatures temp1_c and temp2_c must be > -273.15 degC, got ({t1}, {t2})"
+            )
+        if voc <= 0.0:
+            raise IVValidationError(f"voc_measured_v must be > 0, got {voc}")
+        if self.row_index is not None:
+            if isinstance(self.row_index, bool) or not isinstance(self.row_index, int):
+                raise IVValidationError("row_index must be an int when provided")
+            if self.row_index < 0:
+                raise IVValidationError(f"row_index must be >= 0, got {self.row_index}")
+        cid = (
+            None
+            if self.curve_id is None
+            else _require_non_empty_str(self.curve_id, name="curve_id")
+        )
+        sheet = (
+            None
+            if self.curve_sheet_name is None
+            else _require_non_empty_str(self.curve_sheet_name, name="curve_sheet_name")
+        )
+        if self.stage != "sensor" or self.data_origin != "sensor":
+            raise IVValidationError("SensorThermalCondition stage and data_origin must be 'sensor'")
+        object.__setattr__(self, "irradiance_w_m2", irrad)
+        object.__setattr__(self, "temp1_c", t1)
+        object.__setattr__(self, "temp2_c", t2)
+        object.__setattr__(self, "voc_measured_v", voc)
+        object.__setattr__(self, "curve_id", cid)
+        object.__setattr__(self, "curve_sheet_name", sheet)
+
+    @property
+    def sensor_mean_temperature_c(self) -> float:
+        """Mean sensor temperature (T1 + T2) / 2 used for initial De Soto and reported metadata."""
+        return (self.temp1_c + self.temp2_c) / 2.0
+
+
+def sensor_condition_from_info_row(row: MeasurementInfoRow) -> SensorThermalCondition:
+    """Build Link 1 (sensor) from a parsed workbook MeasurementInfoRow without mutating it."""
+    if not isinstance(row, MeasurementInfoRow):
+        raise IVValidationError(
+            f"row must be a MeasurementInfoRow from sunergy.measurements, got {type(row).__name__}"
+        )
+    return SensorThermalCondition(
+        irradiance_w_m2=row.irrad1_w_m2,
+        temp1_c=row.temp1_c,
+        temp2_c=row.temp2_c,
+        voc_measured_v=row.voc_v,
+        row_index=row.row_index,
+        curve_id=row.curve_id,
+        curve_sheet_name=row.curve_sheet_name,
+    )
+
+
+@dataclass(frozen=True)
+class DerivedModuleTemperature:
+    """Link 2 (derivado): Voc-derived Tmod keeping sensor mean intact as reported metadata."""
+
+    sensor: SensorThermalCondition
+    sensor_mean_temperature_c: float
+    reported_temperature_c: float
+    derived_temperature_c: float
+    delta_thermal_voltage_v: float
+    initial_desoto_parameters: Mapping[str, float]
+    fit_inputs: Mapping[str, str | float]
+    fit_parameters: Mapping[str, float]
+    effective_assumptions: Mapping[str, str | float | int | bool]
+    stage: Literal["derivado"] = "derivado"
+    data_origin: Literal["derived"] = "derived"
+
+
+def derive_tmod_from_voc(
+    placa: Placa,
+    sensor: SensorThermalCondition,
+) -> DerivedModuleTemperature:
+    """Derive effective Tmod from Voc_med while preserving sensor mean as reported metadata.
+
+    Anchored read-only to legacy IV_CI_cor (Input_File_DIV_Mac_Informe.py:5830-5841,
+    5957-5989): fits CEC/SAM at temp_ref=25 degC, translates De Soto at sensor mean
+    (T1 + T2) / 2 with raw alpha_sc, computes deltha = nNsVth * K * (Tmean + 273.15) / q,
+    and solves Tmod from Voc_med / Placa['Voc'].
+    """
+    checked_placa = _require_placa(placa, name="placa")
+    if not isinstance(sensor, SensorThermalCondition):
+        raise IVValidationError(
+            f"sensor must be a SensorThermalCondition, got {type(sensor).__name__}"
+        )
+    if checked_placa.beta_voc_percent_per_c == 0.0:
+        raise IVValidationError("beta_voc_percent_per_c must be non-zero to derive Tmod from Voc")
+
+    fit_inputs, fit_params = _fit_plate(checked_placa)
+    sensor_mean = sensor.sensor_mean_temperature_c
+    _, initial_desoto = _translate_desoto(
+        fit=fit_params,
+        effective_irradiance_w_m2=sensor.irradiance_w_m2,
+        cell_temperature_c=sensor_mean,
+        alpha_sc_desoto=checked_placa.alpha_sc_percent_per_c,
+    )
+
+    n_ns_vth = initial_desoto["nNsVth"]
+    delta_thermal = (
+        n_ns_vth * checked_placa.boltzmann_j_per_k * (sensor_mean + KELVIN_OFFSET_C)
+    ) / checked_placa.elementary_charge_c
+    beta_fraction = checked_placa.beta_voc_percent_per_c / 100.0
+    log_irrad_ratio = float(np.log(sensor.irradiance_w_m2 / LEGACY_REFERENCE_IRRADIANCE_W_M2))
+    derived_tmod = LEGACY_IV_FIT_TEMP_REF_C + (
+        (1.0 / beta_fraction)
+        * (
+            (sensor.voc_measured_v / checked_placa.v_oc_v)
+            - 1.0
+            - ((delta_thermal / 100.0) * log_irrad_ratio)
+        )
+    )
+    if not isfinite(delta_thermal) or not isfinite(derived_tmod):
+        raise IVCalculationError("Nonfinite Voc-derived module temperature output")
+    if derived_tmod <= -KELVIN_OFFSET_C:
+        raise IVCalculationError(f"Voc-derived Tmod must be > -273.15 degC, got {derived_tmod}")
+
+    return DerivedModuleTemperature(
+        sensor=sensor,
+        sensor_mean_temperature_c=sensor_mean,
+        reported_temperature_c=sensor_mean,
+        derived_temperature_c=float(derived_tmod),
+        delta_thermal_voltage_v=float(delta_thermal),
+        initial_desoto_parameters=MappingProxyType(initial_desoto),
+        fit_inputs=fit_inputs,
+        fit_parameters=fit_params,
+        effective_assumptions=_base_effective_assumptions(
+            checked_placa, gamma_effective=checked_placa.gamma_pmp_percent_per_c
+        ),
+    )
+
+
+@dataclass(frozen=True)
+class SimulatedCorrectionCurve:
+    """Simulated I-V curve produced by IV_sim (strictly tagged simulated, never measured)."""
+
+    curve: SimulatedIVCurve
+    power_w: tuple[float, ...]
+    fit_inputs: Mapping[str, str | float]
+    fit_parameters: Mapping[str, float]
+    effective_assumptions: Mapping[str, str | float | int | bool]
+    data_origin: Literal["simulated"] = "simulated"
+
+    @property
+    def voltage_v(self) -> tuple[float, ...]:
+        return self.curve.voltage_v
+
+    @property
+    def current_a(self) -> tuple[float, ...]:
+        return self.curve.current_a
+
+    @property
+    def point_count(self) -> int:
+        return len(self.curve.voltage_v)
+
+    @property
+    def effective_irradiance_w_m2(self) -> float:
+        return self.curve.effective_irradiance_w_m2
+
+    @property
+    def cell_temperature_c(self) -> float:
+        return self.curve.cell_temperature_c
+
+    def to_dataframe(self) -> pd.DataFrame:
+        """Return a fresh DataFrame (Volts, Amps, Watts) matching IV_CI_cor's dt input."""
+        return pd.DataFrame(
+            {
+                "Volts": list(self.voltage_v),
+                "Amps": list(self.current_a),
+                "Watts": list(self.power_w),
+            }
+        )
+
+
+def simulate_iv_for_correction(
+    placa: Placa,
+    *,
+    irradiance_w_m2: float,
+    cell_temperature_c: float,
+    point_count: int = LEGACY_IV_GRID_POINTS,
+    condition_id: str = "IV_sim",
+) -> SimulatedCorrectionCurve:
+    """Simulate a full I-V curve for correction (legacy IV_sim, :5771-5815).
+
+    Preserves IV_sim's exact legacy physics without mutating any caller DataFrame:
+    fits CEC/SAM at placa.temp_ref_c, translates De Soto with alpha_sc = (alpha/100)*Isc,
+    and evaluates (V_sim, I_sim, P_sim = V_sim * I_sim) on a point_count-point grid.
+    """
+    checked_placa = _require_placa(placa, name="placa")
+    geff = _require_finite_float(irradiance_w_m2, name="irradiance_w_m2")
+    tcell = _require_finite_float(cell_temperature_c, name="cell_temperature_c")
+    if geff <= 0.0:
+        raise IVValidationError(f"irradiance_w_m2 must be > 0, got {geff}")
+    if tcell <= -KELVIN_OFFSET_C:
+        raise IVValidationError(f"cell_temperature_c must be > -273.15 degC, got {tcell}")
+    if isinstance(point_count, bool) or not isinstance(point_count, int):
+        raise IVValidationError(f"point_count must be an int, got {type(point_count).__name__}")
+    if point_count < 2:
+        raise IVValidationError(f"point_count must be >= 2, got {point_count}")
+    cid = _require_non_empty_str(condition_id, name="condition_id")
+
+    fit_inputs, fit_params = _fit_plate(checked_placa, temp_ref_c=checked_placa.temp_ref_c)
+    alpha_sc_a_per_c = (checked_placa.alpha_sc_percent_per_c / 100.0) * checked_placa.i_sc_a
+    curve = _solve_single_diode_curve(
+        condition_id=cid,
+        label=f"IV_sim Temp:{tcell:.2f}, Irr: {geff:.2f}",
+        placa=checked_placa,
+        fit=fit_params,
+        effective_irradiance_w_m2=geff,
+        cell_temperature_c=tcell,
+        alpha_sc_desoto=alpha_sc_a_per_c,
+        grid_points=point_count,
+    )
+    power_w = tuple(float(v * i) for v, i in zip(curve.voltage_v, curve.current_a, strict=True))
+    return SimulatedCorrectionCurve(
+        curve=curve,
+        power_w=power_w,
+        fit_inputs=fit_inputs,
+        fit_parameters=fit_params,
+        effective_assumptions=_base_effective_assumptions(
+            checked_placa,
+            gamma_effective=checked_placa.gamma_pmp_percent_per_c,
+            fit_temp_ref_c=checked_placa.temp_ref_c,
+            desoto_alpha_sc=alpha_sc_a_per_c,
+            grid_points=point_count,
+        ),
+    )
+
+
+@dataclass(frozen=True)
+class CorrectionChainLink:
+    """Link 3 (correccion): isolated measured and simulated (IV_sim) payloads."""
+
+    sensor: SensorThermalCondition
+    derived: DerivedModuleTemperature
+    measured_curve: MeasuredCurve
+    simulated_curve: SimulatedCorrectionCurve
+    stage: Literal["correccion"] = "correccion"
+    measured_data_origin: Literal["measured"] = "measured"
+    simulated_data_origin: Literal["simulated"] = "simulated"
+    correction_applied: Literal[False] = False
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.sensor, SensorThermalCondition):
+            raise IVValidationError("sensor must be a SensorThermalCondition")
+        if not isinstance(self.derived, DerivedModuleTemperature):
+            raise IVValidationError("derived must be a DerivedModuleTemperature")
+        if self.derived.sensor != self.sensor:
+            raise IVValidationError("derived.sensor must match sensor")
+        if not isinstance(self.measured_curve, MeasuredCurve):
+            raise IVValidationError("measured_curve must be a MeasuredCurve")
+        if not isinstance(self.simulated_curve, SimulatedCorrectionCurve):
+            raise IVValidationError("simulated_curve must be a SimulatedCorrectionCurve")
+        if self.simulated_curve.data_origin != "simulated":
+            raise IVValidationError("simulated_curve must retain data_origin='simulated'")
+        if self.simulated_curve.cell_temperature_c != self.derived.derived_temperature_c:
+            raise IVValidationError(
+                "simulated_curve.cell_temperature_c must match derived.derived_temperature_c"
+            )
+        if self.simulated_curve.effective_irradiance_w_m2 != self.sensor.irradiance_w_m2:
+            raise IVValidationError(
+                "simulated_curve.effective_irradiance_w_m2 must match sensor.irradiance_w_m2"
+            )
+        if self.simulated_curve.point_count != len(self.measured_curve.volts):
+            raise IVValidationError("simulated_curve.point_count must match measured_curve length")
+
+    @property
+    def irradiance_w_m2(self) -> float:
+        return self.sensor.irradiance_w_m2
+
+    @property
+    def voc_measured_v(self) -> float:
+        return self.sensor.voc_measured_v
+
+    @property
+    def reported_temperature_c(self) -> float:
+        """Sensor-mean temperature retained for reporting tables."""
+        return self.derived.reported_temperature_c
+
+    @property
+    def effective_correction_temperature_c(self) -> float:
+        """Voc-derived Tmod passed to IV_sim and downstream M2/M2N corrections."""
+        return self.derived.derived_temperature_c
+
+
+@dataclass(frozen=True)
+class CorrectionChainResult:
+    """Full declared sensor -> derivado -> correccion chain across a measurement set."""
+
+    placa: Placa
+    stages: tuple[ChainStage, ...]
+    stage_contracts: Mapping[ChainStage, ChainStageContract]
+    items: tuple[CorrectionChainLink, ...]
+    measurement_book_sha256: str | None = None
+    identity_validation: PlateIdentityValidation | None = None
+
+
+def prepare_correction_chain_item(
+    placa: Placa,
+    *,
+    sensor: SensorThermalCondition,
+    measured_curve: MeasuredCurve | pd.DataFrame,
+) -> CorrectionChainLink:
+    """Execute sensor -> derivado -> correccion preparation for one curve without mixing origins."""
+    checked_placa = _require_placa(placa, name="placa")
+    if not isinstance(sensor, SensorThermalCondition):
+        raise IVValidationError(
+            f"sensor must be a SensorThermalCondition, got {type(sensor).__name__}"
+        )
+    fallback = sensor.curve_sheet_name or sensor.curve_id or "measured"
+    checked_curve = _coerce_measured_curve(measured_curve, fallback_name=fallback)
+    derived = derive_tmod_from_voc(checked_placa, sensor)
+    simulated = simulate_iv_for_correction(
+        checked_placa,
+        irradiance_w_m2=sensor.irradiance_w_m2,
+        cell_temperature_c=derived.derived_temperature_c,
+        point_count=len(checked_curve.volts),
+        condition_id=f"IV_sim_{checked_curve.curve_id}",
+    )
+    return CorrectionChainLink(
+        sensor=sensor,
+        derived=derived,
+        measured_curve=checked_curve,
+        simulated_curve=simulated,
+    )
+
+
+def prepare_correction_chain(
+    placa: Placa,
+    *,
+    measurement_book: LoadedMeasurementBook,
+    validate_identity: bool = True,
+    plate_identity: str | None = None,
+    require_explicit_identity: bool = False,
+) -> CorrectionChainResult:
+    """Build the declared sensor -> derivado -> correccion chain for a LoadedMeasurementBook."""
+    checked_placa = _require_placa(placa, name="placa")
+    if not isinstance(measurement_book, LoadedMeasurementBook):
+        raise IVValidationError(
+            "measurement_book must be a LoadedMeasurementBook from sunergy.measurements"
+        )
+    if not measurement_book.info_rows or not measurement_book.curves:
+        raise IVValidationError("LoadedMeasurementBook must contain Info rows and measured curves")
+
+    identity_validation: PlateIdentityValidation | None = None
+    if validate_identity:
+        identity_validation = validate_plate_workbook_identity(
+            measurement_book,
+            checked_placa,
+            plate_identity=plate_identity,
+            require_explicit_identity=require_explicit_identity,
+        )
+
+    links: list[CorrectionChainLink] = []
+    for info_row in measurement_book.info_rows:
+        sensor = sensor_condition_from_info_row(info_row)
+        try:
+            curve = measurement_book.curve_by_name(info_row.curve_sheet_name)
+        except MissingSheetError as error:
+            raise IVValidationError(str(error)) from error
+        links.append(
+            prepare_correction_chain_item(
+                checked_placa,
+                sensor=sensor,
+                measured_curve=curve,
+            )
+        )
+
+    return CorrectionChainResult(
+        placa=checked_placa,
+        stages=IV_CORRECTION_CHAIN_STAGES,
+        stage_contracts=IV_CORRECTION_CHAIN_CONTRACTS,
+        items=tuple(links),
+        measurement_book_sha256=measurement_book.sha256,
+        identity_validation=identity_validation,
+    )
+
+
 __all__ = [
     "CI2ModelSpec",
     "CI2ModuleIVResult",
@@ -1424,20 +1951,30 @@ __all__ = [
     "CIIVResult",
     "CIModuleIVResult",
     "CI_TABLE_COLUMNS",
+    "ChainStage",
+    "ChainStageContract",
+    "CorrectionChainLink",
+    "CorrectionChainResult",
     "DEFAULT_VE_GRID",
+    "DataOrigin",
+    "DerivedModuleTemperature",
     "IVCalculationError",
     "IVCorrectionUnavailableError",
     "IVError",
     "IVMethod",
     "IVMethodSpec",
     "IVValidationError",
+    "IV_CORRECTION_CHAIN_CONTRACTS",
+    "IV_CORRECTION_CHAIN_STAGES",
     "IV_METHODS",
+    "KELVIN_OFFSET_C",
     "LEGACY_IV_DESOTO_DEGDT",
     "LEGACY_IV_DESOTO_EG_REF_EV",
     "LEGACY_IV_FIT_CELLTYPE",
     "LEGACY_IV_FIT_TEMP_REF_C",
     "LEGACY_IV_GRID_POINTS",
     "LEGACY_IV_SOLVER_METHOD",
+    "LEGACY_REFERENCE_IRRADIANCE_W_M2",
     "LEGACY_VE_GAMMA_PMP_PERCENT_PER_C",
     "MeasuredCurveSummary",
     "PECondition",
@@ -1446,6 +1983,8 @@ __all__ = [
     "PEVariant",
     "PE_INPUT_COLUMNS",
     "PE_TABLE_COLUMNS",
+    "SensorThermalCondition",
+    "SimulatedCorrectionCurve",
     "SimulatedIVCurve",
     "VECondition",
     "VEIVResult",
@@ -1455,6 +1994,11 @@ __all__ = [
     "calculate_ci_iv",
     "calculate_pe_iv",
     "calculate_ve_iv",
+    "derive_tmod_from_voc",
     "normalize_pe_conditions",
     "normalize_ve_grid",
+    "prepare_correction_chain",
+    "prepare_correction_chain_item",
+    "sensor_condition_from_info_row",
+    "simulate_iv_for_correction",
 ]
