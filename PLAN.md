@@ -29,6 +29,8 @@ El motor científico **no puede importar** `dash` ni `plotly`; se verifica con c
    se reproduce y se documenta. `B-06` es técnico: se corrige. `B-01`, `B-05`, `B-09` son físicos: se
    reproducen.
 
+   **Qué es sanar el código (2026-12-03).** Esta fase busca software funcional con backend y frontend operativos, no corregir física ni matemáticas. Los defectos que se persiguen son de estructura: series que construyen una tabla y luego se realimentan en otra, dependencias que se muerden la cola, módulos que se llaman en círculo, datos reciclados sin procedencia, funciones duplicadas y flujos que se rompen. Un cambio de comportamiento físico **no** es defecto de esta fase: se documenta y se reproduce.
+
 ### Asignación por talla
 
 La talla de la tarea manda sobre el modelo. Tabla, evidencia y escalera: `LLM-Brain-Wiki/00_Meta/ARQUITECTURA.md` §Asignación por talla.
@@ -43,6 +45,8 @@ La talla de la tarea manda sobre el modelo. Tabla, evidencia y escalera: `LLM-Br
 Tres fallos de la misma causa en el mismo brazo y clase mueven un peldaño: `api-inventada`, `test-rojo` y
 `hecho-sin-comprobar` suben; `diff-excesivo` baja o parte la tarea; `corto` parte la tarea. La auditoría de
 tarea va siempre al brazo que no escribió.
+
+**Cadencia de revisión (corregida 2026-12-03).** `codex astra` se usa para **cierre de módulo** (B1, B2, B3, B4, B5, B6, B7 y Fase C), no para cada tarea. Una tarea la revisa el **brazo contrario** al que la escribió. Reservar astra para los cierres: gastarlo por tarea lo agota y convierte los cierres en trámite.
 
 ### Regla de captura aislada
 

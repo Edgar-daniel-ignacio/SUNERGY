@@ -15,6 +15,8 @@ sin `P` **no es trabajo perdido**: está cableada y pendiente de comparar.
 
 Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agentes.
 
+**Decisión sobre POA (2026-12-03).** POA es irradiancia efectiva y por tanto física. No se corrige en esta fase. Lo que se arregla es que la función devuelva una serie nueva sin mutar el DataFrame del llamador. Se reproduce el número del legacy.
+
 ---
 
 ## En curso
