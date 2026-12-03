@@ -466,6 +466,88 @@ def test_run_bootstrap_end_to_end_across_actions_and_disabled_switch() -> None:
     assert disabled_direct.initial_rng_state is None
 
 
+def test_run_bootstrap_simu_med_exact_legacy_rng_continuation() -> None:
+    legacy = _load_legacy_bootstrap_namespace()
+    placa = build_preset_plate()
+    placa_dict = _legacy_placa_dict(placa)
+    book = _synthetic_measurement_book(placa, count=5)
+    corr = run_correction(
+        placa=placa,
+        measurement_book=book,
+        plate_identity="MOD-TEST",
+        method="M2",
+        measurement_mode="Completos",
+        analysis_action="Simu_Med",
+        representative_curve=[REPRESENTATIVE_CURVE_ENABLED_CODE],
+    )
+    tabla_corregidos, tabla_simuladas = corr.representative_curve.to_legacy_tables()
+
+    seed = 7
+    np.random.seed(seed)
+    expected_initial_state = np.random.get_state()
+    assert isinstance(expected_initial_state, tuple)
+    leg_m_ivr, leg_m_ivr1, _ = legacy["Bootstrap"](copy.deepcopy(tabla_corregidos), placa_dict, [1])
+    leg_m_comp = legacy["Comprobacion"](leg_m_ivr, placa_dict)
+    leg_s_ivr, leg_s_ivr1, _ = legacy["Bootstrap2"](copy.deepcopy(tabla_simuladas), placa_dict)
+    leg_s_comp = legacy["Comprobacion"](leg_s_ivr, placa_dict)
+
+    # Sentinel global RNG state must remain untouched by seeded run_bootstrap.
+    np.random.seed(987654)
+    global_before = np.random.get_state()
+    assert isinstance(global_before, tuple)
+
+    rep_out = run_bootstrap(corr, seed=seed)
+
+    global_after = np.random.get_state()
+    assert isinstance(global_after, tuple)
+    assert global_before[0] == global_after[0]
+    assert np.array_equal(global_before[1], global_after[1])
+    assert global_before[2:] == global_after[2:]
+
+    assert rep_out.measured is not None
+    assert rep_out.simulated is not None
+    assert rep_out.measured.initial_rng_state is not None
+    assert rep_out.measured.ending_rng_state is not None
+    assert rep_out.simulated.initial_rng_state is not None
+    assert rep_out.measured.initial_rng_state.seed == seed
+    assert rep_out.measured.initial_rng_state.key == tuple(
+        int(x) for x in expected_initial_state[1].tolist()
+    )
+    assert rep_out.simulated.initial_rng_state == rep_out.measured.ending_rng_state
+
+    pd.testing.assert_frame_equal(rep_out.measured.ivr_df, leg_m_ivr, rtol=0.0, atol=0.0)
+    pd.testing.assert_frame_equal(rep_out.measured.ivr_1_df, leg_m_ivr1, rtol=0.0, atol=0.0)
+    pd.testing.assert_frame_equal(rep_out.measured_comprobacion_df, leg_m_comp, rtol=0.0, atol=0.0)
+    pd.testing.assert_frame_equal(rep_out.simulated.ivr_df, leg_s_ivr, rtol=0.0, atol=0.0)
+    pd.testing.assert_frame_equal(rep_out.simulated.ivr_1_df, leg_s_ivr1, rtol=0.0, atol=0.0)
+    pd.testing.assert_frame_equal(rep_out.simulated_comprobacion_df, leg_s_comp, rtol=0.0, atol=0.0)
+
+    # Continuing from caller's global RNG state (seed=None) also chains without mutating global RNG.
+    np.random.seed(seed)
+    rep_from_global = run_bootstrap(corr, seed=None)
+    global_after_none = np.random.get_state()
+    assert isinstance(global_after_none, tuple)
+    assert np.array_equal(expected_initial_state[1], global_after_none[1])
+    assert rep_from_global.measured is not None
+    assert rep_from_global.simulated is not None
+    assert rep_from_global.measured.initial_rng_state is not None
+    assert rep_from_global.measured.initial_rng_state.seed is None
+    assert rep_from_global.measured.initial_rng_state.key == tuple(
+        int(x) for x in expected_initial_state[1].tolist()
+    )
+    assert rep_from_global.simulated.initial_rng_state == rep_from_global.measured.ending_rng_state
+    pd.testing.assert_frame_equal(rep_from_global.simulated.ivr_df, leg_s_ivr, rtol=0.0, atol=0.0)
+
+    # Explicit simulated_rng_state overrides automatic continuation when supplied.
+    rep_override = run_bootstrap(
+        corr,
+        seed=seed,
+        simulated_rng_state=rep_out.measured.initial_rng_state,
+    )
+    assert rep_override.simulated is not None
+    assert rep_override.simulated.initial_rng_state == rep_out.measured.initial_rng_state
+
+
 def test_bootstrap_and_comprobacion_validation_errors() -> None:
     placa = build_preset_plate()
     valid_table = _synthetic_bootstrap_table(placa, lengths=(12, 12))

@@ -6,7 +6,7 @@ writes, input mutation, or fabricated parity captures:
 - PE (`IV_R`, `IV_R1`, `IV_R2`): S0 -> S1 -> S2 -> S3 -> S4 -> S5 -> `calculate_pe_iv`
 - VE (`IV_R_VE`): editable `(Geff, Tcell)` grids, default `gamma=-0.36` vs own `gamma` (1-2 modules)
 - CI (`IV_CI`, `IV_CI2`): uncorrected path with `LoadedMeasurementBook` (R-04), all 7 S4 thermal
-  combinations, dtype-invariant `B-09` execution, and `IVCorrectionUnavailableError` on correction
+  combinations, legacy `B-09` reproduction, and `IVCorrectionUnavailableError` on correction
 - Simulation: 100-point `SimulatedIVCurve` single-diode residuals and solver failure boundary, plus
   `sunergy.application` / `sunergy.api` compatibility (`reproduce_legacy_iv`) and reserved forward
   simulation (`request_module_iv` -> `SimulationUnavailable` / HTTP 501)
@@ -578,12 +578,13 @@ def test_ci_uncorrected_reaches_iv_ci_and_iv_ci2_consumers_across_all_seven_comb
         _assert_valid_simulated_curve(curve)
 
 
-def test_ci2_avoids_b09_pandas_dtype_sensitivity_across_float64_and_object_frames() -> None:
+def test_ci2_reproduces_b09_pandas_dtype_sensitivity_across_float64_and_object_frames() -> None:
     """B-09: legacy scalar-minus-list fails on Python float (object) vs numpy.float64.
 
-    Modern calculate_ci2_iv normalizes measured curves to float and uses element-wise float
-    arithmetic, returning identical error tables regardless of DataFrame dtype. Parity
-    against the original .xlsx workbook remains pending.
+    Per PLAN.md rule 7, calculate_ci2_iv reproduces legacy IV_CI2's scalar-minus-list
+    sensitivity: float64 DataFrames broadcast through numpy.float64 and succeed, while
+    object-dtype DataFrames holding Python float scalars raise TypeError. Parity against
+    the original .xlsx workbook remains pending.
     """
     placa = _secondary_plate()
     g_sample = _s3_daylight_sample_frame()
@@ -602,22 +603,21 @@ def test_ci2_avoids_b09_pandas_dtype_sensitivity_across_float64_and_object_frame
         selection="F+S+N",
         correction_enabled=False,
     )
-    res_object = calculate_ci2_iv(
-        placa,
-        annual,
-        measurement_irradiance_w_m2=980.0,
-        measurement_temperature_c=42.0,
-        measured_curve=measured_df_object,
-        selection="F+S+N",
-        correction_enabled=False,
-    )
+    assert len(res_float64.table_records) == 4
+    assert np.isfinite(
+        res_float64.table_dataframe().drop(columns=["Condicion"]).to_numpy(dtype=np.float64)
+    ).all()
 
-    assert res_float64.table_records == res_object.table_records
-    pd.testing.assert_frame_equal(
-        res_float64.table_dataframe(),
-        res_object.table_dataframe(),
-        check_exact=True,
-    )
+    with pytest.raises(TypeError, match="unsupported operand type"):
+        calculate_ci2_iv(
+            placa,
+            annual,
+            measurement_irradiance_w_m2=980.0,
+            measurement_temperature_c=42.0,
+            measured_curve=measured_df_object,
+            selection="F+S+N",
+            correction_enabled=False,
+        )
 
 
 def test_ci_declared_failures_for_correction_unavailable_identity_and_bad_inputs() -> None:

@@ -2424,11 +2424,17 @@ def run_bootstrap(
         measured_comp = Comprobacion(measured_res.ivr_df, result.placa)
 
     if "simulated" in state.active_origins:
+        # Legacy Simu_Med (GIU_Final_Presetacion.py:4104-4105) continues MT19937 into Bootstrap2.
+        effective_simulated_rng_state = (
+            simulated_rng_state
+            if simulated_rng_state is not None
+            else (measured_res.ending_rng_state if measured_res is not None else None)
+        )
         simulated_res = Bootstrap2(
             tabla_simuladas,
             result.placa,
             seed=seed,
-            rng_state=simulated_rng_state,
+            rng_state=effective_simulated_rng_state,
         )
         simulated_comp = Comprobacion(simulated_res.ivr_df, result.placa)
 

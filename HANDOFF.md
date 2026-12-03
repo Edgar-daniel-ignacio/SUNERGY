@@ -23,9 +23,10 @@ Se cerró la Fase B (24 tareas de capas) en una sesión por lotes con dos brazos
 
 ## Qué está hecho
 
-- **F2 completa (24 de 24).** 85 de 100 puntos, 32 de 35 tareas.
-- Nueve tareas con paridad verificada contra captura: F2-003, F2-004, F2-006, F2-008, F2-010, F2-013,
-  F2-016 y F2-019.
+- **F2 implementada (24 de 24), cierre NO APTO por auditoría.** 85 de 100 puntos, 32 de 35 tareas.
+- **Ocho tareas con comparación numérica contra captura:** F2-003, F2-004, F2-006, F2-008, F2-010, F2-013,
+  F2-016 y F2-019. Codex astra dictaminó **12 APTO y 12 NO APTO**; su tabla completa y sus hallazgos están
+  en `~/.hermes/relay/20261203-190503-192c/last_message.md` y resumidos en `KANBAN.md`.
 - Módulos nuevos: `thermal.py` (reescrito), `electrical.py`, `measurements.py`, `iv.py`, `summary.py`,
   `correction.py`.
 - Capturas nuevas con manifiesto: **S5** (tabla de extremos) y **S6** (PE y VE, tabla y figura), obtenidas
@@ -52,10 +53,20 @@ Se cerró la Fase B (24 tareas de capas) en una sesión por lotes con dos brazos
 
 ## Siguiente paso exacto
 
-**Auditoría de cierre de F2 con Codex astra** (lanzada al cerrar esta sesión) y, con su veredicto,
-**F3-001 — caso de uso extremo a extremo** en `backend/src/sunergy/application.py`: recibe opciones,
-encadena S0–S7 y devuelve resultados o fallo explícito, sin Dash, sin disco y sin HTTP, verificado con
-una prueba offline.
+**Corregir los cuatro defectos estructurales que bloquean el cierre**, en este orden:
+
+1. `plate.py:383` — el resolvedor CEC rechaza el catálogo real: de 20 538 filas, ninguna tiene un valor
+   bruto de `Technology` admitido por `CellType`. Normalizar la tabla de tecnologías, no relajar el filtro.
+2. `measurements.py:718` — R-04 devuelve `passed=True` con `module_identity_checked=False` en la vía por
+   defecto. La identidad placa-libro debe comprobarse por defecto o el consumidor debe declararla opcional
+   de forma explícita.
+3. `correction.py:2430` — `Simu_Med` reinicia el generador en la rama simulada: diferencia medida
+   **0,00637429 V** en `V3` frente a la secuencia legacy.
+4. `physics.py:16` — la simulación general devuelve 501 con una petición válida; además B-09 se corrige
+   cuando el plan pide reproducirlo.
+
+Después: `PE_table` y la captura S6 no traen parámetros de ajuste (0/6) ni De Soto (0/25), así que F2-019 no
+puede certificar esas comparaciones; hace falta ampliar la captura o declarar la exclusión en el plan.
 
 ## Bloqueos conocidos
 

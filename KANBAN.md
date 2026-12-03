@@ -4,9 +4,13 @@
 
 **Progreso global: 85 de 100 puntos · 32 de 35 tareas**
 
-**Fase F2 cerrada (2026-12-03).** Las 24 tareas de capas están implementadas y ejecutables; 9 tienen
-paridad verificada contra captura. Saltos declarados: 16 de IV_R por plataforma (Darwin arm64) y 1 del
-libro de medidas, que es local y no se versiona.
+**Fase B (F2): implementación completa, cierre NO APTO.** Las 24 tareas están implementadas y ejecutables;
+8 tienen comparación numérica contra captura. La auditoría de cierre de Codex astra (2026-12-03) dictaminó
+**12 APTO y 12 NO APTO**, con hallazgos concretos: el resolvedor CEC rechaza el catálogo real, R-04 puede
+aceptar una identidad sin comprobarla, `Simu_Med` reinicia el generador en la rama simulada (diferencia
+medida 0,00637429 V en `V3`) y la simulación general devuelve 501. Las tareas marcadas `[P]` conservan su
+comparación real, pero su certificación depende de la tabla de tolerancias, que sigue provisional.
+Saltos declarados: 16 de IV_R por plataforma (Darwin arm64) y 1 del libro de medidas, local y no versionado.
 
 **Tres estados por tarea, siempre visibles:**
 
@@ -110,12 +114,11 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 ## Bloqueos declarados
 
 - `F0-001` requiere TMY: credencial NREL autorizada **o** caché local existente (resuelto: fixture congelado en `tests/fixtures/legacy/tmy/raw/`).
-- `F2-002` requiere `Libro1.xlsx` (hoy `missing` en `config/sources.yaml`).
+- `F2-002` requiere `Libro1.xlsx`: resuelto, el catálogo vive en `tests/fixtures/legacy/cec/catalog.csv` (20 538 filas) con hash. El `.xlsx` sigue `missing` y es local.
 - `F2-003`: paridad ejecutada contra captura del panel vivo; 14 claves · sha256 verificado · `noct_c` corregido de `None` a `43`.
-- `F2-021` requiere el libro de 30 curvas medidas.
+- `F2-021` requiere el libro de 30 curvas medidas: existe en local (`~/PycharmProjects/Proyecto_GIU/Edi_GIu/Uploaded_.xlsx`) y no se versiona; el test se salta con motivo declarado si no está.
 - `F3-002` depende de la decisión de interfaz (resuelta: Dash activo, Next.js congelado).
-- El legacy no produce artefactos sin interacción; F0-003 debe conducir la interfaz.
-- `S5`/`S6` siguen sin capturar; capturarlas exige disparar los callbacks de la sección Curva IV.
+- `S5` y `S6` quedaron capturadas el 2026-12-03 por AST (`tests/fixtures/legacy/s5/` y `s6/`, con manifiesto). La rama **CI** de S6 sigue bloqueada: exige irradiancia y temperatura medidas que la GUI no trae por defecto.
 - La suite no colecciona en `Darwin arm64`.
 
 ---

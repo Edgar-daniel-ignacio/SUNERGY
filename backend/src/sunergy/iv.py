@@ -1295,6 +1295,23 @@ def _compute_ci2_module(
             "IV_CI2 relative-error denominators (endpoint Isc/Voc and measured MPP) must be > 0"
         )
 
+    if isinstance(measured_curve, pd.DataFrame):
+        id_max_pos = int(np.argmax(np.asarray(checked_curve.watts, dtype=np.float64)))
+        v_col = measured_curve.iloc[:, 0]
+        i_col = measured_curve.iloc[:, 1]
+        p_col = measured_curve.iloc[:, 2]
+        misc_scalar: Any = i_col.iloc[0]
+        mvoc_scalar: Any = v_col.iloc[-1]
+        i_mpm_scalar: Any = i_col.iloc[id_max_pos]
+        v_mpm_scalar: Any = v_col.iloc[id_max_pos]
+        p_mpm_scalar: Any = p_col.iloc[id_max_pos]
+    else:
+        misc_scalar = np.float64(summary.endpoint_i_sc_a)
+        mvoc_scalar = np.float64(summary.endpoint_v_oc_v)
+        i_mpm_scalar = np.float64(summary.i_mp_a)
+        v_mpm_scalar = np.float64(summary.v_mp_v)
+        p_mpm_scalar = np.float64(summary.p_mp_w)
+
     conditions: list[tuple[str, float, float]] = [
         (
             CI2_MEASURED_CONDITION_LABEL,
@@ -1322,8 +1339,7 @@ def _compute_ci2_module(
 
     fit_inputs, fit_params = _fit_plate(placa)
     simulated_curves: list[SimulatedIVCurve] = []
-    rows: list[tuple[str | float, ...]] = []
-    for idx, (label, geff, tcell) in enumerate(conditions):
+    for idx, (_label, geff, tcell) in enumerate(conditions):
         curve = _solve_single_diode_curve(
             condition_id=f"CI2_{idx}",
             label=f"Temp:{tcell:.2f}, Irr: {geff:.2f}",
@@ -1333,19 +1349,32 @@ def _compute_ci2_module(
             cell_temperature_c=tcell,
         )
         simulated_curves.append(curve)
-        simulated_values = (
-            curve.i_sc_a,
-            curve.v_oc_v,
-            curve.i_mp_a,
-            curve.v_mp_v,
-            curve.p_mp_w,
+
+    i_sc_list = [curve.i_sc_a for curve in simulated_curves]
+    v_oc_list = [curve.v_oc_v for curve in simulated_curves]
+    i_mp_list = [curve.i_mp_a for curve in simulated_curves]
+    v_mp_list = [curve.v_mp_v for curve in simulated_curves]
+    p_mp_list = [curve.p_mp_w for curve in simulated_curves]
+
+    # Reproduce legacy B-09 (IV_CI2): scalar - list succeeds with numpy scalars
+    # (float64 DataFrame) and raises TypeError with Python float (object DataFrame).
+    isc_errors = (abs(misc_scalar - i_sc_list) / misc_scalar) * 100.0
+    voc_errors = (abs(mvoc_scalar - v_oc_list) / mvoc_scalar) * 100.0
+    imp_errors = (abs(i_mpm_scalar - i_mp_list) / i_mpm_scalar) * 100.0
+    vmp_errors = (abs(v_mpm_scalar - v_mp_list) / v_mpm_scalar) * 100.0
+    pmp_errors = (abs(p_mpm_scalar - p_mp_list) / p_mpm_scalar) * 100.0
+
+    rows: list[tuple[str | float, ...]] = [
+        (
+            label,
+            _round2(float(isc_errors[idx])),
+            _round2(float(voc_errors[idx])),
+            _round2(float(imp_errors[idx])),
+            _round2(float(vmp_errors[idx])),
+            _round2(float(pmp_errors[idx])),
         )
-        # Pure float arithmetic avoids legacy B-09's pandas-dtype sensitivity.
-        errors = tuple(
-            _round2((abs(meas_val - sim_val) / meas_val) * 100.0)
-            for meas_val, sim_val in zip(measured_denominators, simulated_values, strict=True)
-        )
-        rows.append((label, *errors))
+        for idx, (label, _, _) in enumerate(conditions)
+    ]
 
     return CI2ModuleIVResult(
         module_index=module_index,
