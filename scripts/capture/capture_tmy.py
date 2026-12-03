@@ -130,9 +130,7 @@ def main() -> None:
             },
             "review_status": "Pending independent review",
         }
-        (staged / "meta.json").write_text(
-            json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
-        )
+        (staged / "meta.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
         try:
             out.mkdir()

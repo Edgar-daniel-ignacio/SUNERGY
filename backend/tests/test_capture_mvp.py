@@ -101,6 +101,13 @@ def test_verify_capture_artifacts_excludes_dependency_lock_but_checks_outputs() 
     lock_mutated.dependency_lock.sha256 = "0" * 64
     verify_capture_artifacts(ROOT, lock_mutated)
 
+    # Capture scripts are provenance (formatting can alter bytes without altering data).
+    wrapper_mutated = manifest.model_copy(deep=True)
+    wrapper = wrapper_mutated.model_solver_grid["wrapper"]
+    assert isinstance(wrapper, dict)
+    wrapper["sha256"] = "0" * 64
+    verify_capture_artifacts(ROOT, wrapper_mutated)
+
     output_mutated = manifest.model_copy(deep=True)
     output_mutated.outputs[0].sha256 = "0" * 64
     with pytest.raises(ValueError, match="hash mismatch"):
