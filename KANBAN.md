@@ -21,11 +21,11 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 
 ## Siguiente
 
-- [ ] **F0-002** (3) · `[I][E][ ]` — Ejecución aislada por corrida
-      `infra` sol · audita agy · files: `scripts/capture/capture_mvp.py` · 2 corridas ejecutadas sin artefactos + 1 corrida con 2 artefactos · 0 comparaciones entre corridas · `[P]` pendiente de una segunda corrida completa
+- [x] **F0-002** (3) · `[I][E][P]` — Ejecución aislada por corrida
+      `infra` sol · audita agy · files: `scripts/capture/capture_mvp.py` · 2 corridas independientes · 2 artefactos cada una · 4 hashes comparados · idénticos
 - [ ] **F0-003** (3) · `[I][E][ ]` — Captura de las siete fronteras
       `infra` sol · audita agy · files: `scripts/capture/capture_mvp.py`
-      `estructural` · brazo: AGY arch + Hermes al panel · 2 de 5 fronteras en disco (S1–S4) · S0/S5/S6 no capturadas · 0 comparadas contra motor
+      `estructural` · brazo: AGY arch + Hermes al panel · 2 de 5 fronteras en disco (S1–S4; artefactos ya reproducibles) · S0/S5/S6 no capturadas · 0 comparadas contra motor
 - [ ] **F0-004** (2) · `[ ][ ][ ]` — Manifiesto conforme
       `mech` luna · audita agy · files: `tests/fixtures/legacy/tmy/manifest.json`
 - [ ] **F1-001** (2) · `[ ][ ][ ]` — Grafo con aristas
@@ -98,8 +98,8 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 - Decisión de MVP y orientación registrada (inclinación = latitud).
 - Tolerancias aprobadas el 2026-12-02 con la regla de comentario referenciado.
 - `F0-001` (`[I][E][ ]`) — Clima reproducible y congelado · clase: `estructural` · brazo: `infra` (Codex sol) · prueba: `pytest backend/tests/test_capture_integrity.py -k tmy_offline` (con sockets bloqueados) · casos: 1 ejecutado, 0 omitidos.
-- `F0-002` (`[I][E][ ]`) — Ejecución aislada por corrida · 2 corridas ejecutadas sin artefactos + 1 corrida con 2 artefactos · 0 comparaciones entre corridas · `[P]` pendiente de una segunda corrida completa.
-- `F0-003` (`[I][E][ ]`) — Captura parcial de fronteras · clase: `estructural` · brazo: AGY arch + Hermes al panel · caso MVP conducido en navegador: preset `Prueba(Temixco)`, latitud 18.84045, longitud -99.23625, Feinman, posición específica (inclinación 18.84045, azimut 180), año TMY. En disco: `g_2019_8760.csv` (8 760 filas, 20 columnas nombradas) y `PE_2019_8760.csv` (8 760 filas, 12 columnas), con manifiesto y prueba `backend/tests/test_capture_mvp.py`. Denominador: 2 de 5 fronteras en disco (S1–S4); S0/S5/S6 no capturadas; 0 comparadas contra motor. No está completo.
+- `F0-002` (`[I][E][P]`) — Ejecución aislada por corrida · 2 corridas independientes · 2 artefactos cada una · 4 hashes comparados · idénticos (`/tmp/sunergy-mvp-runs/f003` y `/tmp/sunergy-mvp-runs/f003b`, `cmp` byte a byte e idénticos a `tests/fixtures/legacy/mvp/`).
+- `F0-003` (`[I][E][ ]`) — Captura parcial de fronteras · clase: `estructural` · brazo: AGY arch + Hermes al panel · caso MVP conducido en navegador: preset `Prueba(Temixco)`, latitud 18.84045, longitud -99.23625, Feinman, posición específica (inclinación 18.84045, azimut 180), año TMY. En disco: `g_2019_8760.csv` (8 760 filas, 20 columnas nombradas) y `PE_2019_8760.csv` (8 760 filas, 12 columnas), con manifiesto y prueba `backend/tests/test_capture_mvp.py`; sus artefactos S1–S4 ya son reproducibles entre `f003` y `f003b`. Denominador: 2 de 5 fronteras en disco (S1–S4); S0/S5/S6 no capturadas; 0 comparadas contra motor. No está completo.
 
 ## Preparativos en curso (fuera de los 100 puntos)
 

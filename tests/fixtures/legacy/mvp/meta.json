@@ -165,11 +165,49 @@
       "S0": "Effective nameplate (placa efectiva, lives in memory) — pending capture",
       "S5": "resume_df / resume_IV — pending capture",
       "S6": "Curve table and figure (tabla y figura de curva) — pending capture"
+    },
+    "reproducibility_runs": {
+      "status": "verified_byte_identical",
+      "summary": "Two independent isolated executions in distinct directories produced byte-identical outputs matching the versioned fixtures in tests/fixtures/legacy/mvp/",
+      "runs": [
+        {
+          "run_id": "f003",
+          "run_dir": "/tmp/sunergy-mvp-runs/f003",
+          "artifacts": {
+            "g_2019_8760.csv": {
+              "sha256": "439b366b564b21860e6afd89f66771b3f72cd68f55f89c205db6827c85f65ed4"
+            },
+            "PE_2019_8760.csv": {
+              "sha256": "487ba78017900eba084c9972c7f7145e73cbdc43b24a89c50c3c68a1932e88d0"
+            }
+          }
+        },
+        {
+          "run_id": "f003b",
+          "run_dir": "/tmp/sunergy-mvp-runs/f003b",
+          "artifacts": {
+            "g_2019_8760.csv": {
+              "sha256": "439b366b564b21860e6afd89f66771b3f72cd68f55f89c205db6827c85f65ed4"
+            },
+            "PE_2019_8760.csv": {
+              "sha256": "487ba78017900eba084c9972c7f7145e73cbdc43b24a89c50c3c68a1932e88d0"
+            }
+          }
+        }
+      ],
+      "comparison": {
+        "runs_compared": 2,
+        "artifacts_per_run": 2,
+        "hashes_compared": 4,
+        "byte_identical": true,
+        "matches_versioned_fixtures": true,
+        "method": "SHA-256 digest and byte-for-byte cmp comparison across /tmp/sunergy-mvp-runs/f003, /tmp/sunergy-mvp-runs/f003b, and tests/fixtures/legacy/mvp/"
+      }
     }
   },
   "random_seed": null,
   "randomness_notes": "No random sampling in the captured S1-S4 MVP flow",
-  "capture_method": "Interactive execution of isolated legacy Dash app at http://127.0.0.1:8050 for MVP case Prueba(Temixco); byte-for-byte ingestion from /tmp/sunergy-mvp-runs/f003/",
+  "capture_method": "Interactive execution of isolated legacy Dash app at http://127.0.0.1:8050 for MVP case Prueba(Temixco); two independent runs in distinct isolated directories (/tmp/sunergy-mvp-runs/f003/ and /tmp/sunergy-mvp-runs/f003b/) produced byte-identical outputs matching tests/fixtures/legacy/mvp/",
   "tolerances": {
     "csv_integrity": {
       "unit": "byte",
@@ -178,5 +216,5 @@
       "rationale": "Ingested legacy CSVs must match their SHA-256 digests exactly"
     }
   },
-  "review_status": "Partial F0-003 capture (S1-S4 CSVs only); pending S0 (placa efectiva), S5 (resume_df/resume_IV), and S6 (tabla y figura de curva); pending independent review"
+  "review_status": "Partial F0-003 capture (S1-S4 CSVs only; two independent runs in distinct directories f003 and f003b produced byte-identical outputs); pending S0 (placa efectiva), S5 (resume_df/resume_IV), and S6 (tabla y figura de curva); pending independent review"
 }

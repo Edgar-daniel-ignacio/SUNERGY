@@ -34,15 +34,14 @@ proveedores, y se dejó lista para ejecutar en cuanto el dueño apruebe el MVP y
   `config/sources.yaml`. Acreditado por
   `backend/tests/test_capture_integrity.py -k tmy_offline` (1 ejecutado, 0 omitidos, verificado con
   sockets bloqueados).
-- `F0-002` (`[I][E][P]`): dos corridas aisladas produjeron salidas comparables; la comparación se
-  apoya en artefactos reales y queda documentada junto con la captura MVP de F0-003.
+- `F0-002` (`[I][E][P]`): reproducibilidad verificada con dos corridas independientes en directorios aislados (`/tmp/sunergy-mvp-runs/f003` y `/tmp/sunergy-mvp-runs/f003b`), 2 artefactos cada una (`g_2019_8760.csv` sha256 `439b366b564b21860e6afd89f66771b3f72cd68f55f89c205db6827c85f65ed4` y `PE_2019_8760.csv` sha256 `487ba78017900eba084c9972c7f7145e73cbdc43b24a89c50c3c68a1932e88d0`), 4 hashes comparados idénticos, `cmp` byte a byte idéntico y coincidencia exacta con `tests/fixtures/legacy/mvp/`.
 - `F0-003` (`[I][E][ ]`, clase `estructural`, brazo AGY arch + Hermes al panel): la app legacy se
-  arrancó en copia aislada (`/tmp/sunergy-mvp-runs/f003`) y respondió 200 en el puerto 8050. Se
+  arrancó en copias aisladas (`/tmp/sunergy-mvp-runs/f003` y `/tmp/sunergy-mvp-runs/f003b`) y respondió 200 en el puerto 8050. Se
   condujo el caso MVP por navegador: preset `Prueba(Temixco)`, latitud 18.84045, longitud -99.23625,
   método Feinman, posición específica (inclinación 18.84045, azimut 180) y año TMY. Quedaron dos
   artefactos reales en `tests/fixtures/legacy/mvp/`: `g_2019_8760.csv` (8 760 filas, 20 columnas
-  nombradas) y `PE_2019_8760.csv` (8 760 filas, 12 columnas), con manifiesto y prueba
-  `backend/tests/test_capture_mvp.py`. Denominador: 2 de 5 fronteras en disco (S1–S4); S0/S5/S6 no
+  nombradas) y `PE_2019_8760.csv` (8 760 filas, 12 columnas), con manifiesto (`meta.json` con ambas corridas `f003` y `f003b`) y prueba
+  `backend/tests/test_capture_mvp.py`. Sus artefactos S1–S4 ya son reproducibles; denominador: 2 de 5 fronteras en disco (S1–S4); S0/S5/S6 no
   capturadas; 0 comparadas contra motor. F0-003 no está completo.
 
 ## Decisiones tomadas en esta sesión
@@ -63,10 +62,7 @@ proveedores, y se dejó lista para ejecutar en cuanto el dueño apruebe el MVP y
 
 ## Siguiente paso exacto
 
-**F0-004 — Manifiesto conforme del fixture `mvp`:** revisar y completar la conformidad del manifiesto
-de `tests/fixtures/legacy/mvp/` con los artefactos capturados. F0-003 queda guardado como captura
-parcial: faltan S0, S5 y S6, que solo aparecen en pantalla; capturarlas exige disparar los callbacks
-de la sección Curva IV. No hay comparación contra el motor todavía.
+**F0-004 — Manifiesto conforme:** generar y validar `tests/fixtures/legacy/tmy/manifest.json` conforme a `CaptureManifest` (`CaptureManifest.model_validate_json` + `scripts/check_repository.py`), y verificar la conformidad del manifiesto en `tests/fixtures/legacy/mvp/meta.json` dentro de `tests/fixtures/`. F0-003 queda abierto como captura parcial con artefactos S1–S4 reproducibles: faltan S0, S5 y S6 (callbacks de la sección Curva IV) y la comparación contra el motor.
 
 ## Bloqueos conocidos
 
