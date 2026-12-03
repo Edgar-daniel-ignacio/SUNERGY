@@ -1,0 +1,279 @@
+{
+  "entrypoint": "Input_File_DIV_Mac_Informe.Placa_Prueba:982-1015",
+  "insert_call_sites": [
+    {
+      "function": "electric_parameters",
+      "line": 1217,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 1227,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 1237,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 1246,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 1255,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 1264,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 1273,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "IV_Corrct",
+      "line": 3869,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "Tabla_R_Boots",
+      "line": 4115,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4651,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4661,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4676,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4703,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4713,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4729,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4756,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4766,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4782,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4812,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4822,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4838,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4866,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4876,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4892,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4920,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4930,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4946,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4975,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 4985,
+      "callee": "input.Placa_Prueba"
+    },
+    {
+      "function": "electric_parameters",
+      "line": 5001,
+      "callee": "input.Placa_Prueba"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "insert-570w-giu-arguments",
+      "supplied_arguments": {
+        "Pmax0": 570.0,
+        "Vmax60": 38.5,
+        "Imax0": 14.79,
+        "Voc0": 45.8,
+        "Isc0": 15.85,
+        "alpha": 0.04,
+        "beta": -0.25,
+        "deltha": -0.34,
+        "cells_in_series": 66,
+        "temp_ref": 27.5,
+        "celltype": "monoSi"
+      },
+      "returned_c06": {
+        "Pmax": 250.0,
+        "Vmax60": 30.12,
+        "Imax": 8.3,
+        "Voc": 37.85,
+        "Isc": 8.65,
+        "alpha": 0.01,
+        "beta": -0.31,
+        "deltha": -0.5,
+        "cells_in_series": 60.0,
+        "temp_ref": 25.0,
+        "cell_type": "polySi",
+        "A": 1.33,
+        "Boltzmann": 1.380649e-23,
+        "Elementary_charge": 1.602176634e-19
+      },
+      "key_order": [
+        "Pmax",
+        "Vmax60",
+        "Imax",
+        "Voc",
+        "Isc",
+        "alpha",
+        "beta",
+        "deltha",
+        "cells_in_series",
+        "temp_ref",
+        "cell_type",
+        "A",
+        "Boltzmann",
+        "Elementary_charge"
+      ],
+      "discarded_supplied_keys": [
+        "Pmax0",
+        "Vmax60",
+        "Imax0",
+        "Voc0",
+        "Isc0",
+        "alpha",
+        "beta",
+        "deltha",
+        "cells_in_series",
+        "temp_ref",
+        "celltype"
+      ]
+    },
+    {
+      "case_id": "insert-340w-72cell-manual",
+      "supplied_arguments": {
+        "Pmax0": 340.0,
+        "Vmax60": 34.2,
+        "Imax0": 9.94,
+        "Voc0": 41.5,
+        "Isc0": 10.52,
+        "alpha": 0.045,
+        "beta": -0.28,
+        "deltha": -0.37,
+        "cells_in_series": 72,
+        "temp_ref": 30.0,
+        "celltype": "monoSi"
+      },
+      "returned_c06": {
+        "Pmax": 250.0,
+        "Vmax60": 30.12,
+        "Imax": 8.3,
+        "Voc": 37.85,
+        "Isc": 8.65,
+        "alpha": 0.01,
+        "beta": -0.31,
+        "deltha": -0.5,
+        "cells_in_series": 60.0,
+        "temp_ref": 25.0,
+        "cell_type": "polySi",
+        "A": 1.33,
+        "Boltzmann": 1.380649e-23,
+        "Elementary_charge": 1.602176634e-19
+      },
+      "key_order": [
+        "Pmax",
+        "Vmax60",
+        "Imax",
+        "Voc",
+        "Isc",
+        "alpha",
+        "beta",
+        "deltha",
+        "cells_in_series",
+        "temp_ref",
+        "cell_type",
+        "A",
+        "Boltzmann",
+        "Elementary_charge"
+      ],
+      "discarded_supplied_keys": [
+        "Pmax0",
+        "Vmax60",
+        "Imax0",
+        "Voc0",
+        "Isc0",
+        "alpha",
+        "beta",
+        "deltha",
+        "cells_in_series",
+        "temp_ref",
+        "celltype"
+      ]
+    }
+  ]
+}
