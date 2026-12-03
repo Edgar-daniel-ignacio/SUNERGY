@@ -26,8 +26,8 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 - [ ] **F0-003** (3) · `[I][E][ ]` — Captura de las siete fronteras
       `infra` sol · audita agy · files: `scripts/capture/capture_mvp.py`
       `estructural` · brazo: AGY arch + Hermes al panel · 2 de 5 fronteras en disco (S1–S4; artefactos ya reproducibles) · S0/S5/S6 no capturadas · 0 comparadas contra motor
-- [ ] **F0-004** (2) · `[ ][ ][ ]` — Manifiesto conforme
-      `mech` luna · audita agy · files: `tests/fixtures/legacy/tmy/manifest.json`
+- [x] **F0-004** (2) · `[I][E][P]` — Manifiesto conforme · 2 manifiestos validados · 0 rechazados · prueba: 1 passed
+      `mech` luna · audita agy · files: `backend/tests/test_manifest_conformance.py`
 - [ ] **F1-001** (2) · `[ ][ ][ ]` — Grafo con aristas
       `mech` luna · audita agy · files: `docs/mapas/llamadas.json`, `scripts/check_llamadas.py`
 - [ ] **F1-002** (1) · `[ ][ ][ ]` — Discrepancias
@@ -91,6 +91,15 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 - [ ] **F3-003** (3) · `[ ][ ][ ]` — Cierre y auditoría cruzada
       `review` astra · audita agy · files: `docs/implicaciones.md`
 ## Hecho y verificado
+
+**Fase 0 cerrada.** F0-004 queda acreditada con el resultado de prueba aportado por Edgar: `2 manifiestos validados · 0 rechazados · 1 passed`.
+
+- `F0-004` (`[I][E][P]`) — Prueba dinámica sobre todos los `meta.json` en `tests/fixtures/legacy/`: 2 manifiestos validados · 0 rechazados · 1 passed. Resultado ejecutado y aportado por Edgar.
+- F0-003 permanece registrado como captura parcial; sus siete fronteras no se consideran completadas.
+
+## Siguiente
+
+- **F1-003 — Contratos reconciliados** · brazo `arch` AGY neon-high · audita Codex astra. F1-002 está en vuelo escribiendo `docs/mapas/discrepancias.md`.
 
 - `0071d3b` — punto de partida del repo.
 - `IV_R` — capturado y comparado en cuatro manifiestos.

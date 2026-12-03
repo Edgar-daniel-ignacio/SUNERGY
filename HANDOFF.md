@@ -62,7 +62,7 @@ proveedores, y se dejó lista para ejecutar en cuanto el dueño apruebe el MVP y
 
 ## Siguiente paso exacto
 
-**F0-004 — Manifiesto conforme:** generar y validar `tests/fixtures/legacy/tmy/manifest.json` conforme a `CaptureManifest` (`CaptureManifest.model_validate_json` + `scripts/check_repository.py`), y verificar la conformidad del manifiesto en `tests/fixtures/legacy/mvp/meta.json` dentro de `tests/fixtures/`. F0-003 queda abierto como captura parcial con artefactos S1–S4 reproducibles: faltan S0, S5 y S6 (callbacks de la sección Curva IV) y la comparación contra el motor.
+**F1-003 — Contratos reconciliados:** siguiente paso, brazo `arch` AGY neon-high, audita Codex astra. F1-002 está en vuelo escribiendo `docs/mapas/discrepancias.md`. F0-004 queda cerrada con el resultado aportado por Edgar: `2 manifiestos validados · 0 rechazados · 1 passed`. F0-003 conserva su alcance parcial: artefactos S1–S4 reproducibles, faltan S0, S5 y S6 (callbacks de Curva IV) y la comparación contra el motor.
 
 ## Bloqueos conocidos
 

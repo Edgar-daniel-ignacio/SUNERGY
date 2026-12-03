@@ -59,6 +59,8 @@ Tabla provisional en `docs/tolerancias.md`, pendiente de aprobación. Principio:
 `atol` y `rtol`, suelo absoluto cerca de cero y regla explícita para no finitos. **Ninguna casilla de
 paridad se marca sin esta tabla aprobada.**
 
+**Decisión de Edgar, 2026-12-03, sobre la interfaz.** La pantalla nueva no tiene que parecerse a la del legacy. Lo que se conserva es la **capacidad**: las mismas tareas, con las mismas posibilidades y los mismos datos de entrada y salida. La disposición, la navegación y la forma de mostrar y conectar los controles pueden y deben mejorar. Por eso F3-002 no se acepta comparando píxeles ni rótulos: se acepta comprobando que cada operación del legacy tiene su equivalente y que produce el mismo dato. Esto **no relaja ninguna tolerancia numérica**: los CSV y las series se siguen comparando igual.
+
 ### Método de trabajo (skill `code-refactoring`)
 
 La skill de `.agents/skills/code-refactoring/` aporta el **método**, no la ruta: este plan decide qué se construye y en qué orden. Donde la skill asuma Next.js como entrega o la física como primer paso, manda este plan (interfaz Dash; la física es Parte II).
