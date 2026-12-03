@@ -1,15 +1,22 @@
-"""S7 I-V curve correction (M2 and M2N) for measured and simulated curves.
+"""S7 I-V curve correction (M2 and M2N), bootstrap, and STC compliance check.
 
 Anchored read-only to legacy/Input_File_DIV_Mac_Informe.py:5819-6488 (IV_CI_cor),
 :7080-7800 (Rs_e, find_k_sweep, Temperature_coeffs, linear_fit, correction_IV,
-correction_IV_s), :7803-8052 (minimos, minimos_s), and
-legacy/GIU_Final_Presetacion.py:535-629, :3791-4127 (Tipo_d_Metodo, Tipo_d_Medicion,
-Tipo_d_Analisis, Table_Selection, Real_Average).
+correction_IV_s), :7803-8052 (minimos, minimos_s), :8358-8850 (Bootstrap,
+Bootstrap2, Comprobacion), and legacy/GIU_Final_Presetacion.py:535-629,
+:3791-4127 (Tipo_d_Metodo, Tipo_d_Medicion, Tipo_d_Analisis, Table_Selection,
+Real_Average, Tabla_R_Boots).
 
 Preserves the exact legacy mathematics and reporting column/row labels while keeping
 method (M2/M2N), curve origin (measured/simulated), analysis action (Medidos/Simulados/
-Simu_Med), measurement mode (Completos/Promedio), table selection, and representative-
-curve switch decoupled with one execution path per operation.
+Simu_Med), measurement mode (Completos/Promedio), table selection, representative-
+curve switch, and 3,000 x 12 trimmed-mean bootstrap + Comprobacion (n=30, df=29, +-3%)
+decoupled with one execution path per operation.
+
+Legacy Bootstrap/Bootstrap2 draw from global NumPy MT19937 without fixing a seed;
+modern helpers default to LEGACY_BOOTSTRAP_DEFAULT_SEED = 0 on an isolated
+numpy.random.RandomState and record the exact initial MT19937 generator state for
+reproducible replay.
 
 No Dash, Plotly, HTTP, FastAPI, disk I/O, input mutation, or legacy imports.
 """
@@ -23,7 +30,8 @@ from typing import Any, Final, Literal
 import numpy as np
 import pandas as pd  # type: ignore[import-untyped]
 import pvlib
-from scipy.stats import ks_2samp  # type: ignore[import-untyped]
+from scipy import stats  # type: ignore[import-untyped]
+from scipy.stats import ks_2samp, trim_mean  # type: ignore[import-untyped]
 
 from sunergy.contracts import Placa
 from sunergy.iv import (
@@ -104,6 +112,33 @@ REPRESENTATIVE_CURVE_DISABLED_CODE: Final[int] = 2
 REPRESENTATIVE_CURVE_MIN_RECOMMENDED: Final[int] = 5
 REPRESENTATIVE_CURVE_BETTER_RECOMMENDED: Final[int] = 10
 REPRESENTATIVE_CURVE_IDEAL_RECOMMENDED: Final[int] = 30
+
+LEGACY_BOOTSTRAP_SAMPLES: Final[int] = 3000
+LEGACY_BOOTSTRAP_SUBSAMPLE_SIZE: Final[int] = 12
+LEGACY_BOOTSTRAP_TRIM_PROPORTION: Final[float] = 0.05
+LEGACY_BOOTSTRAP_EXTRAPOLATION_LOW_POINTS: Final[int] = 95
+LEGACY_BOOTSTRAP_EXTRAPOLATION_HIGH_POINTS: Final[int] = 4
+LEGACY_BOOTSTRAP_MIN_CURVE_POINTS: Final[int] = 6
+LEGACY_BOOTSTRAP_DEFAULT_SEED: Final[int] = 0
+LEGACY_COMPROBACION_N: Final[int] = 30
+LEGACY_COMPROBACION_DF: Final[int] = 29
+LEGACY_COMPROBACION_TOLERANCE_RATIO: Final[float] = 0.03
+LEGACY_COMPROBACION_CONFIDENCE_QUANTILE: Final[float] = 0.975
+
+BOOTSTRAP_IVR_COLUMNS: Final[tuple[str, ...]] = ("V3", "I3", "Vstd", "Istd", "Pstd", "P3")
+BOOTSTRAP_IVR_1_COLUMNS: Final[tuple[str, ...]] = ("V3", "I3", "P3")
+COMPROBACION_COLUMNS: Final[tuple[str, ...]] = (
+    "Parámetro",
+    "Medido",
+    "STC Centro",
+    "STC -3%",
+    "STC +3%",
+    "¿Dentro del Rango?",
+    "IC 95% Min",
+    "IC 95% Max",
+    "Resultado",
+)
+COMPROBACION_PARAMETERS: Final[tuple[str, ...]] = ("Voc", "Isc", "Pmax", "Vmax", "Imax")
 
 MEDIDOS_TABLE_COLUMNS: Final[tuple[str, ...]] = (
     "Irradiancia_m",
@@ -351,6 +386,77 @@ class CorrectedCurveData:
                 "P3_s": list(self.corrected_power_w),
             }
         )
+
+
+@dataclass(frozen=True)
+class BootstrapRNGState:
+    """Captured NumPy MT19937 generator state for reproducible legacy bootstrap replay."""
+
+    seed: int | None
+    bit_generator: str
+    key: tuple[int, ...]
+    pos: int
+    has_gauss: int
+    cached_gaussian: float
+
+    def to_numpy_state(self) -> tuple[str, np.ndarray[Any, np.dtype[np.uint32]], int, int, float]:
+        """Return the 5-tuple accepted by numpy.random.RandomState.set_state."""
+        return (
+            self.bit_generator,
+            np.asarray(self.key, dtype=np.uint32),
+            self.pos,
+            self.has_gauss,
+            self.cached_gaussian,
+        )
+
+
+@dataclass(frozen=True)
+class BootstrapResult:
+    """Output of legacy Bootstrap / Bootstrap2 without Dash or Plotly side effects."""
+
+    enabled: bool
+    ivr_df: pd.DataFrame
+    ivr_1_df: pd.DataFrame
+    initial_rng_state: BootstrapRNGState | None
+    ending_rng_state: BootstrapRNGState | None
+    sample_count: int
+    subsample_size: int
+    trim_proportion: float
+    curve_count: int
+    truncated_length: int
+    mpp_measured_v: float | None
+    mpp_measured_i: float | None
+    mpp_measured_p: float | None
+    error_porcentual_ivr: Mapping[str, float]
+
+    def ivr_table(self) -> pd.DataFrame:
+        """Return a defensive copy of IVR."""
+        return self.ivr_df.copy(deep=True)
+
+    def representative_curve_table(self) -> pd.DataFrame:
+        """Return a defensive copy of IVR_1."""
+        return self.ivr_1_df.copy(deep=True)
+
+
+@dataclass(frozen=True)
+class RepresentativeBootstrapResult:
+    """Combined F2-024 Bootstrap / Bootstrap2 and Comprobacion results for CorrectionResult."""
+
+    enabled: bool
+    analysis_action: AnalysisAction
+    active_origins: tuple[CurveOrigin, ...]
+    measured: BootstrapResult | None
+    simulated: BootstrapResult | None
+    measured_comprobacion_df: pd.DataFrame
+    simulated_comprobacion_df: pd.DataFrame
+
+    def measured_comprobacion_table(self) -> pd.DataFrame:
+        """Return a defensive copy of measured Comprobacion results."""
+        return self.measured_comprobacion_df.copy(deep=True)
+
+    def simulated_comprobacion_table(self) -> pd.DataFrame:
+        """Return a defensive copy of simulated Comprobacion results."""
+        return self.simulated_comprobacion_df.copy(deep=True)
 
 
 @dataclass(frozen=True)
@@ -1789,6 +1895,554 @@ def compute_representative_curve(
     )
 
 
+def _extract_plate_stc_targets(
+    placa: Placa | Mapping[str, Any],
+) -> tuple[float, float, float, float, float]:
+    """Return (Voc, Isc, Pmax, Vmax60, Imax) from a Placa contract or legacy mapping."""
+    if isinstance(placa, Placa):
+        vals = (
+            float(placa.v_oc_v),
+            float(placa.i_sc_a),
+            float(placa.p_max_w),
+            float(placa.v_mp_v),
+            float(placa.i_mp_a),
+        )
+        names = ("v_oc_v", "i_sc_a", "p_max_w", "v_mp_v", "i_mp_a")
+    elif isinstance(placa, Mapping):
+        names = ("Voc", "Isc", "Pmax", "Vmax60", "Imax")
+        missing = [key for key in names if key not in placa]
+        if missing:
+            raise CorrectionValidationError(
+                f"Placa mapping missing required keys {missing} for Bootstrap/Comprobacion"
+            )
+        vals = (
+            _require_finite_float(placa["Voc"], name="Placa['Voc']"),
+            _require_finite_float(placa["Isc"], name="Placa['Isc']"),
+            _require_finite_float(placa["Pmax"], name="Placa['Pmax']"),
+            _require_finite_float(placa["Vmax60"], name="Placa['Vmax60']"),
+            _require_finite_float(placa["Imax"], name="Placa['Imax']"),
+        )
+    else:
+        raise CorrectionValidationError(
+            f"placa must be a Placa or legacy Placa mapping, got {type(placa).__name__}"
+        )
+
+    for name, value in zip(names, vals, strict=True):
+        if value <= 0.0:
+            raise CorrectionValidationError(f"{name} must be > 0, got {value}")
+    return vals
+
+
+def _capture_rng_state(
+    rng: np.random.RandomState,
+    *,
+    seed: int | None,
+) -> BootstrapRNGState:
+    raw_state = rng.get_state()
+    if not isinstance(raw_state, tuple) or len(raw_state) != 5:
+        raise CorrectionValidationError("Unexpected NumPy RandomState state tuple")
+    key_arr = np.asarray(raw_state[1], dtype=np.uint32)
+    return BootstrapRNGState(
+        seed=seed,
+        bit_generator=str(raw_state[0]),
+        key=tuple(int(x) for x in key_arr.tolist()),
+        pos=int(raw_state[2]),
+        has_gauss=int(raw_state[3]),
+        cached_gaussian=float(raw_state[4]),
+    )
+
+
+def _resolve_bootstrap_rng(
+    *,
+    seed: int | None,
+    rng_state: BootstrapRNGState | tuple[Any, ...] | None,
+) -> tuple[np.random.RandomState, BootstrapRNGState]:
+    if rng_state is not None:
+        rng = np.random.RandomState()
+        if isinstance(rng_state, BootstrapRNGState):
+            if rng_state.bit_generator != "MT19937" or len(rng_state.key) != 624:
+                raise CorrectionValidationError(
+                    "BootstrapRNGState must use bit_generator='MT19937' with a 624-word key"
+                )
+            try:
+                rng.set_state(rng_state.to_numpy_state())
+            except (TypeError, ValueError, IndexError) as error:
+                raise CorrectionValidationError(f"Invalid BootstrapRNGState: {error}") from error
+            return rng, _capture_rng_state(rng, seed=rng_state.seed)
+        if not isinstance(rng_state, tuple) or len(rng_state) != 5:
+            raise CorrectionValidationError(
+                "rng_state must be a BootstrapRNGState or 5-element NumPy MT19937 state tuple"
+            )
+        try:
+            bit_gen = str(rng_state[0])
+            key_arr = np.asarray(rng_state[1], dtype=np.uint32)
+            if bit_gen != "MT19937" or key_arr.ndim != 1 or key_arr.size != 624:
+                raise CorrectionValidationError(
+                    "rng_state must use 'MT19937' and a 1D 624-element uint32 key"
+                )
+            normalized = (
+                bit_gen,
+                key_arr,
+                int(rng_state[2]),
+                int(rng_state[3]),
+                float(rng_state[4]),
+            )
+            rng.set_state(normalized)
+        except (TypeError, ValueError, IndexError) as error:
+            raise CorrectionValidationError(f"Invalid NumPy rng_state tuple: {error}") from error
+        return rng, _capture_rng_state(rng, seed=None)
+
+    if seed is None:
+        # Preserve caller's current global MT19937 state without mutating global np.random.
+        rng = np.random.RandomState()
+        rng.set_state(np.random.get_state())
+        return rng, _capture_rng_state(rng, seed=None)
+
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise CorrectionValidationError(f"seed must be an int or None, got {type(seed).__name__}")
+    if seed < 0 or seed > (2**32 - 1):
+        raise CorrectionValidationError(f"seed must be in [0, 2**32 - 1], got {seed}")
+    rng = np.random.RandomState(seed)
+    return rng, _capture_rng_state(rng, seed=seed)
+
+
+def _normalize_bootstrap_table(
+    tabla: Mapping[str, Any],
+) -> tuple[Float64Array, Float64Array, Float64Array, int, int]:
+    """Unwrap legacy Tabla['Df1'..'DfN'] without mutating input and truncate to min length."""
+    if not isinstance(tabla, Mapping):
+        raise CorrectionValidationError(
+            f"Tabla must be a mapping of Df1..DfN curves, got {type(tabla).__name__}"
+        )
+    df_keys = [key for key in tabla if isinstance(key, str) and key.startswith("Df")]
+    num_dfs = len(df_keys)
+    if num_dfs == 0:
+        raise CorrectionValidationError("Tabla must contain at least one 'Df*' curve entry")
+
+    unwrapped: list[tuple[Float64Array, Float64Array, Float64Array]] = []
+    min_size: int | None = None
+    for idx in range(1, num_dfs + 1):
+        key = f"Df{idx}"
+        if key not in tabla:
+            raise CorrectionValidationError(
+                f"Tabla is missing contiguous curve key {key!r} among {sorted(df_keys)}"
+            )
+        entry: Any = tabla[key]
+        while isinstance(entry, list) and len(entry) == 1:
+            entry = entry[0]
+        if isinstance(entry, pd.DataFrame):
+            volts, amps, watts = _extract_curve_arrays(
+                entry, v_col="V3", i_col="I3", w_col="P3", min_len=LEGACY_BOOTSTRAP_MIN_CURVE_POINTS
+            )
+            assert watts is not None
+        elif (
+            isinstance(entry, Sequence) and not isinstance(entry, (str, bytes)) and len(entry) == 3
+        ):
+            volts = _require_1d_float_array(
+                entry[0], name=f"{key}[0]", min_len=LEGACY_BOOTSTRAP_MIN_CURVE_POINTS
+            )
+            amps = _require_1d_float_array(
+                entry[1], name=f"{key}[1]", min_len=LEGACY_BOOTSTRAP_MIN_CURVE_POINTS
+            )
+            watts = _require_1d_float_array(
+                entry[2], name=f"{key}[2]", min_len=LEGACY_BOOTSTRAP_MIN_CURVE_POINTS
+            )
+            if not (volts.size == amps.size == watts.size):
+                raise CorrectionValidationError(
+                    f"{key} voltage, current, and power vectors must match length"
+                )
+        else:
+            raise CorrectionValidationError(
+                f"{key} must be a 3-tuple/sequence (V3, I3, P3) or DataFrame, "
+                f"got {type(entry).__name__}"
+            )
+        min_size = volts.size if min_size is None else min(min_size, volts.size)
+        unwrapped.append((volts, amps, watts))
+
+    assert min_size is not None
+    if min_size < LEGACY_BOOTSTRAP_MIN_CURVE_POINTS:
+        raise CorrectionValidationError(
+            f"Bootstrap requires truncated length >= {LEGACY_BOOTSTRAP_MIN_CURVE_POINTS}, "
+            f"got {min_size}"
+        )
+
+    numv = np.zeros((min_size, num_dfs), dtype=np.float64)
+    numi = np.zeros((min_size, num_dfs), dtype=np.float64)
+    nump = np.zeros((min_size, num_dfs), dtype=np.float64)
+    for col_idx, (volts, amps, watts) in enumerate(unwrapped):
+        numv[:, col_idx] = volts[:min_size]
+        numi[:, col_idx] = amps[:min_size]
+        nump[:, col_idx] = watts[:min_size]
+
+    return numv, numi, nump, min_size, num_dfs
+
+
+def _run_bootstrap_core(
+    *,
+    tabla: Mapping[str, Any],
+    placa: Placa | Mapping[str, Any],
+    seed: int | None,
+    rng_state: BootstrapRNGState | tuple[Any, ...] | None,
+) -> BootstrapResult:
+    voc_ficha, isc_ficha, pmax_ficha, _, _ = _extract_plate_stc_targets(placa)
+    numv, numi, nump, size, num_dfs = _normalize_bootstrap_table(tabla)
+    rng, initial_state = _resolve_bootstrap_rng(seed=seed, rng_state=rng_state)
+
+    vpr: list[float] = []
+    ipr: list[float] = []
+    vs: list[float] = []
+    is_list: list[float] = []
+    ps: list[float] = []
+
+    for i in range(size):
+        muestras_v = rng.choice(
+            numv[i, :],
+            size=(LEGACY_BOOTSTRAP_SAMPLES, LEGACY_BOOTSTRAP_SUBSAMPLE_SIZE),
+            replace=True,
+        )
+        muestras_i = rng.choice(
+            numi[i, :],
+            size=(LEGACY_BOOTSTRAP_SAMPLES, LEGACY_BOOTSTRAP_SUBSAMPLE_SIZE),
+            replace=True,
+        )
+        muestras_p = rng.choice(
+            nump[i, :],
+            size=(LEGACY_BOOTSTRAP_SAMPLES, LEGACY_BOOTSTRAP_SUBSAMPLE_SIZE),
+            replace=True,
+        )
+
+        vpr.append(float(muestras_v.mean(axis=1).mean()))
+        ipr.append(float(muestras_i.mean(axis=1).mean()))
+        # Legacy (:8392, :8597) draws and averages muestras_p before overwriting P3 = V3 * I3;
+        # consuming the power draw keeps the exact MT19937 stream position for subsequent steps.
+        _ = muestras_p.mean(axis=1).mean()
+
+        vs.append(
+            float(trim_mean(muestras_v.std(axis=1, ddof=1), LEGACY_BOOTSTRAP_TRIM_PROPORTION))
+        )
+        is_list.append(
+            float(trim_mean(muestras_i.std(axis=1, ddof=1), LEGACY_BOOTSTRAP_TRIM_PROPORTION))
+        )
+        ps.append(
+            float(trim_mean(muestras_p.std(axis=1, ddof=1), LEGACY_BOOTSTRAP_TRIM_PROPORTION))
+        )
+
+    ending_state = _capture_rng_state(rng, seed=initial_state.seed)
+
+    ivr_df = pd.DataFrame({"V3": vpr, "I3": ipr, "Vstd": vs, "Istd": is_list, "Pstd": ps})
+    ivr_df["P3"] = ivr_df["V3"] * ivr_df["I3"]
+
+    low_count = len(ivr_df) // 3
+    if low_count < 2:
+        raise CorrectionValidationError(
+            f"Bootstrap IVR length {len(ivr_df)} too short for lower-third linear fit"
+        )
+    v_high = ivr_df["V3"].iloc[-LEGACY_BOOTSTRAP_EXTRAPOLATION_HIGH_POINTS:]
+    i_high = ivr_df["I3"].iloc[-LEGACY_BOOTSTRAP_EXTRAPOLATION_HIGH_POINTS:]
+    v_low = ivr_df["V3"].iloc[:low_count]
+    i_low = ivr_df["I3"].iloc[:low_count]
+    if float(np.ptp(v_high.to_numpy(dtype=np.float64))) == 0.0 or (
+        float(np.ptp(v_low.to_numpy(dtype=np.float64))) == 0.0
+    ):
+        raise CorrectionCalculationError(
+            "Zero voltage span encountered during Bootstrap endpoint fit"
+        )
+    try:
+        recta = np.polyfit(v_high, i_high, deg=1)
+        rectai = np.polyfit(v_low, i_low, deg=1)
+    except (np.linalg.LinAlgError, ValueError) as error:
+        raise CorrectionCalculationError(f"Bootstrap endpoint polyfit failed: {error}") from error
+
+    if float(recta[0]) == 0.0 or float(rectai[0]) == 0.0:
+        raise CorrectionCalculationError("Zero slope encountered during Bootstrap endpoint fit")
+
+    voc_final = float(-recta[1] / recta[0])
+    isc_final = float(rectai[1])
+
+    i_lin = np.linspace(
+        isc_final,
+        float(ivr_df["I3"].iloc[0]),
+        LEGACY_BOOTSTRAP_EXTRAPOLATION_LOW_POINTS,
+        dtype=np.float64,
+    )
+    x_fit = np.abs((i_lin - float(rectai[1])) / float(rectai[0])).astype(np.float64, copy=False)
+    p_fit = (x_fit * i_lin).astype(np.float64, copy=False)
+
+    ivr_1_df = pd.DataFrame(
+        {
+            "V3": np.concatenate(
+                [x_fit, ivr_df["V3"].iloc[1:].to_numpy(dtype=np.float64), np.array([voc_final])]
+            ),
+            "I3": np.concatenate(
+                [i_lin, ivr_df["I3"].iloc[1:].to_numpy(dtype=np.float64), np.array([0.0])]
+            ),
+            "P3": np.concatenate(
+                [p_fit, ivr_df["P3"].iloc[1:].to_numpy(dtype=np.float64), np.array([0.0])]
+            ),
+        }
+    )
+
+    id_max = int(ivr_1_df["P3"].idxmax())
+    v_mpm = float(ivr_1_df["V3"].loc[id_max])
+    i_mpm = float(ivr_1_df["I3"].loc[id_max])
+    p_mpm = float(ivr_1_df["P3"].loc[id_max])
+
+    evr = float(abs(float(ivr_1_df["V3"].max()) - voc_ficha) / voc_ficha * 100.0)
+    eir = float(abs(float(ivr_1_df["I3"].max()) - isc_ficha) / isc_ficha * 100.0)
+    epr = float(abs(float(ivr_1_df["P3"].max()) - pmax_ficha) / pmax_ficha * 100.0)
+
+    return BootstrapResult(
+        enabled=True,
+        ivr_df=ivr_df,
+        ivr_1_df=ivr_1_df,
+        initial_rng_state=initial_state,
+        ending_rng_state=ending_state,
+        sample_count=LEGACY_BOOTSTRAP_SAMPLES,
+        subsample_size=LEGACY_BOOTSTRAP_SUBSAMPLE_SIZE,
+        trim_proportion=LEGACY_BOOTSTRAP_TRIM_PROPORTION,
+        curve_count=num_dfs,
+        truncated_length=size,
+        mpp_measured_v=v_mpm,
+        mpp_measured_i=i_mpm,
+        mpp_measured_p=p_mpm,
+        error_porcentual_ivr=MappingProxyType({"Voc": evr, "Isc": eir, "Pmax": epr}),
+    )
+
+
+def _disabled_bootstrap_result() -> BootstrapResult:
+    return BootstrapResult(
+        enabled=False,
+        ivr_df=pd.DataFrame(),
+        ivr_1_df=pd.DataFrame(),
+        initial_rng_state=None,
+        ending_rng_state=None,
+        sample_count=LEGACY_BOOTSTRAP_SAMPLES,
+        subsample_size=LEGACY_BOOTSTRAP_SUBSAMPLE_SIZE,
+        trim_proportion=LEGACY_BOOTSTRAP_TRIM_PROPORTION,
+        curve_count=0,
+        truncated_length=0,
+        mpp_measured_v=None,
+        mpp_measured_i=None,
+        mpp_measured_p=None,
+        error_porcentual_ivr=MappingProxyType({}),
+    )
+
+
+def Bootstrap(
+    Tabla: Mapping[str, Any],
+    Placa_in: Placa | Mapping[str, Any],
+    rs: RepresentativeCurveSwitchInput = REPRESENTATIVE_CURVE_ENABLED_CODE,
+    *,
+    seed: int | None = LEGACY_BOOTSTRAP_DEFAULT_SEED,
+    rng_state: BootstrapRNGState | tuple[Any, ...] | None = None,
+) -> BootstrapResult:
+    """Compute legacy 3,000 x 12 trimmed-mean bootstrap matching Bootstrap (:8358-8563)."""
+    enabled, _, _ = resolve_representative_curve_switch(rs)
+    if not enabled:
+        return _disabled_bootstrap_result()
+    return _run_bootstrap_core(tabla=Tabla, placa=Placa_in, seed=seed, rng_state=rng_state)
+
+
+def Bootstrap2(
+    Tabla: Mapping[str, Any],
+    Placa_in: Placa | Mapping[str, Any],
+    *,
+    seed: int | None = LEGACY_BOOTSTRAP_DEFAULT_SEED,
+    rng_state: BootstrapRNGState | tuple[Any, ...] | None = None,
+) -> BootstrapResult:
+    """Compute legacy 3,000 x 12 trimmed-mean bootstrap matching Bootstrap2 (:8565-8761)."""
+    return _run_bootstrap_core(tabla=Tabla, placa=Placa_in, seed=seed, rng_state=rng_state)
+
+
+def Comprobacion(
+    IVR: pd.DataFrame | BootstrapResult,
+    Placa_in: Placa | Mapping[str, Any],
+) -> pd.DataFrame:
+    """Evaluate legacy +-3% tolerance band and fixed n=30, df=29 interval (:8764-8850)."""
+    ivr_df = IVR.ivr_df if isinstance(IVR, BootstrapResult) else IVR
+    if not isinstance(ivr_df, pd.DataFrame):
+        raise CorrectionValidationError(
+            f"IVR must be a pandas DataFrame or BootstrapResult, got {type(IVR).__name__}"
+        )
+    missing_cols = [col for col in BOOTSTRAP_IVR_COLUMNS if col not in ivr_df.columns]
+    if missing_cols:
+        raise CorrectionValidationError(
+            f"IVR DataFrame missing required columns {missing_cols}; found {list(ivr_df.columns)}"
+        )
+    if ivr_df.empty:
+        raise CorrectionValidationError("IVR DataFrame cannot be empty for Comprobacion")
+    for col in BOOTSTRAP_IVR_COLUMNS:
+        _ = _require_1d_float_array(ivr_df[col].to_numpy(), name=f"IVR[{col!r}]", min_len=1)
+
+    voc_ficha, isc_ficha, pmax_ficha, vmax_ficha, imax_ficha = _extract_plate_stc_targets(Placa_in)
+
+    iv = ivr_df["V3"].idxmax()
+    ii = ivr_df["I3"].idxmax()
+    ip = ivr_df["P3"].idxmax()
+
+    prv_std = float(ivr_df["Vstd"].loc[iv])
+    pri_std = float(ivr_df["Istd"].loc[ii])
+    prp_std = float(ivr_df["Pstd"].loc[ip])
+    prvmax = float(ivr_df["Vstd"].loc[ip])
+    primax = float(ivr_df["Istd"].loc[ip])
+
+    tol = LEGACY_COMPROBACION_TOLERANCE_RATIO
+    parametros: dict[str, tuple[float, float, float, float, float]] = {
+        "Voc": (
+            float(ivr_df["V3"].max()),
+            voc_ficha,
+            voc_ficha - (voc_ficha * tol),
+            voc_ficha + (voc_ficha * tol),
+            prv_std,
+        ),
+        "Isc": (
+            float(ivr_df["I3"].max()),
+            isc_ficha,
+            isc_ficha - (isc_ficha * tol),
+            isc_ficha + (isc_ficha * tol),
+            pri_std,
+        ),
+        "Pmax": (
+            float(ivr_df["P3"].max()),
+            pmax_ficha,
+            pmax_ficha - (pmax_ficha * tol),
+            pmax_ficha + (pmax_ficha * tol),
+            prp_std,
+        ),
+        "Vmax": (
+            float(ivr_df["V3"].loc[ip]),
+            vmax_ficha,
+            vmax_ficha - (vmax_ficha * tol),
+            vmax_ficha + (vmax_ficha * tol),
+            prvmax,
+        ),
+        "Imax": (
+            float(ivr_df["I3"].loc[ip]),
+            imax_ficha,
+            imax_ficha - (imax_ficha * tol),
+            imax_ficha + (imax_ficha * tol),
+            primax,
+        ),
+    }
+
+    t_crit = float(stats.t.ppf(LEGACY_COMPROBACION_CONFIDENCE_QUANTILE, LEGACY_COMPROBACION_DF))
+    sqrt_n = float(np.sqrt(LEGACY_COMPROBACION_N))
+
+    param_list: list[str] = []
+    mediciones_list: list[float] = []
+    ficha_list: list[float] = []
+    ficha_min_list: list[float] = []
+    ficha_max_list: list[float] = []
+    dentro_rango_list: list[str] = []
+    ic_min_list: list[float] = []
+    ic_max_list: list[float] = []
+
+    for param, (mediciones, ficha, ficha_min, ficha_max, desv_std) in parametros.items():
+        dentro_del_rango = ficha_min <= mediciones <= ficha_max
+        ic_min = mediciones - t_crit * (desv_std / sqrt_n)
+        ic_max = mediciones + t_crit * (desv_std / sqrt_n)
+
+        param_list.append(param)
+        mediciones_list.append(mediciones)
+        ficha_list.append(ficha)
+        ficha_min_list.append(ficha_min)
+        ficha_max_list.append(ficha_max)
+        dentro_rango_list.append("Sí" if dentro_del_rango else "No")
+        ic_min_list.append(ic_min)
+        ic_max_list.append(ic_max)
+
+    df_resultados = pd.DataFrame(
+        {
+            "Parámetro": param_list,
+            "Medido": mediciones_list,
+            "STC Centro": ficha_list,
+            "STC -3%": ficha_min_list,
+            "STC +3%": ficha_max_list,
+            "¿Dentro del Rango?": dentro_rango_list,
+            "IC 95% Min": ic_min_list,
+            "IC 95% Max": ic_max_list,
+        }
+    )
+    df_resultados["Resultado"] = df_resultados.apply(
+        lambda row: f"{row['Medido']:.3f} ± {(row['IC 95% Max'] - row['Medido']):.3f}",
+        axis=1,
+    )
+    return df_resultados
+
+
+def run_bootstrap(
+    result: CorrectionResult,
+    *,
+    switch: RepresentativeCurveSwitchInput | None = None,
+    seed: int | None = LEGACY_BOOTSTRAP_DEFAULT_SEED,
+    measured_rng_state: BootstrapRNGState | tuple[Any, ...] | None = None,
+    simulated_rng_state: BootstrapRNGState | tuple[Any, ...] | None = None,
+) -> RepresentativeBootstrapResult:
+    """Execute F2-024 Bootstrap / Bootstrap2 and Comprobacion from a CorrectionResult."""
+    if not isinstance(result, CorrectionResult):
+        raise CorrectionValidationError(
+            f"result must be a CorrectionResult, got {type(result).__name__}"
+        )
+    if switch is None:
+        state = result.representative_curve
+    else:
+        enabled, legacy_value, label = resolve_representative_curve_switch(switch)
+        state = _build_representative_state(
+            enabled=enabled,
+            legacy_value=legacy_value,
+            label=label,
+            analysis_action=result.analysis_action,
+            measured_results=result.measured_results,
+            simulated_results=result.simulated_results,
+        )
+
+    if not state.enabled:
+        return RepresentativeBootstrapResult(
+            enabled=False,
+            analysis_action=state.analysis_action,
+            active_origins=state.active_origins,
+            measured=None,
+            simulated=None,
+            measured_comprobacion_df=pd.DataFrame(),
+            simulated_comprobacion_df=pd.DataFrame(),
+        )
+
+    tabla_corregidos, tabla_simuladas = state.to_legacy_tables()
+    measured_res: BootstrapResult | None = None
+    simulated_res: BootstrapResult | None = None
+    measured_comp = pd.DataFrame()
+    simulated_comp = pd.DataFrame()
+
+    if "measured" in state.active_origins:
+        measured_res = Bootstrap(
+            tabla_corregidos,
+            result.placa,
+            REPRESENTATIVE_CURVE_ENABLED_CODE,
+            seed=seed,
+            rng_state=measured_rng_state,
+        )
+        measured_comp = Comprobacion(measured_res.ivr_df, result.placa)
+
+    if "simulated" in state.active_origins:
+        simulated_res = Bootstrap2(
+            tabla_simuladas,
+            result.placa,
+            seed=seed,
+            rng_state=simulated_rng_state,
+        )
+        simulated_comp = Comprobacion(simulated_res.ivr_df, result.placa)
+
+    return RepresentativeBootstrapResult(
+        enabled=True,
+        analysis_action=state.analysis_action,
+        active_origins=state.active_origins,
+        measured=measured_res,
+        simulated=simulated_res,
+        measured_comprobacion_df=measured_comp,
+        simulated_comprobacion_df=simulated_comp,
+    )
+
+
 def run_correction(
     *,
     chain: CorrectionChainResult | None = None,
@@ -1978,9 +2632,18 @@ def run_correction(
 
 __all__ = [
     "ANALYSIS_ACTIONS",
+    "BOOTSTRAP_IVR_1_COLUMNS",
+    "BOOTSTRAP_IVR_COLUMNS",
+    "COMPROBACION_COLUMNS",
+    "COMPROBACION_PARAMETERS",
     "CORRECTION_METHODS",
     "CURVE_ORIGINS",
     "AnalysisAction",
+    "Bootstrap",
+    "Bootstrap2",
+    "BootstrapRNGState",
+    "BootstrapResult",
+    "Comprobacion",
     "CorrectedCurveData",
     "CorrectionCalculationError",
     "CorrectionError",
@@ -1991,6 +2654,17 @@ __all__ = [
     "ExtrapolatedCurve",
     "Float64Array",
     "KStrategy",
+    "LEGACY_BOOTSTRAP_DEFAULT_SEED",
+    "LEGACY_BOOTSTRAP_EXTRAPOLATION_HIGH_POINTS",
+    "LEGACY_BOOTSTRAP_EXTRAPOLATION_LOW_POINTS",
+    "LEGACY_BOOTSTRAP_MIN_CURVE_POINTS",
+    "LEGACY_BOOTSTRAP_SAMPLES",
+    "LEGACY_BOOTSTRAP_SUBSAMPLE_SIZE",
+    "LEGACY_BOOTSTRAP_TRIM_PROPORTION",
+    "LEGACY_COMPROBACION_CONFIDENCE_QUANTILE",
+    "LEGACY_COMPROBACION_DF",
+    "LEGACY_COMPROBACION_N",
+    "LEGACY_COMPROBACION_TOLERANCE_RATIO",
     "LEGACY_EXTRAPOLATION_HIGH_POINTS",
     "LEGACY_EXTRAPOLATION_LOW_POINTS",
     "LEGACY_KS_SHAPE_WARNING_THRESHOLD",
@@ -2017,6 +2691,7 @@ __all__ = [
     "REPRESENTATIVE_CURVE_ENABLED_CODE",
     "REPRESENTATIVE_CURVE_IDEAL_RECOMMENDED",
     "REPRESENTATIVE_CURVE_MIN_RECOMMENDED",
+    "RepresentativeBootstrapResult",
     "RepresentativeCurveState",
     "RepresentativeCurveStatus",
     "RepresentativeCurveSwitchInput",
@@ -2042,6 +2717,7 @@ __all__ = [
     "minimos",
     "minimos_s",
     "resolve_representative_curve_switch",
+    "run_bootstrap",
     "run_correction",
     "select_correction_table",
 ]
