@@ -2,9 +2,11 @@
 
 import ast
 import io
+import os
 import warnings
 import zipfile
 from collections.abc import Sequence
+from hashlib import file_digest
 from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape
@@ -49,12 +51,18 @@ from sunergy.correction import (
     run_correction,
     select_correction_table,
 )
-from sunergy.iv import prepare_correction_chain, simulate_iv_for_correction
+from sunergy.iv import IVError, prepare_correction_chain, simulate_iv_for_correction
 from sunergy.measurements import (
     INFO_LEGACY_COLUMNS,
+    MEASUREMENTS_BOOK_ENV_VAR,
+    USER_SAME_MODULE_CONFIRMATION,
+    LoadedMeasurementBook,
     MeasuredCurve,
+    MeasurementBookError,
     PlateIdentityError,
+    load_measurement_book,
     load_measurement_book_bytes,
+    resolve_measurement_book_path,
 )
 from sunergy.plate import ManualPlateInput, build_manual_plate, build_preset_plate
 
@@ -250,7 +258,9 @@ def _realistic_curve(
     )
 
 
-def _synthetic_measurement_book(placa: Placa, *, count: int = 3) -> tuple[Any, list[MeasuredCurve]]:
+def _synthetic_measurement_book(
+    placa: Placa, *, count: int = 3, module_identity: str | None = "MOD-TEST"
+) -> tuple[LoadedMeasurementBook, list[MeasuredCurve]]:
     conditions = [
         (920.0, 44.0, 46.0, 0.992, 0.985),
         (860.0, 48.0, 50.0, 0.988, 0.980),
@@ -290,7 +300,7 @@ def _synthetic_measurement_book(placa: Placa, *, count: int = 3) -> tuple[Any, l
                 geff,
                 t1,
                 t2,
-                "MOD-TEST",
+                module_identity,
             ]
         )
 
@@ -303,7 +313,7 @@ def _synthetic_measurement_book(placa: Placa, *, count: int = 3) -> tuple[Any, l
         )
         sheets.append((curve.sheet_name, curve_rows))
     raw = _build_xlsx_bytes(sheets)
-    book = load_measurement_book_bytes(raw, module_identity="MOD-TEST")
+    book = load_measurement_book_bytes(raw)
     return book, curves
 
 
@@ -731,6 +741,97 @@ def test_table_selection_and_representative_curve_switch() -> None:
     assert res_med.select_table("Med_i").table.empty
 
 
+def test_run_correction_on_local_measurements() -> None:
+    """Opt in with a workbook and independently documented R-04 identifiers."""
+    book_path = resolve_measurement_book_path()
+    if book_path is None:
+        pytest.skip(f"{MEASUREMENTS_BOOK_ENV_VAR} is not set; local measurement workbook required")
+
+    try:
+        with book_path.open("rb") as workbook_file:
+            expected_sha256 = file_digest(workbook_file, "sha256").hexdigest()
+        book = load_measurement_book(book_path, expected_sha256=expected_sha256)
+        if book.module_identity is None:
+            book_identity = os.environ.get("SUNERGY_MEASUREMENTS_BOOK_IDENTITY", "").strip()
+            if not book_identity:
+                pytest.skip(
+                    "Workbook lacks module identity; set SUNERGY_MEASUREMENTS_BOOK_IDENTITY"
+                )
+            book = load_measurement_book_bytes(
+                book.raw_bytes,
+                module_identity=book_identity,
+                expected_sha256=expected_sha256,
+                source_path=book_path,
+            )
+    except (FileNotFoundError, PermissionError):
+        pytest.skip(f"{MEASUREMENTS_BOOK_ENV_VAR} is missing or unreadable")
+    except MeasurementBookError as error:
+        pytest.fail(f"Local workbook could not be loaded ({type(error).__name__})", pytrace=False)
+
+    # This ID belongs to the preset's actual nameplate, independently of the workbook.
+    plate_identity = os.environ.get("SUNERGY_MEASUREMENTS_PLATE_IDENTITY", "").strip()
+    if not plate_identity:
+        pytest.skip("Set SUNERGY_MEASUREMENTS_PLATE_IDENTITY for the Prueba(Temixco) nameplate")
+
+    try:
+        chain = prepare_correction_chain(
+            build_preset_plate(),
+            measurement_book=book,
+            plate_identity=plate_identity,
+            require_explicit_identity=True,
+        )
+    except (IVError, PlateIdentityError) as error:
+        pytest.fail(f"Local R-04 correction chain rejected ({type(error).__name__})", pytrace=False)
+
+    identity = chain.identity_validation
+    identity_verified = (
+        identity is not None and identity.verified_against_plate and identity.compared_curves > 0
+    )
+    assert identity_verified, "R-04 must verify the module against the preset nameplate"
+
+    curve_count = len(book.curves)
+    assert curve_count > 0
+    for method in CORRECTION_METHODS:
+        try:
+            result = run_correction(chain=chain, method=method, analysis_action="Medidos")
+        except (CorrectionCalculationError, CorrectionValidationError) as error:
+            pytest.fail(
+                f"{method} failed on local measured curves ({type(error).__name__})", pytrace=False
+            )
+
+        provenance_matches = result.measurement_book_sha256 == expected_sha256
+        assert provenance_matches, f"{method} lost workbook provenance"
+        result_count = len(result.measured_results)
+        table_rows = len(result.primary_table())
+        assert result_count == table_rows == curve_count
+        for measured, corrected in zip(book.curves, result.measured_results, strict=True):
+            matches_curve = (
+                corrected.origin == "measured" and corrected.curve_id == measured.curve_id
+            )
+            assert matches_curve, f"{method} changed measured curve identity or order"
+            points = corrected.corrected_dataframe().to_numpy()
+            has_finite_points = points.size > 0 and bool(np.isfinite(points).all())
+            assert has_finite_points, f"{method} must produce finite corrected I–V points"
+
+
+def test_run_correction_requires_confirmation_for_missing_identity() -> None:
+    placa = build_preset_plate()
+    book, _ = _synthetic_measurement_book(placa, count=2, module_identity=None)
+    assert book.module_identity is None
+
+    with pytest.raises(PlateIdentityError, match=USER_SAME_MODULE_CONFIRMATION):
+        run_correction(placa=placa, measurement_book=book)
+
+    result = run_correction(
+        placa=placa,
+        measurement_book=book,
+        user_confirmation=USER_SAME_MODULE_CONFIRMATION,
+    )
+    assert result.measurement_book_sha256 == book.sha256
+    assert len(result.measured_results) == len(book.curves)
+    assert not result.primary_table().empty
+
+
 def test_correction_validation_and_r04_errors() -> None:
     placa = build_preset_plate()
     book, _ = _synthetic_measurement_book(placa, count=2)
@@ -750,11 +851,12 @@ def test_correction_validation_and_r04_errors() -> None:
             cell_type="monoSi",
         )
     )
-    with pytest.raises(PlateIdentityError):
+    with pytest.raises(PlateIdentityError, match="do not match Placa nameplate"):
         run_correction(
             placa=wrong_placa,
             measurement_book=book,
             plate_identity="MOD-TEST",
+            user_confirmation=USER_SAME_MODULE_CONFIRMATION,
         )
 
     with pytest.raises(CorrectionValidationError):
@@ -775,6 +877,7 @@ def test_correction_validation_and_r04_errors() -> None:
         run_correction(
             placa=placa,
             measurement_book=book,
+            plate_identity="MOD-TEST",
             reference_irradiance_w_m2=1000.0,
         )
     with pytest.raises(CorrectionValidationError):

@@ -13,6 +13,10 @@ dependencies = [
   "pyyaml>=6,<7",
   "tzdata>=2025.1",
   "uvicorn>=0.34,<1",
+  "dash",
+  "plotly",
+  "dash-bootstrap-components",
+  "dash-leaflet",
   # Compatibility dependencies are pinned to the independently captured environment.
   "pvlib==0.13.1",
   "NREL-PySAM==7.1.0",
@@ -38,7 +42,7 @@ packages = ["backend/src/sunergy"]
 include = ["/backend/src", "/pyproject.toml", "/README.md", "/uv.lock"]
 
 [tool.pytest.ini_options]
-testpaths = ["backend/tests"]
+testpaths = ["backend/tests", "frontend_dash/tests"]
 addopts = "-ra"
 
 [tool.ruff]

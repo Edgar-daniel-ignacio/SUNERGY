@@ -1,0 +1,259 @@
+{
+  "kind": "capture",
+  "capture_id": "legacy-mvp-s8-temixco-v1",
+  "captured_at": "2026-12-10T02:00:05.800102+00:00",
+  "source_revision": "c81567e9e5ebfc2e37edd4a27d1054949dd64709",
+  "source_files": [
+    {
+      "path": "legacy/Input_File_DIV_Mac_Informe.py",
+      "sha256": "4c4ed36d0f8d1cd4cecfd1794ce0b99803aa8470bb0a7f3c096b992967d6702c",
+      "provenance": "Frozen legacy definitions loaded by AST"
+    },
+    {
+      "path": "legacy/GIU_Final_Presetacion.py",
+      "sha256": "5dc146f6a9aea9c38a5a211f9cea9a83296b18677b52e496c55eacf7769f58a0",
+      "provenance": "Frozen legacy definitions loaded by AST"
+    }
+  ],
+  "entrypoint": "GIU_Final_Presetacion.py callbacks Data_Base_selector, Graph_filter, update_graph, Voltaje_Corriente_Selector (selection [1], SELEC, PE)",
+  "python_version": "3.12.12",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "dependencies": {
+    "pandas": "2.3.3",
+    "numpy": "2.3.4",
+    "scipy": "1.16.3",
+    "plotly": "7.2.0",
+    "dash": "4.5.2",
+    "dash-bootstrap-components": "2.0.4"
+  },
+  "dependency_lock": {
+    "path": "uv.lock",
+    "sha256": "8d239eb086c6c3fe921785f7396f1f12554902bbd0147180f60fe46025bb92c1",
+    "provenance": "SUNERGY validation lock; capture runtime package versions recorded above"
+  },
+  "inputs": [
+    {
+      "path": "tests/fixtures/legacy/mvp/meta.json",
+      "sha256": "6d5eff201a4e0195e7601e0f491a309183518250f51877b818fad39f5101bb46",
+      "provenance": "F0-003 source and upstream capture provenance"
+    },
+    {
+      "path": "tests/fixtures/legacy/mvp/PE_2019_8760.csv",
+      "sha256": "487ba78017900eba084c9972c7f7145e73cbdc43b24a89c50c3c68a1932e88d0",
+      "provenance": "S4 Temixco F0-003 hourly PE output"
+    },
+    {
+      "path": "tests/fixtures/legacy/tmy/raw/tmy.csv",
+      "sha256": "1dad22fcde932a1cbc8b8f282feaf12fa8c4053dc835f332b85b9e220a980567",
+      "provenance": "Frozen NSRDB PSM4 TMY weather baseline for Temixco"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "tests/fixtures/legacy/s8/cluster_graph_Pmax_F.json",
+      "sha256": "bd078a0d97d15faf57cf23faf906ceda6183f8b05f9cb0681e3a5cf7a34a3b54",
+      "provenance": "S8 legacy callback output"
+    },
+    {
+      "path": "tests/fixtures/legacy/s8/cluster_graph_T_Feinman.json",
+      "sha256": "de24332cd14bfe4c8fe8462ec579454cb0bd4920cb22ae12776886e275c08400",
+      "provenance": "S8 legacy callback output"
+    },
+    {
+      "path": "tests/fixtures/legacy/s8/histogram_dist_Pmax_F.json",
+      "sha256": "3d6655ebd46adde1ec2af7ffb9f800bc7bef7da1740271856372c831b761fd3c",
+      "provenance": "S8 legacy callback output"
+    },
+    {
+      "path": "tests/fixtures/legacy/s8/histogram_dist_T_Feinman.json",
+      "sha256": "36ff90c3e3a864e02b8904abe031df510ed06d9042cc05c462a66ca02a8158b1",
+      "provenance": "S8 legacy callback output"
+    },
+    {
+      "path": "tests/fixtures/legacy/s8/s8_controls.json",
+      "sha256": "5cc8fdc3735eee1f1756f3e7ea7fcfd9fd2a162c78670a40a1cc187945ad8f5c",
+      "provenance": "S8 legacy callback output"
+    },
+    {
+      "path": "tests/fixtures/legacy/s8/volt_corr.json",
+      "sha256": "058902e8306dd4aa1d82961edff88fc48738e0050ec3023fdb586f789cf4a079",
+      "provenance": "S8 legacy callback output"
+    },
+    {
+      "path": "tests/fixtures/legacy/s8/volt_corr2.json",
+      "sha256": "574d67df2e7b17bd453d4cb26a3cad70a1e222ff59af0f3a36634dd83b562741",
+      "provenance": "S8 legacy callback output"
+    }
+  ],
+  "catalog_snapshot": null,
+  "weather_snapshot": {
+    "path": "tests/fixtures/legacy/mvp/g_2019_8760.csv",
+    "sha256": "439b366b564b21860e6afd89f66771b3f72cd68f55f89c205db6827c85f65ed4",
+    "provenance": "Legacy S1-S3 climate, POA, and Faiman output (g_2019_8760.csv)"
+  },
+  "measurement_snapshot": null,
+  "units_and_coefficients": {
+    "Poa_global": "W/m2",
+    "Gamma_F": "V^2",
+    "Isc0_F": "A",
+    "Voc_F": "V",
+    "Imax_F": "A",
+    "Vmax_F": "V",
+    "Pmax_F": "W",
+    "T_Feinman": "degC",
+    "AF": "V",
+    "Time": "ISO-8601 fixed-offset timestamp (Etc/GMT+6 / -06:00)"
+  },
+  "time_convention": "NSRDB local standard time, fixed offset (Etc/GMT+6 / -06:00), 8760 hourly rows",
+  "model_solver_grid": {
+    "wrapper": {
+      "path": "scripts/capture/capture_s8.py",
+      "sha256": "37a692885aee6aebdeea29fc25f64515ab06be384f8291a9a2aa87db7f2c022b",
+      "provenance": "AST S8 legacy callback runner"
+    },
+    "mvp_configuration": {
+      "module_preset": "Prueba(Temixco)",
+      "latitude": 18.84045,
+      "longitude": -99.23625,
+      "thermal_model": "Feinman",
+      "orientation_mode": "specific_position",
+      "tilt_deg": 18.84045,
+      "azimuth_deg": 180,
+      "weather_year": "tmy"
+    },
+    "thermal_selection": [
+      1
+    ],
+    "month_range_inclusive": [
+      1,
+      12
+    ],
+    "year_label": "Año 2019 [Horas: 8760]",
+    "module_mode": "SELEC",
+    "modules": 1,
+    "captured_columns": [
+      "Pmax_F",
+      "T_Feinman"
+    ],
+    "dom_render_captured": false,
+    "output_shapes": {
+      "cluster_graph_Pmax_F.json": {
+        "traces": [
+          {
+            "type": "scatter",
+            "name": "Pmax_F([Año 2019 [Horas: 8760]])",
+            "mode": "markers",
+            "x_points": 4407,
+            "y_points": 4407
+          }
+        ]
+      },
+      "histogram_dist_Pmax_F.json": {
+        "traces": [
+          {
+            "type": "histogram",
+            "name": "Pmax_F",
+            "mode": null,
+            "x_points": 4407,
+            "y_points": 0
+          },
+          {
+            "type": "box",
+            "name": "Pmax_F",
+            "mode": null,
+            "x_points": 4407,
+            "y_points": 0
+          }
+        ]
+      },
+      "cluster_graph_T_Feinman.json": {
+        "traces": [
+          {
+            "type": "scatter",
+            "name": "T_Feinman([Año 2019 [Horas: 8760]])",
+            "mode": "markers",
+            "x_points": 8760,
+            "y_points": 8760
+          }
+        ]
+      },
+      "histogram_dist_T_Feinman.json": {
+        "traces": [
+          {
+            "type": "histogram",
+            "name": "T_Feinman",
+            "mode": null,
+            "x_points": 4407,
+            "y_points": 0
+          },
+          {
+            "type": "box",
+            "name": "T_Feinman",
+            "mode": null,
+            "x_points": 4407,
+            "y_points": 0
+          }
+        ]
+      },
+      "volt_corr.json": {
+        "traces": [
+          {
+            "type": "scattergl",
+            "name": "",
+            "mode": "markers",
+            "x_points": 4407,
+            "y_points": 4407
+          },
+          {
+            "type": "box",
+            "name": "",
+            "mode": null,
+            "x_points": 4407,
+            "y_points": 0
+          },
+          {
+            "type": "scattergl",
+            "name": "",
+            "mode": "markers",
+            "x_points": 4407,
+            "y_points": 4407
+          },
+          {
+            "type": "scatter",
+            "name": null,
+            "mode": "markers+text",
+            "x_points": 1,
+            "y_points": 1
+          },
+          {
+            "type": "scatter",
+            "name": null,
+            "mode": "markers+text",
+            "x_points": 1,
+            "y_points": 1
+          }
+        ]
+      },
+      "volt_corr2.json": {
+        "traces": []
+      },
+      "s8_controls.json": {
+        "column_count": 9,
+        "year_options_count": 1,
+        "vi_year_options_count": 1
+      }
+    }
+  },
+  "random_seed": 0,
+  "randomness_notes": "random.seed(0) sets marker opacity=random.uniform(0.5, 1) in legacy update_graph; all plotted x/y coordinates, histogram values, and dropdown options are deterministic.",
+  "capture_method": "AST load of hash-checked frozen legacy S8 callback bodies without decorators, Dash server startup, network, secrets, or browser DOM; serialize returned control states and Plotly figures.",
+  "tolerances": {
+    "artifact_integrity": {
+      "unit": "byte",
+      "absolute": 0,
+      "relative": 0,
+      "rationale": "Compare repeat captures byte for byte in the same runtime."
+    }
+  },
+  "review_status": "Independent cross-arm review pending; S8 screen tolerances remain pending in docs/tolerancias.md and browser DOM render is not captured."
+}

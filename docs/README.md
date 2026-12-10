@@ -13,6 +13,33 @@ This catalogue gives each document one purpose. Repository policy
 belongs to [AGENTS.md](../AGENTS.md); this frontmatter and the chapter metadata
 help select context. They do not approve assumptions or override instructions.
 
+## Recorrido de lectura
+
+1. Empieza por el [README de SUNERGY](../README.md) para ejecutar Temixco con el
+   CSV TMY versionado y ubicar las etapas del motor.
+2. Sigue el [mapa de controles F3-002](mapas/f3-002-controles-legacy.md) para
+   localizar cada control de la GIU, su etapa S0–S8 y su equivalente en Dash o
+   Python. El mapa incluye notas de la etapa inicial del corte.
+3. Consulta [Implicaciones](implicaciones.md), en especial `F2-MVP`, `S8` y
+   `F3-002-DOM`, para los dictámenes acotados, la captura de callbacks legacy
+   y la comprobación de la interfaz nueva en Chromium.
+4. Para una pregunta concreta, sigue las rutas de cobertura, reproducción o
+   ciencia de la tabla de documentos mantenidos.
+5. Para el PR, consulta el [estado reproducible](implicaciones.md#estado-reproducible-del-pr) con las pruebas focales de CEC y S7 y las capturas independientes pendientes.
+
+## Qué está probado y qué queda pendiente
+
+| Alcance | Probado | Pendiente |
+|---|---|---|
+| **MVP Temixco** | **APTO** en el alcance documentado de un módulo, TMY a 60 min, Faiman y `PE` sin corrección. Reproducción acotada S0–S6, comparación offline de callbacks S8 y comprobación local de la UI nueva en Chromium. | S8 legacy cuenta con una referencia de callbacks obtenida por AST. La captura de su DOM queda fuera de esa evidencia y el criterio `S8 · Pantalla` sigue pendiente en la tabla de tolerancias. |
+| **CEC de dos módulos** | El mapa registra selección de dos placas y entradas independientes para el segundo módulo en las ramas correspondientes de Dash. | **Bajo prueba.** Paridad numérica de dos módulos en S4–S6 y cobertura de variantes fuera del MVP, incluidas `VE` y `CI`. |
+| **Ampliación S7** | El mapa registra el cableado opcional de mediciones, corrección M2/M2N y Bootstrap. | **Bajo prueba.** Comparación contra el libro real de 30 curvas y verificación del alcance ampliado. |
+| **Ciencia y evaluación empírica** | La cobertura describe qué entradas, ramas y salidas se han ejecutado o comparado contra GIU. | La validez de ecuaciones, supuestos y resultados frente a mediciones se evalúa por separado. |
+
+[Registro del MVP y comprobaciones de S8](implicaciones.md) ·
+[Mapa de controles y brechas](mapas/f3-002-controles-legacy.md) ·
+[Evidencia y procedencia científica](evidence.md).
+
 ## Maintained context
 
 | Question | Read | Unique responsibility and boundary |

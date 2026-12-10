@@ -156,7 +156,7 @@ Si alguna de estas se rompe, el código vuelve a la forma actual en tres meses:
   (¿se reproduce el comportamiento actual o se corrige?). Reproducir un bug es legítimo para mantener
   paridad; corregirlo también, pero **explícito y documentado**.
 - No migra a FastAPI/Next. Ese es el paso siguiente, y será barato si estos módulos no importan Dash.
-- No elimina la interfaz ni cambia el flujo de pantallas.
+- No elimina la interfaz ni cambia el flujo de pantallas. *(Nota: la regla «no cambia el flujo de pantallas» queda superada por la decisión de Edgar del 2026-12-03 en [`PLAN.md`](../../PLAN.md): la pantalla nueva no tiene que parecerse a la del legacy en disposición, navegación ni conexión de controles; lo que se conserva es la capacidad y la paridad de entradas y salidas.)*
 
 ---
 

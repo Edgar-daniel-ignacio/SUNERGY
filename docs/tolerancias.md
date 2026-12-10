@@ -3,7 +3,7 @@ title: Tolerancias de paridad con el legacy
 role: Criterios aprobados con manifiesto y evidencia provisional pendiente de captura F0
 retrieve_when: Al preparar o cerrar una comparación de paridad
 read_scope: Bloque de tolerancias aprobadas, bloque provisional de Fase 0 y reglas de comparación y registro
-authority: Aprobación del dueño del 2026-12-02 para las capturas con manifiesto; aprobación del 2026-12-03 para los márgenes derivados con peor caso medido (ver §Aprobación del dueño); magnitudes sin manifiesto pendientes de Fase 0
+authority: Aprobación del dueño del 2026-12-02 para las capturas con manifiesto; aprobación del 2026-12-03 para los márgenes derivados con peor caso medido (ver §Aprobación del dueño); firma acotada de Edgar del 2026-12-10 para S5 S0→S5 (Voc, Potencia, Vm); magnitudes sin manifiesto pendientes de Fase 0
 verify: Contrastar cada fila con su manifiesto o captura, las versiones fijadas y el alcance declarado
 ---
 
@@ -178,8 +178,8 @@ campos; `resume_IV.csv`: 5 filas × 8 columnas = 40 campos):
 | S5 · `resume_IV.csv` · `Condiciones` (rótulos y orden) | Igualdad exacta (5/5 filas) | Reproducción literal del orden y rótulos heredados (incluyendo `B-05` `"Temperatura Minima"`) | `5/5` rótulos exactos en el mismo orden. | 2026-12-03 |
 | S5 · `resume_IV.csv` · `Geff` (`W/m²`) | `rtol = 1e-13`, `atol = 0.0` (peor caso medido `1.1591e-16` relativo / `1.1369e-13` W/m²; margen `1e-13`, ≈860× el peor medido y ≈60× la propagación CI de `S2 POA`) | Reutiliza el criterio S2/S4 `Poa_global`; 1 ULP al releer `g_2019_8760.csv` en legacy sin `round_trip` y ruido `float64` multiplataforma de `S2 POA`; desde `PE_2019_8760.csv` con `round_trip` coincide a `0` | Peor caso medido en `S0 → S5`: fila 3 (`Temperatura maxima`, `2019-01-07 12:30:00-06:00`), `cand = 980.7964383061843`, `ref = 980.7964383061844`, `abs = 1.1368683772161603e-13`, `rel = 1.159127758640222e-16`, `non_finite = 0`. | 2026-12-03 |
 | S5 · `resume_IV.csv` · `Tcell` (`°C`) | `rtol = 1e-12`, `atol = 1e-12` | Tolerancia aprobada de S3 Faiman en manifiesto térmico | `max_abs = 0.0`, `max_rel = 0.0` en `S0 → S5` y en `PE_2019_8760.csv → S5` (`non_finite = 0`). | 2026-12-03 |
-| S5 · `resume_IV.csv` · `Voc`, `Isc`, `Im` (`V`, `A`, `A`) | `rtol = 1e-13`, `atol = 0.0` | Conserva el margen original frente a la posible propagación de 1 ULP en `S2 POA`. | En macOS arm64, `max_abs = 0.0`, `max_rel = 0.0` en las 5 filas de cada columna (`non_finite = 0`) en `S0 → S5` y en `PE_2019_8760.csv → S5`. | 2026-12-03 |
-| S5 · `resume_IV.csv` · `Potencia` (W), `Vm` (V) | `rtol = 6e-12`, `atol = 0.0` (antes `rtol = 1e-13`) | Margen de ≈2.20× el peor error relativo reportado en CI Ubuntu. | Desviaciones en la fila 0 de `S0 → S5`, detalladas abajo. La cadena aislada desde `PE_2019_8760.csv` exige igualdad exacta. | 2026-12-03 |
+| S5 · `resume_IV.csv` · `Isc`, `Im` (`A`) | `rtol = 1e-13`, `atol = 0.0` | Conserva el margen original frente a la posible propagación de 1 ULP en `S2 POA` (no ampliado). | En macOS arm64, `max_abs = 0.0`, `max_rel = 0.0` en las 5 filas de cada columna (`non_finite = 0`) en `S0 → S5` y en `PE_2019_8760.csv → S5`. | 2026-12-03 |
+| S5 · `resume_IV.csv` · `Voc` (V), `Potencia` (W), `Vm` (V) | `rtol = 7e-11`, `atol = 0.0` (solo `S0 → S5` caso MVP medido; `2026-12-03`: `1e-13` en `Voc`, `6e-12` en `Potencia`/`Vm`) | Firma acotada de Edgar (2026-12-10, relay `20261210-105433-6316`): ≈2.11× el peor error relativo medido en dos corridas (`3.3098503e-11`). No amplía otras magnitudes ni la comparación aislada. | Peor relativo medido en dos corridas para el caso MVP `S0 → S5`: `3.3098503e-11` (relay `20261210-105433-6316`). Se conserva debajo la medición histórica del run Ubuntu `47100668494` (`2026-12-03`, fila 0). La cadena aislada desde `PE_2019_8760.csv` exige igualdad exacta (`0 / 0`). | 2026-12-10 |
 
 Run de Ubuntu `47100668494`, cifras reportadas en el encargo para la fila 0 (`Potencia Maxima`):
 
@@ -188,14 +188,19 @@ Run de Ubuntu `47100668494`, cifras reportadas en el encargo para la fila 0 (`Po
 | `Potencia` | `231.27719597563117` W | `231.27719597626168` W | `6.305072020040825e-10` W | `2.7261970180094964e-12` |
 | `Vm` | `24.986924019587278` V | `24.986924019655397` V | `6.8119732077320805e-11` V | `2.726215200547933e-12` |
 
-Con `atol=0`, se calcula `abs(candidato - referencia) / abs(referencia)`. Dos veces el mayor
-cociente reportado da `5.452430401095866e-12`. Redondear hacia arriba a una cifra significativa
-da `6e-12` (≈2.20×), con el mismo margen relativo para las dos salidas del punto de máxima potencia.
-La deriva de `fit_cec_sam` descrita en S4 se propaga a estas magnitudes.
+Con `atol=0`, se calcula `abs(candidato - referencia) / abs(referencia)`. En 2026-12-03,
+dos veces el mayor cociente reportado en Ubuntu `47100668494` (`5.452430401095866e-12`) dio
+`6e-12` (≈2.20×) para `Potencia` y `Vm`. Posteriormente, con el máximo relativo medido de
+`3.3098503e-11` en dos corridas (relay `20261210-105433-6316`), Edgar aprobó el `2026-12-10` la
+firma acotada `rtol = 7e-11`, `atol = 0.0` (`2 × 3.3098503e-11 = 6.6197006e-11`, redondeado a
+`7e-11`, ≈2.11×) **exclusivamente** para `Voc`, `Potencia` y `Vm` de S5 en `S0 → S5` (caso MVP
+medido). La deriva de `fit_cec_sam` descrita en S4 se propaga a estas magnitudes.
 
-#to-review #to-review-fase2 — El nuevo límite de `Potencia` y `Vm` aplica a `S0 → S5`.
-La revisión cruzada de los criterios provisionales de S5 sigue pendiente. Los metadatos de S5
-fijan la integridad de los archivos por bytes.
+#to-review #to-review-fase2 — El límite aprobado (`rtol = 7e-11`, `atol = 0.0`, `2026-12-10`) aplica
+solo a `Voc`, `Potencia` y `Vm` en `S0 → S5` (caso MVP medido); no amplía `Isc`, `Im`, `Geff`,
+`Tcell`, `resume_df.csv` ni la comparación aislada `PE_2019_8760.csv → S5`. La revisión cruzada de
+los criterios provisionales de S5 sigue pendiente y no implica `APTO F2`. Los metadatos de S5 fijan
+la integridad de los archivos por bytes.
 
 ### S6 · Curva PE del MVP — residuo de un diodo sobre la captura (provisional)
 
@@ -211,6 +216,29 @@ Redondear hacia arriba a una cifra significativa da el nuevo límite absoluto
 a los puntos capturados. La ruta aislada `S5 → S6` vuelve a calcular `fit_cec_sam` y usa los mismos
 límites por magnitud que `S0 → S6` para los 500 pares `(V, I)`, en lugar de exigir además igualdad
 exacta de coordenadas. La tabla PE redondeada sigue exigiendo igualdad exacta.
+
+### S5/S6 · Evidencia de sensibilidad por barrido de `a_ref_v` (no criterio)
+
+Método: `backend/tests/parity/test_a_ref_sweep.py` (prueba de sensibilidad, no de paridad ni
+criterio de tolerancia) perturba `a_ref_v` de `fit_cec_sam` en ±1e-9 relativo con 21 puntos y
+registra la desviación máxima frente a la captura (S5 relativa, S6 absoluta).
+Medición ejecutada por el dueño (sin sandbox). **Esta tabla queda únicamente como evidencia de
+sensibilidad y no constituye un criterio aplicado**: en S5 rige la firma acotada de Edgar
+(`2026-12-10`, `rtol = 7e-11, atol = 0.0` solo para `Voc`, `Potencia`, `Vm` en `S0 → S5`) y en S6
+rigen los márgenes vigentes de `028806c` (`2026-12-03`).
+
+| Etapa | Magnitud | Peor medido | Estimación 2× (solo evidencia, no criterio) |
+|---|---|---:|---:|
+| S5 | `Voc`, `Potencia`, `Vm` | rel `6.450e-11` | `2e-10` (no aplicada) |
+| S5 | `Isc`, `Im` | `0` | `1e-13` |
+| S6 | curva V (`dV`) | abs `3.622e-08` | `8e-8` (no aplicada) |
+| S6 | curva I (`dI`) | abs `2.848e-09` | `6e-9` (no aplicada) |
+| S6 | `v_mp` (`dV_mp`) | abs `3.632e-07` | `8e-7` (no aplicada) |
+| S6 | `i_mp` (`dI_mp`) | abs `1.417e-07` | `3e-7` (no aplicada) |
+| S6 | `p_mp` (`dP_mp`) | abs `2.684e-07` | `6e-7` (no aplicada) |
+
+#to-review-fase2 — Evidencia de sensibilidad del barrido de `a_ref_v` conservada sin aplicación
+como criterio; la paridad activa usa los límites aprobados de S5 (`2026-12-10`) y S6 (`2026-12-03`).
 
 ## Regla de no finitos
 
@@ -249,6 +277,16 @@ documenta este fichero, con estas condiciones:
 **Lo que esta aprobación no significa:** no dice que la física sea correcta, ni que el resultado sea
 utilizable en producción. Dice que dos ejecuciones del mismo cálculo, una por el legacy y otra por el código
 nuevo, no deben diferir más de lo que la aritmética de punto flotante explica.
+
+### Firma acotada de Edgar (2026-12-10)
+
+- **Fecha efectiva:** `2026-12-10` (relay `20261210-105433-6316`).
+- **Alcance estricto:** `rtol = 7e-11`, `atol = 0.0` **únicamente** para `Voc`, `Potencia` y `Vm` de
+  S5 (`resume_IV.csv`) en la cadena completa `S0 → S5` del caso MVP medido, a partir del máximo
+  relativo observado en dos corridas (`3.3098503e-11`).
+- **Exclusiones:** no amplía `Isc`, `Im`, `Geff`, `Tcell`, `resume_df.csv`, la comparación aislada
+  `PE_2019_8760.csv → S5` (que conserva igualdad exacta `0 / 0`), S4 ni S6. Queda sujeta a
+  `#to-review-fase2` y no declara `APTO F2`.
 
 ## Vigencia
 

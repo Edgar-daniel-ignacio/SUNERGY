@@ -8,8 +8,23 @@ hizo y dónde están las trampas, y se documenta como defecto cuando contradice 
 
 **Qué no se hace aquí.** No se corrige física ni matemática. Eso es la Parte II.
 
-**Interfaz.** Dash + Plotly son la interfaz activa de esta etapa. Next.js queda congelado, sin tocar.
-El motor científico **no puede importar** `dash` ni `plotly`; se verifica con comando.
+**Interfaz.** Dash + Plotly son la interfaz activa de esta etapa y viven en la carpeta nueva `frontend_dash/`.
+`frontend/` (Next.js) queda congelado e intacto. El motor científico **no puede importar** `dash` ni `plotly`;
+se verifica con comando.
+
+---
+
+## Lecturas obligatorias
+
+| Fichero | Qué resuelve |
+|---|---|
+| [`docs/legacy-refactorizacion/01-el-sistema-en-una-pagina.md`](docs/legacy-refactorizacion/01-el-sistema-en-una-pagina.md) | Mapa holístico del sistema legacy: estados `S0`–`S8`, dependencias, requisitos de arranque y límites del análisis. |
+| [`docs/legacy-refactorizacion/03-contratos.md`](docs/legacy-refactorizacion/03-contratos.md) | Contratos implícitos (`C-01` y siguientes) entre fronteras legacy: productores, consumidores, columnas y límites. |
+| [`docs/legacy-refactorizacion/04-inventario.md`](docs/legacy-refactorizacion/04-inventario.md) | Inventario AST de las 109 funciones legacy (`F-001`…) por estado (`S0`–`S8`), fichero, líneas y contrato. |
+| [`docs/legacy-refactorizacion/06-lo-que-esta-roto.md`](docs/legacy-refactorizacion/06-lo-que-esta-roto.md) | Trece hallazgos/defectos legacy (`B-01`–`B-13`), líneas, condiciones de fallo, efecto previsto y prioridad. |
+| [`docs/legacy-refactorizacion/09-refactor-propuesto.md`](docs/legacy-refactorizacion/09-refactor-propuesto.md) | Propuesta histórica de diseño por estado (`S0`–`S8`), cinco reglas estructurales y alcance (su regla sobre flujo de pantallas queda superada por la decisión del `2026-12-03`). |
+| [`docs/legacy-refactorizacion/10-decisiones-pendientes.md`](docs/legacy-refactorizacion/10-decisiones-pendientes.md) | Decisiones pendientes del modelo y contratos (`D-01`–`D-08`), opciones, consecuencias y estados que bloquean. |
+| [`docs/implicaciones.md`](docs/implicaciones.md) | Registro de lo que realmente cambió al sanear cada defecto (`B-`), si se reprodujo o corrigió, impacto y evidencia. |
 
 ---
 
@@ -25,9 +40,12 @@ El motor científico **no puede importar** `dash` ni `plotly`; se verifica con c
    Una configuración válida que falla **no cuenta** como ejecutable.
 5. Nadie audita su propio trabajo. Todo intento de auditoría, aprobado o rechazado, queda en el ledger.
 6. El disco no es un bus. La pantalla no calcula.
-7. **Refactor ≠ ciencia.** Defecto técnico (backend/frontend) se corrige. Defecto físico o matemático
-   se reproduce y se documenta. `B-06` es técnico: se corrige. `B-01`, `B-05`, `B-09` son físicos: se
-   reproducen.
+7. **Refactor ≠ ciencia.** La paridad se exige **solo** sobre salidas físicas y matemáticas (`IV_R`, tabla
+   resumen, `PE_`/`VE`, valores de placa). Todo defecto de software (UI, callbacks, filtros, cruces de
+   datos, `dtypes`, rutas, exportaciones, rótulos) se **corrige siempre** y nunca se reproduce; corregirlo
+   no rompe la paridad. `B-06`, `B-01` (indentación de callback), `B-05` (rótulos de texto) y `B-09`
+   (`dtype` pandas) **no son físicos**: son defectos de software y se corrigen. Lo único que se reproduce
+   sin corregir es la ecuación, la física y la matemática, y eso pasa a Parte II.
 
    **Qué es sanar el código (2026-12-03).** Esta fase busca software funcional con backend y frontend operativos, no corregir física ni matemáticas. Los defectos que se persiguen son de estructura: series que construyen una tabla y luego se realimentan en otra, dependencias que se muerden la cola, módulos que se llaman en círculo, datos reciclados sin procedencia, funciones duplicadas y flujos que se rompen. Un cambio de comportamiento físico **no** es defecto de esta fase: se documenta y se reproduce.
 
@@ -59,9 +77,12 @@ El legacy borra por patrón (`g_*.csv`, `PE_*.csv`, `PE2_*.csv`) en su directori
 
 ### Tolerancias
 
-Tabla provisional en `docs/tolerancias.md`, pendiente de aprobación. Principio: por magnitud, con
-`atol` y `rtol`, suelo absoluto cerca de cero y regla explícita para no finitos. **Ninguna casilla de
-paridad se marca sin esta tabla aprobada.**
+Tabla y reglas en `docs/tolerancias.md`. Principio: por magnitud, con `atol` y `rtol`, suelo absoluto
+cerca de cero y regla explícita para no finitos. Se mantiene la aprobación previa del dueño (2026-12-02
+para manifiestos capturados `S3` puntual e `IV_R`, y 2026-12-03 para los márgenes derivados del peor caso
+medido documentados con `#to-review-fase2`), **sin extender esa aprobación a márgenes nuevos o sin
+revisión cruzada** (como el barrido local `a_ref_v` de S5/S6 ni las filas `pendiente`). **Ninguna casilla
+de paridad `[P]` se marca sin margen aprobado para su magnitud.**
 
 **Decisión de Edgar, 2026-12-03, sobre la interfaz.** La pantalla nueva no tiene que parecerse a la del legacy. Lo que se conserva es la **capacidad**: las mismas tareas, con las mismas posibilidades y los mismos datos de entrada y salida. La disposición, la navegación y la forma de mostrar y conectar los controles pueden y deben mejorar. Por eso F3-002 no se acepta comparando píxeles ni rótulos: se acepta comprobando que cada operación del legacy tiene su equivalente y que produce el mismo dato. Esto **no relaja ninguna tolerancia numérica**: los CSV y las series se siguen comparando igual.
 
@@ -252,7 +273,8 @@ gamma; CI cubre `IV_CI`, `IV_CI2` y la ruta sin corrección. Ancla `GIU_Final_Pr
 `build` agy · audita codex astra. Clase: estructural.
 
 **F2-019 · Paridad PE · 2** — Depende de F2-018 y F0-003. Acepta si curva y tabla coinciden con la
-tolerancia aprobada, con rejilla, parámetros de ajuste y De Soto comparados por separado.
+tolerancia aprobada, con la rejilla comparada por separado; los parámetros de ajuste y De Soto quedan
+excluidos de Fase I por decisión del dueño (pasan a Fase II).
 `build` agy · audita codex astra. Clase: estructural.
 
 **F2-020 · VE, CI y simulación ejecutables · 2** — Depende de F2-018. Acepta si cada ruta llega a su
@@ -283,10 +305,14 @@ Depende de toda la Fase B. Acepta si una función recibe opciones, encadena S0�
 o fallo explícito, **sin Dash, sin disco, sin HTTP**, verificado con un test offline.
 `arch` agy neon-high · audita codex astra. Clase: conductual.
 
-**F3-002 · Pantalla Dash · 7** — Produce `frontend/` Dash que consume el caso de uso.
-Depende de F3-001. Acepta si no hay aritmética en callbacks, todos los controles del legacy están
-presentes, y los valores mostrados coinciden con la captura de pantalla del MVP — **no consigo misma**.
+**F3-002 · Pantalla Dash · 7** — Produce una carpeta **nueva** `frontend_dash/` para el Dash que consume el
+caso de uso; `frontend/` (Next.js) queda congelado e intacto y se declaran `dash`, `plotly`,
+`dash-bootstrap-components` y `dash-leaflet` en `pyproject.toml`. El motor científico **no puede importar**
+`dash` ni `plotly`. Depende de F3-001. Acepta si no hay aritmética en callbacks, todos los controles del
+legacy están presentes, y los valores mostrados coinciden con la captura de pantalla del MVP — **no
+consigo misma**.
 `build-agy` agy hydrogen-high · audita codex astra. Clase: conductual.
+- **Excepción de orden (`2026-12-10`, autorizada por Edgar):** se autoriza iniciar el primer corte vertical de `F3-002` (`frontend_dash/`, Dash+Plotly) antes de cerrar S5 Linux / barrido `a_ref_v`, con Fase B (`F2`) aún en dictamen histórico `NO APTO` (12/12) y antes de completar `F3-001`. **No cambia ningún criterio de aceptación:** siguen vigentes el cierre `APTO F2`, `F3-001` completo, las mismas tolerancias y la referencia independiente de pantalla legacy `S8` antes de aceptar paridad de `F3-002` (sin marcar `[E]` ni `[P]` antes de cumplir esos requisitos).
 
 **F3-003 · Cierre · 3** — Produce `docs/implicaciones.md` completo y dictamen cruzado.
 Depende de F3-002. `review` codex astra · audita agy hydrogen-high. Clase: estructural.
@@ -305,15 +331,32 @@ funciones de `pvlib` y ecuaciones del diodo en la versión original; su reproduc
 mejora del cálculo de `Rs`, pertenece a la **Fase II**.
 
 Consecuencia práctica: una tarea no se rechaza porque la captura no guarde un intermedio de ajuste. Se
-rechaza si difiere una salida, o si el código no produce la salida que el legacy producía.
+rechaza si difiere una salida, o si el código no produce la salida que el legacy producía. En `F2-019`,
+los parámetros de ajuste (`0/6` capturados en `s6/`) y De Soto (`0/25`) quedan excluidos de Fase I
+directamente por esta decisión del dueño, sin segunda ratificación.
 
 ## Cierre de fase
 
 - **Fase 0** cierra cuando el manifiesto valida, el replay funciona sin red y legacy sigue sellado.
 - **Fase A** cierra cuando el grafo tiene aristas, los contratos reconcilian y `mypy` está limpio.
-- **Fase B** cierra cuando las 24 tareas tienen los tres estados declarados y el MVP pasa paridad
-  en S0–S7.
+- **Fase B** cierra cuando las 24 tareas tienen sus estados declarados, el MVP pasa paridad en
+  S0–S7 y existe dictamen cruzado **APTO F2**.
 - **Fase C** cierra con dictamen del otro proveedor y `docs/implicaciones.md` sin huecos.
+
+**Checkpoint 2026-12-09 (sin cerrar gates ni iniciar F3):** Fase B (F2) tiene 24/24 implementadas, pero
+su dictamen histórico es **NO APTO (12/12, 2026-12-03)** y sigue **sin nuevo dictamen** tras tratar
+CEC/R-04 en `a46c6bc` y `Simu_Med` en `2fea6ee`. El `501` de `physics.py` / `/api/v1/module-iv` es
+**deliberado** (no declararlo resuelto ni inventar curva). Orden obligatorio antes de abrir Fase C:
+concluir evidencia y comparadores (incluido el barrido local `a_ref_v` S5/S6 sin extender la aprobación
+previa a márgenes nuevos, y resolver Ruff `I001`/`E501`), pasar `scripts/check_local.sh` y obtener nuevo
+dictamen **APTO F2**; después ejecutar
+`F3-001` > `F3-002` > `F3-003` **sin cambiar criterios**.
+
+**Excepción de orden 2026-12-10 (autorizada por Edgar para `F3-002`):** se autoriza iniciar `F3-002`
+(`frontend_dash/`, Dash+Plotly) antes de cerrar S5 Linux / barrido `a_ref_v` y con Fase B (`F2`) aún en
+dictamen histórico `NO APTO` (12/12). Esta excepción **no cambia ningún criterio de aceptación**: siguen
+vigentes el cierre **APTO F2**, `F3-001` completo, las mismas tolerancias y la captura/referencia
+independiente de pantalla legacy `S8` antes de aceptar paridad de `F3-002`.
 
 ---
 
