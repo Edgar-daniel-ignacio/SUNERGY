@@ -125,3 +125,7 @@ Python networking blocked. Review the resulting manifests and raw-output hashes
 against the same-platform references; timestamps and output paths vary. Never
 replace a fixed oracle merely because a modern comparison fails. These limited
 kernel captures do not recover the historical runtime or original measurements.
+
+## Mapa de documentación
+
+Consulta el [índice de documentación](docs/README.md) para ubicar el plan, las guías y la evidencia de reproducción.

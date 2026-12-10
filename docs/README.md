@@ -1,31 +1,22 @@
 ---
-title: Evidence catalogue and reading routes
-role: Catalogue of maintained context and original supporting evidence
-retrieve_when: Starting a backend task or locating the owner of a contextual claim
-read_scope: This catalogue, then the relevant document or original chapter only
-authority: Retrieval aid; does not establish runtime behavior, modeling approval, or scientific validity
-verify: Check linked owners, source identities, and current evidence before relying on a claim
+título: Mapa de documentación de SUNERGY
+función: Índice general de documentos y referencias del repositorio
+consultar_cuando: Al empezar una tarea o buscar quién mantiene un dato o contrato
+alcance_de_lectura: Este índice y los documentos directamente relacionados con la pregunta
+autoridad: Orienta la consulta de las fuentes, los contratos y las evidencias
+verificar: Contrastar las afirmaciones con el documento responsable, el código o la captura citada
 ---
 
-# Evidence catalogue
+# Mapa de documentación de SUNERGY
 
-This catalogue gives each document one purpose. Repository policy
-belongs to [AGENTS.md](../AGENTS.md); this frontmatter and the chapter metadata
-help select context. They do not approve assumptions or override instructions.
+## Si eres un agente, empieza aquí
 
-## Recorrido de lectura
+1. Lee [las reglas del repositorio](../AGENTS.md) y las instrucciones del encargo.
+2. Consulta el [plan vigente](../PLAN.md) y el [tablero](../KANBAN.md) para ubicar la fase, los criterios de salida y los bloqueos.
+3. Usa la tabla de **Documentos del proyecto** para elegir el documento responsable. Para una capacidad de la GIU, empieza por el [capítulo pertinente de la investigación original](legacy-refactorizacion/README.md) y sigue su [auditoría de cobertura](legacy_backend_coverage.md).
+4. Contrasta las afirmaciones que afecten al encargo con el código, los manifiestos o la evidencia original que cite ese documento. Para ejecutar el MVP y las comprobaciones, sigue el [README principal](../README.md).
 
-1. Empieza por el [README de SUNERGY](../README.md) para ejecutar Temixco con el
-   CSV TMY versionado y ubicar las etapas del motor.
-2. Sigue el [mapa de controles F3-002](mapas/f3-002-controles-legacy.md) para
-   localizar cada control de la GIU, su etapa S0–S8 y su equivalente en Dash o
-   Python. El mapa incluye notas de la etapa inicial del corte.
-3. Consulta [Implicaciones](implicaciones.md), en especial `F2-MVP`, `S8` y
-   `F3-002-DOM`, para los dictámenes acotados, la captura de callbacks legacy
-   y la comprobación de la interfaz nueva en Chromium.
-4. Para una pregunta concreta, sigue las rutas de cobertura, reproducción o
-   ciencia de la tabla de documentos mantenidos.
-5. Para el PR, consulta el [estado reproducible](implicaciones.md#estado-reproducible-del-pr) con las pruebas focales de CEC y S7 y las capturas independientes pendientes.
+Ningún documento nuevo se admite sin añadir a este índice su ruta y su propósito.
 
 ## Qué está probado y qué queda pendiente
 
@@ -40,55 +31,64 @@ help select context. They do not approve assumptions or override instructions.
 [Mapa de controles y brechas](mapas/f3-002-controles-legacy.md) ·
 [Evidencia y procedencia científica](evidence.md).
 
-## Maintained context
+## Documentos del proyecto
 
-| Question | Read | Unique responsibility and boundary |
-|---|---|---|
-| Where does a calculation, contract, source or setting belong? | [Architecture](architecture.md) | Current ownership and integration boundaries. It does not turn provisional interfaces or future designs into implemented models. |
-| What does a legacy capability do, and how thoroughly has it been reconciled? | [Legacy coverage and audit](legacy_backend_coverage.md) | Checked collaborator claims, source-to-modern mapping, reproduction coverage and gaps. It links the original inventory rather than replacing it. |
-| Which evidence supports a scientific or empirical claim? | [Evidence and provenance](evidence.md) | Source identity, availability, strength, reported campaign scope and conflicting accounts. It does not define model equations or prove empirical validity. |
-| What does a parameter or transformation mean? | [Assumptions](assumptions.md) | Named operation records: units, conditions, legacy interpretation, support, uncertainty and review status. A documented choice is not automatically an approved scientific default. |
-| How do inputs cross normalization, modeling and output boundaries? | [Flowcharts](flowcharts.md) | Transformation lineage and implemented, conditional or deferred paths. Diagram labels link to owning records; they are not a second specification. |
-| What must a numerical port preserve, and what evidence establishes agreement? | [Reproduction](reproduction.md) | Named preservation boundaries, capture provenance, comparison requirements and separate evidence gates. It does not equate compatibility with scientific or empirical acceptance. |
+El inventario omite entornos, dependencias, cachés, archivos locales ignorados, las guías de subdirectorio y `CLAUDE.md`.
 
-## Original legacy investigation
+| Ruta | Para qué sirve | Quién lo lee | Estado |
+|---|---|---|---|
+| [`README.md`](../README.md) | Presenta SUNERGY y explica cómo ejecutar Temixco y las comprobaciones. | persona nueva | vigente |
+| [`AGENTS.md`](../AGENTS.md) | Define las reglas de trabajo, los límites de edición y las comprobaciones por cambio. | agente | vigente |
+| [`PLAN.md`](../PLAN.md) | Fija el alcance de V1, las fases y sus criterios de salida. | agente | vigente |
+| [`KANBAN.md`](../KANBAN.md) | Registra avance, evidencias por tarea y bloqueos. | agente | vigente |
+| [`docs/README.md`](README.md) | Localiza la documentación, su público y su estado. | persona nueva | vigente |
+| [`docs/architecture.md`](architecture.md) | Asigna responsabilidades a módulos, contratos, configuración y artefactos. | mantenedor | vigente |
+| [`docs/assumptions.md`](assumptions.md) | Registra convenciones, unidades y decisiones de modelado por operación. | mantenedor | vigente |
+| [`docs/evidence.md`](evidence.md) | Ubica las fuentes científicas y empíricas y delimita lo que sustentan. | auditor | vigente |
+| [`docs/flowcharts.md`](flowcharts.md) | Traza cómo se transforman y transfieren los datos entre etapas. | mantenedor | vigente |
+| [`docs/implicaciones.md`](implicaciones.md) | Registra el efecto de los defectos y la evidencia de las comprobaciones. | auditor | vigente |
+| [`docs/legacy_backend_coverage.md`](legacy_backend_coverage.md) | Contrasta la investigación original con el código y delimita la cobertura del motor. | auditor | vigente |
+| [`docs/reproduction.md`](reproduction.md) | Define qué debe conservar una reproducción y cómo demostrarlo con capturas independientes. | auditor | vigente |
+| [`docs/tolerancias.md`](tolerancias.md) | Registra los umbrales de comparación por salida y su justificación. | auditor | vigente |
+| [`docs/mapas/discrepancias.md`](mapas/discrepancias.md) | Localiza diferencias entre la documentación original y el análisis AST del código. | auditor | vigente |
+| [`docs/mapas/f3-002-controles-legacy.md`](mapas/f3-002-controles-legacy.md) | Ubica cada control de la GIU por etapa y su equivalente en Dash o Python. | mantenedor | vigente |
+| [`docs/mapas/llamadas.json`](mapas/llamadas.json) | Registra el grafo estático de llamadas AST de los archivos Python de `legacy/`. | auditor | vigente |
+| [`docs/auditorias/2026-12-02-plan-agy.md`](auditorias/2026-12-02-plan-agy.md) | Conserva el dictamen de AGY sobre el plan del 2 de diciembre de 2026. | auditor | histórico |
+| [`docs/auditorias/2026-12-02-plan-codex.md`](auditorias/2026-12-02-plan-codex.md) | Conserva el dictamen de Codex sobre el plan del 2 de diciembre de 2026. | auditor | histórico |
+| [`docs/evidence/pv_physics_engine_evidence_summary_for_agent_research_equations_fixed.md`](evidence/pv_physics_engine_evidence_summary_for_agent_research_equations_fixed.md) | Preserva la síntesis secundaria suministrada sobre física fotovoltaica. | auditor | histórico |
+| [`plans/INDEX.md`](../plans/INDEX.md) | Remite al plan y al tablero vigentes desde la carpeta de planes puntuales. | mantenedor | interno |
+| [`plans/PLAN-capture-s5-s6.md`](../plans/PLAN-capture-s5-s6.md) | Registra el plan y los resultados de la captura S5–S6 de Temixco. | agente | histórico |
+| [`plans/PLAN-pe-cross-platform-tolerance.md`](../plans/PLAN-pe-cross-platform-tolerance.md) | Registra el análisis multiplataforma de tolerancias de PE. | agente | histórico |
+| [`legacy/README.md`](../legacy/README.md) | Identifica los archivos preservados de la aplicación original. | mantenedor | vigente |
+| [`tests/fixtures/README.md`](../tests/fixtures/README.md) | Explica el uso y la selección de referencias de regresión. | auditor | vigente |
+| [`tests/fixtures/legacy/thermal/README.md`](../tests/fixtures/legacy/thermal/README.md) | Describe la captura térmica, sus entradas y los límites de comparación. | auditor | vigente |
 
-The collaborator's [overview](legacy-refactorizacion/README.md) is
-the primary starting point for legacy functionality. Its chapter catalogue routes
-conventions, data history, implicit contracts, function inventory, defects, gaps,
-report mapping, proposals and pending decisions. Read the relevant chapter and
-the [reconciled findings](legacy_backend_coverage.md), then inspect the cited
-source or capture when the conclusion affects implementation.
+## Material de trabajo de los agentes
 
-Original author knowledge is valuable evidence of intent and system
-structure. Static source analysis, an executed result, a proposal, a human decision
-and scientific support establish different things. Reconciliation preserves those
-distinctions and flags conflicts; it does not replace the original account silently.
+| Ruta | Para qué sirve | Quién lo lee | Estado |
+|---|---|---|---|
+| [`.agents/`](../.agents/) | Agrupa guías de planes de ejecución (`.agents/PLANS.md`), planes históricos y habilidades de agente. | agente | interno |
+| [`.claude/skills/`](../.claude/skills/) | Reúne habilidades de herramientas (`ast-grep`, `marimo-notebook`, `marimo-pair`, `pydantic`). | agente | interno |
+| [`docs/legacy-refactorizacion/`](legacy-refactorizacion/README.md) | Conserva la investigación original de la GIU: 12 capítulos, índice y diagramas; enlaza a su README. | auditor | histórico |
 
-| Locator | Use | Limit |
-|---|---|---|
-| [Function/state index](legacy-refactorizacion/index.json) | Locate an S-state or F-function and its referenced C-contract IDs. Use the author's README to find contract/risk details in 03, defects in 06 and decisions in 10. | No B/D/R identifiers are enumerated. Status labels are static author classifications, qualified in 04; membership does not prove execution or coverage. |
-| [Original diagrams](legacy-refactorizacion/diagrams/) | Recover the author's data-flow, file/state and branch relationships. | Read each diagram's scope and the audit before treating a proposed or descriptive path as implemented modern behavior. |
+## Artefactos de referencia
 
-## Supporting artifacts
+- [`tests/fixtures/legacy`](../tests/fixtures/legacy/) reúne entradas, salidas de referencia y manifiestos para la comparación con la GIU. El [registro de capturas](../tests/fixtures/legacy/capture_status.json) identifica las fronteras cubiertas y su procedencia.
+- [`config/`](../config/) declara las [rutas de artefactos](../config/paths.yaml), las [fuentes](../config/sources.yaml) y las [dependencias fijadas para las capturas originales](../config/legacy-capture/requirements.txt).
+- [`scripts/capture/`](../scripts/capture/) y los ejecutores [I–V](../scripts/capture_legacy_iv.py), [térmico](../scripts/capture_legacy_thermal.py) y [placa manual](../scripts/capture_legacy_s0_insert.py) obtienen referencias del sistema original. Los manifiestos identifican los insumos y el alcance de cada ejecución.
+- El [índice de funciones y estados](legacy-refactorizacion/index.json) y los [diagramas originales](legacy-refactorizacion/diagrams/) permiten seguir los identificadores y flujos de la investigación.
+- La [procedencia de la síntesis](evidence/provenance.json) y el [inventario de fuentes originales](evidence/legacy_inventory.json) fijan las identidades y huellas de los materiales preservados. La [comparación I–V por plataforma](evidence/iv_r_platform_comparison.json) registra las diferencias observadas entre capturas de Windows y Linux.
 
-| Evidence | What it uniquely supplies | Interpretation |
-|---|---|---|
-| [Supplied thesis-derived summary](evidence/pv_physics_engine_evidence_summary_for_agent_research_equations_fixed.md) and [provenance](evidence/provenance.json) | Preserved secondary source, attribution, original-copy identity and hash. | Immutable supplied bytes are intentionally exempt from added frontmatter and review tags. Catalogue/provenance metadata describes their role; the original thesis and measurement campaign are separate evidence. |
-| [Legacy preservation inventory](evidence/legacy_inventory.json) | Exact source-file identities and preservation hashes. | Hash agreement establishes unchanged bytes, not successful execution or scientific correctness. |
-| [Capture status and manifests](../tests/fixtures/legacy/capture_status.json) | The selected reference branches, environments, original inputs/outputs and provenance. | Captures support their declared software boundary. Synthetic conditions are not empirical observations, and capture-time review text is not current human approval. |
-| [Platform comparison](evidence/iv_r_platform_comparison.json) | Derived differences and diagnostic outcomes from the original Windows/Linux I–V references. | Read the limits in assumptions IV-04 and reproduction. Same-platform agreement does not imply platform-invariant numbers or scientific acceptance. |
+## Qué no está en el repositorio y por qué
 
-## Commands, task history and maintenance
+- El libro privado de 30 curvas medidas se suministra por separado para preservar la confidencialidad de las mediciones.
+- Las credenciales NREL permanecen en el entorno del servidor para proteger el acceso. El TMY congelado permite ejecutar el MVP sin ellas.
+- Las notas de sesión se conservan fuera del repositorio por su carácter operativo. Las decisiones de proyecto se consultan en el plan, el tablero y los registros de evidencia.
 
-Installation, application launch, quality checks and API generation
-belong in the [root README](../README.md). Exact task attempts, local workarounds,
-temporary routines and command results belong in [ExecPlans](../.agents/plans/),
-read only when their history affects the selected task. Their presence does not
-make an optional procedure or preliminary check part of the scientific evidence.
+## Estado actual
 
-When a claim changes, update its owning record and direct links.
-Avoid copying capability tables, equations or command lists into additional files.
-Visible `#to-review` markers identify significant changes in meaning awaiting human review;
-automated validation does not remove that review requirement. The editing policy
-is defined in [AGENTS.md](../AGENTS.md).
+1. Dash es la interfaz activa y Next.js está congelado.
+2. El dictamen local **APTO** cubre Temixco con un módulo, TMY a 60 min, Faiman y `PE` sin corrección.
+3. S0–S6 tienen reproducción acotada al MVP. S8 cuenta con comparación de callbacks y una comprobación local de Dash en Chromium.
+4. Siguen pendientes la paridad de dos módulos CEC, la ampliación de S7 con mediciones y la comparación del DOM de la GIU.
+5. El cierre local está firmado solo para ese MVP. La paridad general, la auditoría cruzada y la evaluación científica y empírica tienen criterios propios y siguen abiertas.
