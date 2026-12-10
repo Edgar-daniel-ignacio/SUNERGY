@@ -58,3 +58,9 @@ coverage/
 !tests/fixtures/**/*.csv
 !tests/fixtures/**/*.tsv
 !tests/fixtures/**/*.json
+.uv-cache/
+
+# Notas de sesión: material de trabajo, no del proyecto
+HANDOFF.md
+.handoff_state.md
+
