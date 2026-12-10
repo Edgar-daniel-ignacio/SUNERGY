@@ -41,11 +41,13 @@ import subprocess
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any, Final
 
 import numpy as np
 import pandas as pd
 import pytest
+from scripts.capture import capture_s8
 
 from frontend_dash import adapter
 from frontend_dash.app import create_app
@@ -206,25 +208,16 @@ def _post_s8_charts(
 
 
 def test_s8_capture_manifest_provenance_and_isolation() -> None:
-    """Verify frozen S8 capture manifest, SHA-256 artifacts, --verify, and overwrite guard."""
+    """Verify frozen S8 provenance, artifact hashes and the CLI overwrite guard."""
     manifest = CaptureManifest.model_validate_json(S8_META_JSON.read_text(encoding="utf-8"))
-    verify_capture_artifacts(ROOT, manifest)
     assert manifest.capture_id == "legacy-mvp-s8-temixco-v1"
     assert manifest.random_seed == 0
     assert manifest.model_solver_grid["dom_render_captured"] is False
+    assert all((ROOT / output.path).resolve().parent == S8_DIR for output in manifest.outputs)
+    verify_capture_artifacts(ROOT, manifest)
 
     env = os.environ.copy()
     env["PYTHONPATH"] = ""
-    verify_proc = subprocess.run(
-        [sys.executable, str(CAPTURE_SCRIPT), "--verify"],
-        cwd=ROOT,
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert verify_proc.returncode == 0, verify_proc.stderr
-    assert "7 outputs byte-identical" in verify_proc.stdout
 
     overwrite_proc = subprocess.run(
         [sys.executable, str(CAPTURE_SCRIPT)],
@@ -236,6 +229,20 @@ def test_s8_capture_manifest_provenance_and_isolation() -> None:
     )
     assert overwrite_proc.returncode != 0
     assert "FileExistsError" in overwrite_proc.stderr
+
+
+def test_s8_exact_recapture_and_artifact_integrity(capsys: pytest.CaptureFixture[str]) -> None:
+    with TemporaryDirectory(dir=ROOT, prefix=".s8-test-") as staging:
+        destination = Path(staging) / "s8"
+        assert capture_s8.main(["--output", str(destination)]) == 0
+        assert capture_s8.main(["--verify", "--output", str(destination)]) == 0
+        assert "7 outputs byte-identical" in capsys.readouterr().out
+
+        manifest = CaptureManifest.model_validate_json((destination / "meta.json").read_bytes())
+        with (destination / "volt_corr2.json").open("ab") as artifact_file:
+            artifact_file.write(b"\n")
+        with pytest.raises(ValueError, match="Capture artifact hash mismatch: .*volt_corr2.json"):
+            verify_capture_artifacts(ROOT, manifest)
 
 
 def test_s8_column_options_and_volt_corr2_empty_match_legacy(
