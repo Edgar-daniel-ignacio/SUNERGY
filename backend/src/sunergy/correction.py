@@ -2461,6 +2461,7 @@ def run_correction(
     validate_identity: bool = True,
     plate_identity: str | None = None,
     require_explicit_identity: bool = False,
+    user_confirmation: str | None = None,
     reference_irradiance_w_m2: float | None = None,
     reference_temperature_c: float | None = None,
 ) -> CorrectionResult:
@@ -2489,6 +2490,7 @@ def run_correction(
                 validate_identity=validate_identity,
                 plate_identity=plate_identity,
                 require_explicit_identity=require_explicit_identity,
+                user_confirmation=user_confirmation,
             )
         except IVValidationError as error:
             raise CorrectionValidationError(str(error)) from error

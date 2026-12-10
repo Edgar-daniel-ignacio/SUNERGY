@@ -1,0 +1,80 @@
+{
+  "mode": "SELEC",
+  "thermal_selection": [
+    1
+  ],
+  "month_range_inclusive": [
+    1,
+    12
+  ],
+  "data_base_selector_component_ids": [
+    "Year-Time",
+    "Column_Pe"
+  ],
+  "year_time_options": [
+    "Año 2019 [Horas: 8760]"
+  ],
+  "grafica_style": {
+    "display": "block"
+  },
+  "column_pe_options": [
+    {
+      "label": "Poa_global",
+      "value": "Poa_global"
+    },
+    {
+      "label": "Gamma_F",
+      "value": "Gamma_F"
+    },
+    {
+      "label": "Isc0_F",
+      "value": "Isc0_F"
+    },
+    {
+      "label": "Voc_F",
+      "value": "Voc_F"
+    },
+    {
+      "label": "Imax_F",
+      "value": "Imax_F"
+    },
+    {
+      "label": "Vmax_F",
+      "value": "Vmax_F"
+    },
+    {
+      "label": "Pmax_F",
+      "value": "Pmax_F"
+    },
+    {
+      "label": "T_Feinman",
+      "value": "T_Feinman"
+    },
+    {
+      "label": "AF",
+      "value": "AF"
+    }
+  ],
+  "column_pe_values": [
+    "Poa_global",
+    "Gamma_F",
+    "Isc0_F",
+    "Voc_F",
+    "Imax_F",
+    "Vmax_F",
+    "Pmax_F",
+    "T_Feinman",
+    "AF"
+  ],
+  "year_time_h_options": [
+    "Año 2019 [Horas: 8760]"
+  ],
+  "iv_selector_style": {
+    "display": "block"
+  },
+  "volt_corr2_style": {
+    "display": "none"
+  },
+  "dom_render_captured": false,
+  "dom_render_blocker": "No headless browser driver (Playwright/Selenium/psutil) available offline; captured from real frozen Dash legacy callbacks in memory only."
+}

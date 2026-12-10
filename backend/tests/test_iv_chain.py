@@ -5,6 +5,7 @@ import io
 import zipfile
 from collections.abc import Sequence
 from pathlib import Path
+from unittest.mock import patch
 from xml.sax.saxutils import escape
 
 import numpy as np
@@ -29,6 +30,7 @@ from sunergy.iv import (
 )
 from sunergy.measurements import (
     INFO_LEGACY_COLUMNS,
+    USER_SAME_MODULE_CONFIRMATION,
     MeasuredCurve,
     MeasurementInfoRow,
     PlateIdentityError,
@@ -461,7 +463,10 @@ def test_correction_chain_item_isolates_measured_and_simulated_origins() -> None
         )
 
 
-def test_prepare_correction_chain_from_measurement_book_and_r04_guard() -> None:
+@pytest.mark.parametrize("module_identity", ["MOD-250", None])
+def test_prepare_correction_chain_from_measurement_book_and_r04_guard(
+    module_identity: str | None,
+) -> None:
     placa = build_preset_plate()
     curve1 = _sample_measured_curve(placa, sheet_name="IV1", points=29, voc_scale=0.93)
     curve2 = _sample_measured_curve(placa, sheet_name="IV2", points=35, voc_scale=0.91)
@@ -480,7 +485,7 @@ def test_prepare_correction_chain_from_measurement_book_and_r04_guard() -> None:
             960.0,
             40.0,
             44.0,
-            "MOD-250",
+            module_identity,
         ],
         [
             "IV2",
@@ -495,7 +500,7 @@ def test_prepare_correction_chain_from_measurement_book_and_r04_guard() -> None:
             880.0,
             46.0,
             48.0,
-            "MOD-250",
+            module_identity,
         ],
     ]
     raw = _build_xlsx_bytes(
@@ -518,16 +523,42 @@ def test_prepare_correction_chain_from_measurement_book_and_r04_guard() -> None:
             ),
         ]
     )
-    book = load_measurement_book_bytes(raw, module_identity="MOD-250")
+    book = load_measurement_book_bytes(raw)
+    assert book.module_identity == module_identity
+
+    if module_identity is None:
+        with (
+            patch(
+                "sunergy.iv.prepare_correction_chain_item",
+                side_effect=AssertionError("Correction chain calculated before confirmation"),
+            ),
+            pytest.raises(PlateIdentityError, match=USER_SAME_MODULE_CONFIRMATION) as error,
+        ):
+            prepare_correction_chain(placa, measurement_book=book)
+        rejection = error.value.validation
+        assert rejection is not None and not rejection.passed
+        assert rejection.requires_user_confirmation
+        assert rejection.missing_plate_fields == ("workbook.module_identity", "plate_identity")
+    else:
+        with pytest.raises(PlateIdentityError, match="does not match plate identity"):
+            prepare_correction_chain(
+                placa,
+                measurement_book=book,
+                plate_identity="OTHER-570",
+                user_confirmation=USER_SAME_MODULE_CONFIRMATION,
+            )
 
     chain = prepare_correction_chain(
         placa,
         measurement_book=book,
-        plate_identity="MOD-250",
+        plate_identity=module_identity,
+        user_confirmation=USER_SAME_MODULE_CONFIRMATION if module_identity is None else None,
     )
     assert chain.stages == IV_CORRECTION_CHAIN_STAGES
     assert chain.measurement_book_sha256 == book.sha256
     assert chain.identity_validation is not None and chain.identity_validation.passed
+    assert chain.identity_validation.confirmed_by_user == (module_identity is None)
+    assert chain.identity_validation.verified_against_plate == (module_identity is not None)
     assert len(chain.items) == 2
 
     item0, item1 = chain.items
@@ -537,10 +568,3 @@ def test_prepare_correction_chain_from_measurement_book_and_r04_guard() -> None:
     assert item1.measured_curve.sheet_name == "IV2"
     assert item1.simulated_curve.point_count == len(curve2.volts)
     assert item1.reported_temperature_c == pytest.approx(47.0, abs=1e-12)
-
-    with pytest.raises(PlateIdentityError):
-        prepare_correction_chain(
-            placa,
-            measurement_book=book,
-            plate_identity="OTHER-570",
-        )

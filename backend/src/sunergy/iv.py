@@ -2009,6 +2009,12 @@ def prepare_correction_chain(
             require_explicit_identity=require_explicit_identity,
             user_confirmation=user_confirmation,
         )
+        if not identity_validation.passed:
+            raise PlateIdentityError(
+                identity_validation.warning
+                or "Plate-workbook identity confirmation is required (R-04)",
+                validation=identity_validation,
+            )
 
     links: list[CorrectionChainLink] = []
     for info_row in measurement_book.info_rows:

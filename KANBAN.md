@@ -70,7 +70,7 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 - [x] **F2-018** (7) · `[I][E][ ]` — Curvas PE, VE y CI · `IV_R·IV_R1·IV_R2 · VE con rejilla y gamma · IV_CI·IV_CI2 y sin corrección`
 - [x] **F2-019** (2) · `[I][E][P]` — Paridad PE · `curva, tabla, rejilla, ajuste y De Soto comparados por separado`
 - [x] **F2-020** (2) · `[I][E][ ]` — VE, CI y simulación ejecutables · `B-09 caracterizado · paridad pendiente`
-- [x] **F2-021** (3) · `[I][E][ ]` — Libro de mediciones · `Info por nombre (R-03) · identidad placa-libro (R-04) · libro local no versionado; test se salta con motivo declarado`
+- [x] **F2-021** (3) · `[I][E][ ]` — Libro de mediciones · `Info por nombre (R-03) · libro local presente; prueba real 20261210-160225-f53a omitida porque el libro no trae identidad del módulo · requiere evidencia independiente R-04; no suplir dato`
 - [x] **F2-022** (2) · `[I][E][ ]` — `IV_sim` y `Tmod` por `Voc` · `cadena sensor → derivado → corrección declarada`
 - [x] **F2-023** (3) · `[I][E][ ]` — Corrección M2 y M2N · `Rs_e · barrido de k · coeficientes · mínimos · Medidos/Simulados/Simu_Med`
 - [x] **F2-024** (2) · `[I][E][ ]` — Bootstrap y `Comprobacion` · `3.000 × 12 con media recortada al 5 % · n=30, df=29, ±3 %`
@@ -78,8 +78,7 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
       `arch` neon-high · audita astra · files: `backend/src/sunergy/application.py`
 - [ ] **F3-002** (7) · `[ ][ ][ ]` — Pantalla Dash
       `build-agy` hydrogen-high · audita astra · files: `frontend/`
-- [ ] **F3-003** (3) · `[ ][ ][ ]` — Cierre y auditoría cruzada
-      `review` astra · audita agy · files: `docs/implicaciones.md`
+- [x] **F3-003** (3) · `[I][E][ ]` — Cierre local APTO solo MVP Temixco 1/Faiman/TMY/PE sin corrección · S8 en `docs/implicaciones.md` · Codex 20261210-153504-7878 · prueba Chromium 8051 · GitHub no publicado; sin paridad general ni cierre de auditoría cruzada
 ## Hecho y verificado
 
 **Fase A cerrada.** F1-004 queda implementada y ejecutable; su validación de frontera rechaza coeficientes `alpha` no finitos y fuera de rango físico, con 0 `xfail` en 277 pruebas. La auditoría permanece pendiente.
@@ -92,6 +91,7 @@ Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agent
 ## Siguiente
 
 - **F1-003 — Contratos reconciliados** · brazo `arch` AGY neon-high · audita Codex astra. F1-002 está en vuelo escribiendo `docs/mapas/discrepancias.md`.
+- **Pendientes independientes:** CEC2 flujo offline con comparación por módulo y control contra cruce; referencia GIU exacta pendiente.
 
 - `0071d3b` — punto de partida del repo.
 - `IV_R` — capturado y comparado en cuatro manifiestos.

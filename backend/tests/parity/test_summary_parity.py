@@ -26,9 +26,10 @@ Tolerance provenance (``docs/tolerancias.md`` §S5):
     read without ``round_trip`` + CI S2 POA ULP margin).
   - ``Tcell``: ``atol=1e-12, rtol=1e-12`` degC (approved Faiman thermal manifest tolerance;
     worst measured ``0.0``).
-  - ``Potencia`` and ``Vm``: ``atol=0.0, rtol=6e-12`` (Ubuntu CI run 47100668494,
-    worst reported relative deviation ``2.726215200547933e-12``).
-  - ``Voc``, ``Isc``, ``Im``: ``atol=0.0, rtol=1e-13``.
+  - ``Voc``, ``Potencia`` and ``Vm``: ``atol=0.0, rtol=7e-11`` (bounded owner approval 2026-12-10,
+    relay ``20261210-105433-6316``, S0->S5 MVP measured case only; max measured relative
+    deviation ``3.3098503e-11`` across two runs).
+  - ``Isc``, ``Im``: ``atol=0.0, rtol=1e-13`` (not widened).
 """
 
 import socket
@@ -140,7 +141,7 @@ RESUME_IV_EXPECTED_LABELS: Final[tuple[str, ...]] = (
 
 S5_POA_RTOL: Final[float] = 1e-13
 S5_ELEC_RTOL: Final[float] = 1e-13
-S5_POWER_MPP_VOLTAGE_RTOL: Final[float] = 6e-12
+S5_POWER_MPP_VOLTAGE_RTOL: Final[float] = 7e-11
 FAIMAN_ATOL_DEGC: Final[float] = 1e-12
 FAIMAN_RTOL: Final[float] = 1e-12
 
@@ -220,13 +221,14 @@ def _build_resume_iv_tolerances(
         "Tcell": faiman_tol,
     }
     for col in ("Voc", "Isc", "Potencia", "Vm", "Im"):
-        measured_drift = col in ("Potencia", "Vm")
+        measured_drift = col in ("Voc", "Potencia", "Vm")
         tolerances[col] = QuantityTolerance(
             unit=RESUME_IV_UNITS[col],
             absolute=0.0,
             relative=S5_POWER_MPP_VOLTAGE_RTOL if measured_drift else S5_ELEC_RTOL,
             rationale=(
-                "S5 Ubuntu CI run 47100668494 measurement (docs/tolerancias.md §S5)"
+                "S5 bounded owner approval 2026-12-10 (relay 20261210-105433-6316, "
+                "S0->S5 MVP measured max 3.3098503e-11; docs/tolerancias.md §S5)"
                 if measured_drift
                 else "S5 electrical tolerance for S2 POA ULP propagation (docs/tolerancias.md §S5)"
             ),
