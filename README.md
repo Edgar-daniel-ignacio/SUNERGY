@@ -2,10 +2,10 @@
 
 SUNERGY desarrolla una aplicación técnica, económica y financiera para proyectos
 fotovoltaicos. La entrega actual permite explorar el comportamiento de un módulo
-PV en Temixco y reproducir resultados seleccionados del panel legado. El dictamen
-**APTO** cubre el MVP de un módulo, TMY a 60 min, Faiman y `PE` sin corrección.
-La verificación científica y la evaluación con mediciones tienen evidencia y
-criterios propios. [Alcance y evidencia](docs/README.md).
+PV en Temixco y reproducir resultados seleccionados del panel legado. Consulta
+[el tablero](KANBAN.md) para conocer el alcance de cada dictamen y las pruebas
+pendientes. La verificación científica y la evaluación con mediciones tienen
+[criterios propios](docs/reproduction.md#separate-acceptance-questions).
 
 **[Mapa interactivo del backend](docs/mapas/backend.html)** · [Cómo consultarlo](docs/mapas/README.md) · [Ontología S0–S8](docs/mapas/ontologia.json)
 
@@ -59,24 +59,43 @@ como origen. La descarga requiere red y admite TMY a 60 min y SY a 60 o 30 min.
 
 ## Tests y comprobaciones
 
-Con el entorno sincronizado, la suite configurada en `pyproject.toml` cubre
-`backend/tests` y `frontend_dash/tests`. Para ejecutar solo la comparación
-offline de callbacks S8 contra la captura independiente:
+Después de sincronizar el entorno, ejecuta desde la raíz en PowerShell
+(Windows) o en una terminal de macOS o Linux. La suite incluye el motor y
+Dash. Informa las omisiones, por ejemplo si falta el libro privado.
 
-```sh
-uv run --locked --offline --no-sync pytest frontend_dash/tests/test_s8_parity.py
+```text
+uv run --locked --offline pytest
+uv run --locked --offline ruff check .
+uv run --locked --offline ruff format --check .
+uv run --locked --offline mypy
+uv run --locked --offline python scripts/check_repository.py
+uv run --locked --offline python scripts/check_docs.py
+uv run --locked --offline python scripts/backend_map.py
+uv run --locked --offline python scripts/check_llamadas.py
+uv run --locked --offline python scripts/smoke_dash.py
 ```
 
-En macOS o Linux, la comprobación local completa ejecuta pytest, Ruff (lint y
-formato) y mypy desde `.venv`. El script se detiene en el primer fallo.
+[check_docs.py](scripts/check_docs.py) valida los enlaces locales en línea de
+las guías y los documentos mantenidos, incluidos rangos de líneas y anclas.
+Usa rutas relativas con `/`. El verificador admite títulos opcionales en enlaces
+de una línea. Excluye ejemplos de código, enlaces de referencia y HTML.
+Comprueba los seis campos de metadatos de la hoja de ruta, el tablero,
+[el catálogo](docs/README.md) y los documentos que este enlaza directamente
+en `docs/` y `docs/mapas/`. Los archivos históricos y suministrados
+conservan sus referencias originales. Los dos mapas se comprueban por separado.
 
-```sh
-sh scripts/check_local.sh
-```
+La prueba de arranque levanta Dash en un puerto local y comprueba el HTML de
+Dash, los identificadores de los controles y el registro del callback.
+Para comparar los datos de S8 usa
+`uv run --locked --offline pytest frontend_dash/tests/test_s8_parity.py`.
+La [paridad de pantalla](ROADMAP.md#L317-L324) requiere evidencia adicional.
 
-[Script de comprobación](scripts/check_local.sh) ·
-[Manifiesto de captura S8](tests/fixtures/legacy/s8/meta.json) ·
-[Catálogo de documentación y evidencia](docs/README.md).
+El [script POSIX](scripts/check_local.sh) sigue como atajo para pytest, Ruff y
+mypy. En CI, `uv run --locked --offline mypy frontend_dash` informa errores
+por separado hasta que se corrijan. La comprobación estricta del motor,
+sus pruebas y los scripts sigue siendo obligatoria.
+Consulta también [la verificación HTTP](#mantenimiento-del-contrato-http) y
+[el replay](#legacy-reference-replay) con las referencias de la plataforma.
 
 ### Mantenimiento del contrato HTTP
 
@@ -104,6 +123,8 @@ uv run --locked --offline pytest backend/tests/test_model.py backend/tests/test_
 uv run --locked --offline python scripts/check_repository.py
 ```
 
+The I–V replay requires a captured Windows or Linux x86-64 reference. On other
+platforms report that gap without substituting a different reference.
 Replay selects I–V references by captured OS/architecture, verifies source,
 environment and artifact identity, and reports case/point comparisons. Thermal
 tests compare every captured temperature. These commands do not regenerate the

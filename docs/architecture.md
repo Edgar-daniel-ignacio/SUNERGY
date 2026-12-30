@@ -35,10 +35,10 @@ lists the IV_R, Faiman and NOCT point profiles. It omits the annual workflow
 and Sandia support. The Python thermal point use case `request_thermal` and
 the annual pipeline both run without an HTTP route in this API.
 
-The [V1 roadmap](../ROADMAP.md#L20-L22) and running application use Dash and keep
-Next.js frozen. The Next.js ownership statement in [root guidance](../AGENTS.md)
-still differs from the implementation. The plan's sequencing exception covers
-the first Dash slice and leaves its acceptance criteria in place.
+The [V1 roadmap](../ROADMAP.md#L20-L22) names Dash as the active UI and
+keeps Next.js frozen. The [Dash adapter](../frontend_dash/adapter.py#L1715-L1733)
+calls the Python use case directly. [F3-002](../ROADMAP.md#L317-L324) records
+the sequencing exception and the separate screen acceptance criterion.
 
 ## Current owners
 

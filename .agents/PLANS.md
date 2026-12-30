@@ -10,20 +10,27 @@ or staged work. Small isolated edits need only proportionate verification.
 4. Record unavailable evidence. Continue independent work without inventing it.
 
 ## Write one plan
-Use the next available `.agents/plans/NNN_description.md`. Keep it self-contained
-and bounded; do not copy stable policy or extensive source evidence into it.
-Include:
-- Objective, scope, non-goals, and concrete completion criteria.
-- Starting revision/worktree state and context/references inspected.
-- Decisions with evidence and unresolved questions.
-- Ordered implementation steps and explicit ownership if work is delegated.
-- Verification commands, expected artifacts, and meaningful failure checks.
-- Progress, actual outcomes, deviations, remaining gaps, and handoff.
+Create one [visible plan](../plans/) per task as `plans/NNN_description.md`.
+Reserve the next free number and a unique path before parallel work.
+Keep 001–010 in [historical storage](plans/). Visible numbering began at 011.
+A small isolated change needs only a diff and checks in the task or review
+thread. Use these fields for an ExecPlan.
+
+- **Scope.** V1 ID, case and criterion, or an unscored Part II or maintenance
+  question and success check. Unscored work needs no V1 ID, points or board row.
+  State change class, inputs, exclusions and separate criteria for mixed work.
+- **Baseline.** Worktree, branch, revision, pending changes and evidence inspected.
+- **Work.** Writer, paths, ordered steps, decisions and unresolved questions.
+- **Checks.** Commands, OS, architecture, versions, comparator and expected
+  artifacts. Record total, run, passed, failed and omitted cases with reasons.
+- **Handoff.** Link the diff and review where available. Summarize outcomes,
+  risks and next action. Keep live claims and review attempts in the shared
+  thread under the [coordination rules](../AGENTS.md#coordination-and-authority).
 
 ## Execute
 Keep decisions revisable when evidence contradicts them. Update the plan when
 scope or findings change; record consequential assumptions as proposals needing
-evidence/review, not accepted science. Preserve unrelated changes and evidence.
+evidence and review. Preserve unrelated changes and evidence.
 Use isolated run/temp paths. Delegate only independent bounded work with exclusive
 write ownership; the lead owns integration and final checks.
 
@@ -37,4 +44,5 @@ scientific verification, and empirical evaluation have separate evidence gates.
 Record exact commands and results, including failed/unavailable checks and why.
 Check the diff for scope creep, secrets, generated/private data, and legacy edits.
 Finish with implemented/deferred behavior, evidence limitations, and a bounded
-next step. Plans and documentation do not supersede executable contracts.
+next step. Promote durable findings to their specialist owner with provenance.
+A plan records work and cannot change an acceptance criterion.

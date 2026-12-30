@@ -1,41 +1,27 @@
 ---
-título: Mapa de documentación de SUNERGY
-función: Índice general de documentos y referencias del repositorio
-consultar_cuando: Al empezar una tarea o buscar quién mantiene un dato o contrato
-alcance_de_lectura: Este índice y los documentos directamente relacionados con la pregunta
-autoridad: Orienta la consulta de las fuentes, los contratos y las evidencias
-verificar: Contrastar las afirmaciones con el documento responsable, el código o la captura citada
+title: Mapa de documentación de SUNERGY
+role: Índice general de documentos y referencias del repositorio
+retrieve_when: Cuando no esté claro qué documento mantiene una decisión o un contrato
+read_scope: Este índice y los documentos directamente relacionados con la pregunta
+authority: Orienta la consulta de las fuentes, los contratos y las evidencias
+verify: Contrastar las afirmaciones con el documento responsable, el código o la captura citada
 ---
-
-Para explorar el motor, abre el [mapa interactivo](mapas/backend.html) en el navegador.
-La [guía de consulta](mapas/README.md) permite seguir una magnitud en la
-[ontología S0–S8](mapas/ontologia.json) hasta su implementación y su prueba.
-Para revisar `alpha_sc`, sigue [IV-05](assumptions.md#iv-05--cec-translation-and-the-alpha-audit)
-desde los coeficientes de placa hasta la comparación reproducible.
 
 # Mapa de documentación de SUNERGY
 
-## Si eres un agente, empieza aquí
+Empieza por la [guía del proyecto](../AGENTS.md#context-routing). Si ya tienes
+un ID, abre su criterio o el documento responsable y comprueba la evidencia
+citada. Para investigar una capacidad original, consulta el [capítulo de la GIU](legacy-refactorizacion/README.md)
+y su [auditoría de cobertura](legacy_backend_coverage.md).
 
-1. Lee [las reglas del repositorio](../AGENTS.md) y las instrucciones del encargo.
-2. Consulta la [hoja de ruta de V1](../ROADMAP.md) y el [tablero](../KANBAN.md) para ubicar la fase, los criterios de salida y los bloqueos.
-3. Usa la tabla de **Documentos del proyecto** para elegir el documento responsable. Para una capacidad de la GIU, empieza por el [capítulo pertinente de la investigación original](legacy-refactorizacion/README.md) y sigue su [auditoría de cobertura](legacy_backend_coverage.md).
-4. Contrasta las afirmaciones que afecten al encargo con el código, los manifiestos o la evidencia original que cite ese documento. Para ejecutar el MVP y las comprobaciones, sigue el [README principal](../README.md).
+Para explorar el motor, abre el [mapa interactivo](mapas/backend.html).
+La [guía de consulta](mapas/README.md) enlaza cada magnitud con sus fuentes,
+su implementación y sus pruebas. Para la decisión de modelo D-02, sigue
+[IV-05](assumptions.md#iv-05--cec-translation-and-the-alpha-audit) y la
+[evidencia del ajuste](evidence.md#d-02-fit-and-source-evidence).
 
-Ningún documento nuevo se admite sin añadir a este índice su ruta y su propósito.
-
-## Qué está probado y qué queda pendiente
-
-| Alcance | Probado | Pendiente |
-|---|---|---|
-| **MVP Temixco** | **APTO** en el alcance documentado de un módulo, TMY a 60 min, Faiman y `PE` sin corrección. Reproducción acotada S0–S6, comparación offline de callbacks S8 y comprobación local de la UI nueva en Chromium. | S8 legacy cuenta con una referencia de callbacks obtenida por AST. La captura de su DOM queda fuera de esa evidencia y el criterio `S8 · Pantalla` sigue pendiente en la tabla de tolerancias. |
-| **CEC de dos módulos** | Las [pruebas por posición](../frontend_dash/tests/test_flask_inprocess.py#L680-L790) cotejan cada módulo con su corrida individual. | Referencias independientes para PE de dos módulos en S4–S6 y callbacks S8. Las comparaciones de VE y CI también siguen abiertas. |
-| **Ampliación S7** | El mapa registra el cableado opcional de mediciones, corrección M2/M2N y Bootstrap. | **Bajo prueba.** Comparación contra el libro real de 30 curvas y verificación del alcance ampliado. |
-| **Ciencia y evaluación empírica** | La cobertura describe qué entradas, ramas y salidas se han ejecutado o comparado contra GIU. | La validez de ecuaciones, supuestos y resultados frente a mediciones se evalúa por separado. |
-
-[Registro del MVP y comprobaciones de S8](implicaciones.md) ·
-[Mapa de controles y brechas](mapas/f3-002-controles-legacy.md) ·
-[Evidencia y procedencia científica](evidence.md).
+Registra aquí la ruta y el propósito de los documentos que se mantienen.
+Los planes de tarea y los borradores temporales quedan fuera de ese requisito.
 
 ## Documentos del proyecto
 
@@ -46,14 +32,13 @@ El inventario omite entornos, dependencias, cachés, archivos locales ignorados,
 | [`README.md`](../README.md) | Presenta SUNERGY y explica cómo ejecutar Temixco y las comprobaciones. | persona nueva | vigente |
 | [`AGENTS.md`](../AGENTS.md) | Define las reglas de trabajo, los límites de edición y las comprobaciones por cambio. | agente | vigente |
 | [`ROADMAP.md`](../ROADMAP.md) | Fija el alcance de V1, las fases y sus criterios de salida. En las auditorías históricas figura como `PLAN.md`. | agente | vigente |
-| [`KANBAN.md`](../KANBAN.md) | Registra avance, evidencias por tarea y bloqueos. | agente | vigente |
+| [`KANBAN.md`](../KANBAN.md) | Registra los hitos, las marcas por tarea, el alcance de cada dictamen y las comparaciones pendientes. | agente | vigente |
 | [`docs/README.md`](README.md) | Localiza la documentación, su público y su estado. | persona nueva | vigente |
-| [`docs/agent-framework.md`](agent-framework.md) | Audita la recuperación de contexto y propone cómo coordinar agentes y consolidar instrucciones. Solo para revisión independiente. | revisor | propuesta |
 | [`docs/architecture.md`](architecture.md) | Asigna responsabilidades a módulos, contratos, configuración y artefactos. | mantenedor | vigente |
 | [`docs/assumptions.md`](assumptions.md) | Registra convenciones, unidades y decisiones de modelado por operación. | mantenedor | vigente |
 | [`docs/evidence.md`](evidence.md) | Ubica las fuentes científicas y empíricas y delimita lo que sustentan. | auditor | vigente |
 | [`docs/flowcharts.md`](flowcharts.md) | Traza cómo se transforman y transfieren los datos entre etapas. | mantenedor | vigente |
-| [`docs/implicaciones.md`](implicaciones.md) | Registra el efecto de los defectos y la evidencia de las comprobaciones. | auditor | vigente |
+| [`docs/implicaciones.md`](implicaciones.md) | Conserva los efectos y dictámenes de cada revisión. Para el requisito vigente del DOM de S8, consultar F3-002 en la hoja de ruta. | auditor | vigente |
 | [`docs/legacy_backend_coverage.md`](legacy_backend_coverage.md) | Contrasta la investigación original con el código y delimita la cobertura del motor. | auditor | vigente |
 | [`docs/reproduction.md`](reproduction.md) | Define qué debe conservar una reproducción y cómo demostrarlo con capturas independientes. | auditor | vigente |
 | [`docs/tolerancias.md`](tolerancias.md) | Registra los umbrales de comparación por salida y su justificación. | auditor | vigente |
@@ -66,9 +51,8 @@ El inventario omite entornos, dependencias, cachés, archivos locales ignorados,
 | [`docs/mapas/llamadas.json`](mapas/llamadas.json) | Registra el grafo estático de llamadas AST de los archivos Python de `legacy/`. | auditor | vigente |
 | [`docs/auditorias/2026-12-02-plan-agy.md`](auditorias/2026-12-02-plan-agy.md) | Conserva el dictamen de AGY sobre el plan del 2 de diciembre de 2026. | auditor | histórico |
 | [`docs/auditorias/2026-12-02-plan-codex.md`](auditorias/2026-12-02-plan-codex.md) | Conserva el dictamen de Codex sobre el plan del 2 de diciembre de 2026. | auditor | histórico |
-| [`docs/auditorias/2026-12-29-agent-framework-agy.md`](auditorias/2026-12-29-agent-framework-agy.md) | Conserva el dictamen independiente de AGY (`REVISE`) sobre `docs/agent-framework.md`. | revisor | propuesta |
+| [`docs/auditorias/2026-12-29-agent-framework-agy.md`](auditorias/2026-12-29-agent-framework-agy.md) | Conserva el dictamen independiente de AGY (`REVISE`) sobre la propuesta de colaboración. | revisor | histórico |
 | [`docs/evidence/pv_physics_engine_evidence_summary_for_agent_research_equations_fixed.md`](evidence/pv_physics_engine_evidence_summary_for_agent_research_equations_fixed.md) | Preserva la síntesis secundaria suministrada sobre física fotovoltaica. | auditor | histórico |
-| [`plans/INDEX.md`](../plans/INDEX.md) | Remite al plan y al tablero vigentes desde la carpeta de planes puntuales. | mantenedor | interno |
 | [`plans/PLAN-capture-s5-s6.md`](../plans/PLAN-capture-s5-s6.md) | Registra el plan y los resultados de la captura S5–S6 de Temixco. | agente | histórico |
 | [`plans/PLAN-pe-cross-platform-tolerance.md`](../plans/PLAN-pe-cross-platform-tolerance.md) | Registra el análisis multiplataforma de tolerancias de PE. | agente | histórico |
 | [`legacy/README.md`](../legacy/README.md) | Identifica los archivos preservados de la aplicación original. | mantenedor | vigente |
@@ -79,8 +63,9 @@ El inventario omite entornos, dependencias, cachés, archivos locales ignorados,
 
 | Ruta | Para qué sirve | Quién lo lee | Estado |
 |---|---|---|---|
-| [`.agents/`](../.agents/) | Agrupa guías de planes de ejecución (`.agents/PLANS.md`), planes históricos y habilidades de agente. | agente | interno |
-| [`.claude/skills/`](../.claude/skills/) | Reúne habilidades de herramientas (`ast-grep`, `marimo-notebook`, `marimo-pair`, `pydantic`). | agente | interno |
+| [`plans/`](../plans/) | Único destino de nuevos planes de ejecución. La [plantilla](../.agents/PLANS.md) incluye trabajo sin puntos V1. | agente | interno |
+| [`.agents/plans/`](../.agents/plans/) | Conserva los registros 001–010 para consultas históricas. | mantenedor | histórico |
+| [`.claude/skills/`](../.claude/skills/) | Conserva las copias para Windows de las cuatro habilidades de [skills-lock.json](../skills-lock.json). Al actualizarlas, comparar sus bytes con las de [`.agents/skills/`](../.agents/skills/). | agente | interno |
 | [`docs/legacy-refactorizacion/`](legacy-refactorizacion/README.md) | Conserva la investigación original de la GIU: 12 capítulos, índice y diagramas; enlaza a su README. | auditor | histórico |
 
 ## Artefactos de referencia
@@ -95,12 +80,4 @@ El inventario omite entornos, dependencias, cachés, archivos locales ignorados,
 
 - El libro privado de 30 curvas medidas se suministra por separado para preservar la confidencialidad de las mediciones.
 - Las credenciales NREL permanecen en el entorno del servidor para proteger el acceso. El TMY congelado permite ejecutar el MVP sin ellas.
-- Las notas de sesión se conservan fuera del repositorio por su carácter operativo. Las decisiones de proyecto se consultan en el plan, el tablero y los registros de evidencia.
-
-## Estado actual
-
-1. Dash es la interfaz activa y Next.js está congelado.
-2. El dictamen local **APTO** cubre Temixco con un módulo, TMY a 60 min, Faiman y `PE` sin corrección.
-3. S0–S6 tienen reproducción acotada al MVP. S8 cuenta con comparación de callbacks y una comprobación local de Dash en Chromium.
-4. Siguen pendientes la paridad de dos módulos CEC, la ampliación de S7 con mediciones y la comparación del DOM de la GIU.
-5. El cierre local está firmado solo para ese MVP. La paridad general, la auditoría cruzada y la evaluación científica y empírica tienen criterios propios y siguen abiertas.
+- Las notas de sesión quedan fuera del repositorio. Las decisiones se documentan en la hoja de ruta y en los registros de evidencia.

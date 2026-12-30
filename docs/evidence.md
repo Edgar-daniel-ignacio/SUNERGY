@@ -81,6 +81,35 @@ can raise Isc by 1% up to five times and restore the input afterward.
 does not log the count. The [IV-05 comparison](assumptions.md#iv-05--cec-translation-and-the-alpha-audit)
 checks translation against the same library. It cannot validate the fit.
 
+**Provenance of model D-02.** The [preset literals](../legacy/Input_File_DIV_Mac_Informe.py#L989-L991)
+trace to `34f5aab`, the earliest local revision of the helper under `Edi_GIu/`.
+The [panel defaults](../legacy/GIU_Final_Presetacion.py#L92-L102) and
+[arguments discarded by the preset](../legacy/GIU_Final_Presetacion.py#L675-L679)
+do not identify the specimen or the origin of the coefficients.
+In the [hash-checked CEC extract](../tests/fixtures/legacy/cec/meta.json), none of
+20,538 manufacturer/model entries matched the Solartec name as a whole word
+or contained S60PC. None of 20,518 finite coefficient triples matched the
+preset exactly. Twenty rows lacked a complete numeric triple.
+[Two JA Solar entries](../tests/fixtures/legacy/cec/catalog.csv#L6470-L6471)
+share all five ratings and 60 cells. These matches cannot identify the module.
+
+**Controlled refit.** With pvlib 0.13.1 and PySAM 7.1.0 on Windows x64, the
+[16 combinations](../.agents/plans/010_alpha_sc.md#L103-L134) crossed monoSi
+and polySi with the two values of each coefficient above. All returned
+8.823865 A at STC to six decimals. Within each case, increasing the Isc input
+by 1% once and then twice with absolute alpha fixed reproduced the same six
+fit parameters exactly. The solver did not expose the internal retry count.
+
+For polySi, the preset and candidate sheet both gave 249.996 W at STC.
+At 980.7964 W/m² and 66.5619 °C they gave 194.7244 and 198.6242 W respectively.
+The sheet's [first SSC equation](https://github.com/NatLabRockies/ssc/blob/2025.4.16.r1.ssc.303/shared/6par_solve.h#L89-L102)
+had a reported residual of +0.173957 A at 8.65 A and magnitude below 10⁻¹² A
+at 8.823865 A. This residual and the +0.173865 A terminal difference measure
+different quantities.
+
+#to-review — The candidate coefficients change hot-point power while the
+terminal Isc mismatch persists. Neither set has specimen-specific validation.
+
 <details>
 <summary>Why an exact five-parameter De Soto fit also needs review</summary>
 

@@ -7,9 +7,11 @@ the application does not require an LLM runtime.
 
 Reproduce named legacy functionality under equivalent inputs and assumptions,
 with an audit of its scientific and empirical basis. Independent captures precede
-numerical replacement. New frontend functionality waits for the full intended
-backend reproduction gate. A scaffold, compatible defect or good fit is not a
-validated simulator. Systems, finance and layout follow their prerequisite gates.
+numerical replacement. New frontend functionality waits for full intended backend
+reproduction unless a dated, owner-authorized [roadmap exception](ROADMAP.md#L317-L324)
+permits a specific earlier step. Sequencing grants no acceptance. A scaffold,
+compatible defect or good fit cannot validate a simulator. Systems, finance
+and layout follow their prerequisite gates.
 
 ## Protected guidance and working scope
 - Do not edit any `AGENTS.md` or `.agents/PLANS.md` unless the user explicitly
@@ -18,12 +20,39 @@ validated simulator. Systems, finance and layout follow their prerequisite gates
   edits. Record a proposed correction in the task handoff and continue unaffected
   work. Task-specific ExecPlans remain editable under the authorized task.
 - Before editing, inspect `git status`, actual files/imports, dependencies and the
-  applicable scoped guidance in `backend/` or `frontend/`. Preserve unrelated work.
-- For multi-file, risky or staged work, read `.agents/PLANS.md` and maintain one
-  task ExecPlan. Stable policy belongs here; task progress and command logs do not.
-- Use the existing task branch. Create another branch or PR only when requested;
-  follow the user's existing commit, push and merge authorization without inventing
-  a separate review workflow. Do not change global harness settings.
+  applicable guidance in [backend](backend/AGENTS.md), [active UI](frontend_dash/AGENTS.md)
+  or [frozen client](frontend/AGENTS.md). Preserve unrelated work.
+- For multi-file, risky or staged work, use [the template](.agents/PLANS.md)
+  and maintain one ExecPlan in [plans/](plans/). Keep progress and command logs there.
+- Use the existing task branch. Create a branch or PR only when requested.
+  Review requirements never grant permission to publish, commit, push or merge.
+  Follow the user's authorization. Do not change global harness settings.
+
+## Coordination and authority
+- Before parallel work, share the task, branch, writer and paths in an authorized
+  issue or PR. Reserve distinct plan names and resolve overlaps first. Without
+  a shared channel, agree on disjoint scopes directly or work sequentially.
+- The author updates the branch. A qualified non-author human or independent
+  agent session reviews the revision. Record the reviewer, revision, scope,
+  evidence and verdict for each attempt in the review thread. Preserve rejections
+  and link each fix to the new review. Integration requires acceptance of the
+  corrected revision. Without a reviewer leave the gate open. Keep local results
+  in the task until sharing is authorized.
+- Root safeguards constrain scoped additions. [ROADMAP.md](ROADMAP.md) owns
+  V1 criteria and exceptions. [KANBAN.md](KANBAN.md) records post-merge milestones,
+  case-specific marks and links to formal verdicts, including rejected gates.
+  Tests and manifests show behavior. They cannot authorize policy changes.
+  For conflicts within or between owners, preserve prior results, hold only
+  the disputed conclusion and seek a ruling. Recheck affected claims after changes.
+- For human approvals and exceptions, record approver, date, scope, exclusions
+  and an explicit decision in a commit or permanent PR/issue link. A merge alone
+  is insufficient. Preserve historical attribution.
+- Classify changes as structural (same behavior), behavioral (changed contract)
+  or mathematical (equation, unit, solver or grid). Separate criteria for mixed
+  changes. Report totals, cases run, passes, failures and omissions with reasons,
+  OS, architecture and dependency versions. Identify the comparator and justify
+  new ones before use. Use `sunergy.regression` for per-quantity comparisons.
+  Local skills and staffing tools are optional.
 
 ## Context routing
 Use [docs/README.md](docs/README.md) to choose a document when the route is unclear.
@@ -39,7 +68,7 @@ approve a model or require loading every referenced file.
 | Conversion, equation, default, fitting, time or RNG choice | Relevant operation in `docs/assumptions.md`, its chain in `docs/flowcharts.md`, then exact legacy/modern owner and cited formulation. |
 | Scientific or empirical claim / source availability | Relevant source in `docs/evidence.md`, then the supplied-summary or collaborator section and primary/original evidence it names. |
 | Setup, launch, supported checks or API generation | Root `README.md`, actual manifests/scripts and scoped guidance. Operational recipes are not modeling evidence. |
-| Historical rationale or previous task results | Only the relevant `.agents/plans/` record when current owners leave a consequential question unresolved. History is not current authority. |
+| Historical rationale or previous task results | Consult [plans/](plans/) or the frozen [001–010 history](.agents/plans/) only when current owners leave a consequential question unresolved. History provides context. Current owners set policy and criteria. |
 | Reusable workflow | Applicable skill from session metadata and only its needed references. No skill inventory or persistent memory subsystem. |
 
 The collaborator's curated investigation is the primary starting map of legacy
@@ -87,9 +116,10 @@ and route operational details to README or the task record.
 - Pydantic owns external/API/configuration boundaries. Use ordinary typed functions
   and scientific structures internally where suitable. Boundary validity is not
   scientific verification.
-- Next.js owns forms/presentation/visualization. Never duplicate scientific or
-  financial calculations in JavaScript. FastAPI OpenAPI is the API authority;
-  regenerate and check TypeScript consumers instead of editing them by hand.
+- The [release UI](ROADMAP.md#L20-L22) owns forms, presentation and visualization.
+  Keep scientific and financial calculations in the Python engine. FastAPI
+  OpenAPI owns the HTTP contract. Regenerate and check TypeScript consumers
+  instead of editing them by hand.
 - Source metadata, artifact paths, runtime settings, requests and modeling choices
   have separate owners. YAML is not a second application schema or a user UI.
 - Fetchers preserve originals, identities and immutable snapshots, then perform
@@ -104,6 +134,8 @@ and route operational details to README or the task record.
 - `legacy/` is read-only: no reorganization, formatting, repair or production UI
   imports. Inspect import dependencies and execution side effects before isolated
   runs. Default tests/replay remain offline after dependency installation.
+  Defer any retirement until V1 parity closes. Require separate authorization
+  and the [source restoration checks](docs/reproduction.md#source-retirement).
 - Keep schema validation, reproduction, scientific verification, measurement
   comparison and calibration separate in code, tests and claims. A reproduced
   defect remains a defect; reviewed corrections need a separate versioned behavior.
@@ -130,9 +162,9 @@ part of an ordinary regression test.
 |---|---|
 | Python behavior | Focused `uv run --locked --offline pytest <test-path>`; broader backend suite when integration warrants it. |
 | Python implementation | `uv run --locked --offline ruff check .`, `ruff format --check .` and `mypy` through the same `uv run --locked --offline` prefix. |
-| Evidence, source/path declarations | `uv run --locked --offline python scripts/check_repository.py`; check changed links, frontmatter, source claims and review tags. |
+| Evidence, source/path declarations | Use the [README checks](README.md#tests-y-comprobaciones) for integrity, documentation and maps. Inspect changed claims and review markers. |
 | Captured numerical boundary | Relevant tests and `uv run --locked --offline python scripts/replay_backend.py`; distinguish supported compatibility replay from scientific/empirical acceptance. |
-| API or frontend interface | README's API generation/drift and affected frontend checks. No new frontend functionality before the backend gate. |
+| API or frontend interface | Use README's API drift and affected UI checks. Apply the sequencing rule above. |
 
 New-code checks exclude `legacy/`. Change lockfiles intentionally with manifests.
 Delegate only independent bounded work with exclusive write ownership; the lead

@@ -41,7 +41,9 @@ uv run --locked --offline python scripts/backend_map.py --view alpha
 | `point` | ¿Qué ejecutan la API y el replay? | FastAPI, cálculo puntual y referencias |
 | `alpha` | ¿Dónde cambia la unidad y qué resultado depende de ella? | S0, S4, S6, S7, S8 e IV_R puntual |
 
-Para revisar [D-02](../../KANBAN.md#d-02-y-revisiones-pendientes), abre
+En la ontología, D-02 identifica la [decisión de modelo sobre coeficientes](../legacy-refactorizacion/10-decisiones-pendientes.md#L41-L54).
+Los IDs D-01 a D-16 de las [discrepancias AST](discrepancias.md#L24-L53) tienen otro alcance.
+Para revisar [la decisión de modelo D-02](../../KANBAN.md#d-02-y-revisiones-pendientes), abre
 `S6.transformations.PE`, `S7.transformations.IV_sim` y después
 `S6.transformations.cec-sam-v1`. La tercera entrada es una comparación
 independiente de la ejecución anual. [IV-05](../assumptions.md#iv-05--cec-translation-and-the-alpha-audit)

@@ -1,20 +1,20 @@
 ---
 title: SUNERGY collaboration framework proposal
-role: Reconciliation of the independent AGY review and ballot for the project owners
-retrieve_when: Deciding on collaboration, acceptance criteria or the scope of the proposed migration
-read_scope: Relevant finding, numbered ruling and implementation check
-authority: Proposal only. Existing guidance, acceptance criteria and recorded verdicts remain in force.
-verify: Check the cited working tree, task evidence and explicit human rulings before implementation
+role: Historical reconciliation of the independent AGY review
+retrieve_when: Reconstructing the December 2026 decisions
+read_scope: Original findings, approved ballot and migration rationale
+authority: Historical proposal. Consult current project guidance and release criteria.
+verify: Compare plan 011, current owners and the preserved AGY audit
 ---
 
 # SUNERGY collaboration framework proposal
 
-**Phase 1 · 2026-12-29 · awaiting decisions 1–8.** [AGY returned REVISE](auditorias/2026-12-29-agent-framework-agy.md#L10-L16).
-This response uses `frzs/docs-architecture-recon` at `272d49d` **with pending changes**.
-[Vote on eight decisions](#decision-ballot) before [Steps 0–4](#steps-after-approval).
-Line links refer to this tree. AGY reviewed the earlier draft identified in
-[plan 010](../.agents/plans/010_alpha_sc.md#L152-L159). No ruling, permission,
-parity mark or scientific approval follows from this revision.
+**Historical record · 2026-12-29.** [AGY returned REVISE](auditorias/2026-12-29-agent-framework-agy.md#L10-L16)
+on the earlier draft identified in [plan 010](../.agents/plans/010_alpha_sc.md#L152-L159).
+The user approved the [eight decisions](#decision-ballot) for local implementation
+in [plan 011](../plans/011_collaboration.md). The findings below describe the
+pre-implementation tree at `272d49d` plus pending changes. Line numbers for
+revised owners refer to that snapshot. This document is retired from active guidance.
 
 ## Disposition of the seven disagreements
 
@@ -24,19 +24,19 @@ The recommendations below replace the earlier proposal.
 | # | Disposition | Evidence and consequence |
 |---|---|---|
 | 1 · Plan location · P0-1 | AGREE | The [capture](../plans/PLAN-capture-s5-s6.md#L24-L29) and [tolerance](../plans/PLAN-pe-cross-platform-tolerance.md#L16-L18) records landed in `plans/` after denial in `.agents/plans/`. A patch relay makes an otherwise capable writer wait for a second writer on every update. Both assignments barred Git, so neither demonstrates PR access. |
-| 2 · Claims and rejections · P0-2 | AGREE | A branch-local [path declaration](../KANBAN.md#L52) is invisible to another checkout until shared. Merge `4af4385` records a board conflict after a squash. Unrelated changes can merge cleanly, but shared logs create avoidable overlap. Reviewer edits to the author's branch break single-writer ownership. Keep claims, small tasks and routine rejections off the board. |
-| 3 · Dash scope | AGREE | [V1](../ROADMAP.md#L20-L22) uses Dash. The [frozen guide](../frontend/AGENTS.md#L1-L3) still cites deleted `PLAN.md` and a vault. No `frontend_dash/AGENTS.md` exists. Add one for the [adapter boundary](../frontend_dash/adapter.py#L1715-L1733). |
-| 4 · Rubric | AGREE | [Root guidance](../AGENTS.md#L54-L76) already covers ownership and selective review. Preserve substantive review markers. Drop the per-section rubric and exception bookkeeping. Check maintained links, metadata and the ontology automatically. |
-| 5 · Archive | AGREE | Drop the [seven mandatory readings](../ROADMAP.md#L26-L36) (13,942 words). Link relevant IDs from criteria. Keep the [investigation](legacy-refactorizacion/README.md) in place. Its [declared path](../config/sources.yaml#L4-L9) is [checked](../scripts/check_repository.py#L15-L20) and the [map reads its contracts](../scripts/backend_map.py#L81-L93). |
+| 2 · Claims and rejections · P0-2 | AGREE | A branch-local [path declaration](../KANBAN.md) (original L52) is invisible to another checkout until shared. Merge `4af4385` records a board conflict after a squash. Unrelated changes can merge cleanly, but shared logs create avoidable overlap. Reviewer edits to the author's branch break single-writer ownership. Keep claims, small tasks and routine rejections off the board. |
+| 3 · Dash scope | AGREE | [V1](../ROADMAP.md) (original L20-L22) uses Dash. The [frozen guide](../frontend/AGENTS.md) (original L1-L3) still cites deleted `PLAN.md` and a vault. No `frontend_dash/AGENTS.md` exists. Add one for the [adapter boundary](../frontend_dash/adapter.py#L1715-L1733). |
+| 4 · Rubric | AGREE | [Root guidance](../AGENTS.md) (original L54-L76) already covers ownership and selective review. Preserve substantive review markers. Drop the per-section rubric and exception bookkeeping. Check maintained links, metadata and the ontology automatically. |
+| 5 · Archive | AGREE | Drop the [seven mandatory readings](../ROADMAP.md) (original L26-L36) (13,942 words). Link relevant IDs from criteria. Keep the [investigation](legacy-refactorizacion/README.md) in place. Its [declared path](../config/sources.yaml#L4-L9) is [checked](../scripts/check_repository.py#L15-L20) and the [map reads its contracts](../scripts/backend_map.py#L81-L93). |
 | 6 · Missed conflicts and consumers | PARTIAL | The omissions stand. [Review authorization and DOM wording](#what-the-evidence-establishes) need qualification. The [retirement inventory](#source-retirement-is-separate) includes all four additional consumers and both point checks. |
 | 7 · Skill copies | AGREE | All 25 regular files in [.claude/skills/](../.claude/skills/) match their [counterparts](../.agents/skills/). Git reports mode `100644` and `core.symlinks=false`. [skills-lock.json](../skills-lock.json#L1-L30) records four upstream sources and hashes. It does not establish automatic synchronization. Preserve the Windows-safe copies and lock. |
 
 ## One owner for each decision
 
-[Root guidance](../AGENTS.md#L14-L43) routes the task. Use the
-[catalogue](README.md#L40-L76) for a full lookup when the route is unclear.
-Two active instructions name `.agents/plans/` directly, the [history route](../AGENTS.md#L42)
-and [plan template](../.agents/PLANS.md#L13). The [catalogue entry](README.md#L82)
+[Root guidance](../AGENTS.md) (original L14-L43) routes the task. Use the
+[catalogue](README.md) (original L40-L76) for a full lookup when the route is unclear.
+Two active instructions name `.agents/plans/` directly, the [history route](../AGENTS.md) (original L42)
+and [plan template](../.agents/PLANS.md) (original L13). The [catalogue entry](README.md) (original L82)
 describes the parent directory. Update all three for discovery.
 Keep [architecture](architecture.md) for interfaces, [assumptions](assumptions.md)
 and [flowcharts](flowcharts.md) for calculations, [evidence](evidence.md) for sources,
@@ -48,14 +48,14 @@ The [ontology](mapas/README.md) helps find those owners.
 **Disagree with [AGY's universal precedence order](auditorias/2026-12-29-agent-framework-agy.md#L251-L255).**
 Tests and captures establish observed behavior within their scope. They cannot
 authorize edits, choose the release contract or establish scientific validity
-([evidence safeguards](../AGENTS.md#L45-L52), [defects](../AGENTS.md#L103-L113)).
+([evidence safeguards](../AGENTS.md) (original L45-L52), [defects](../AGENTS.md) (original L103-L113)).
 Root safeguards constrain scoped additions. The roadmap owns acceptance and
 dated exceptions. The board reports outcomes. Plans and history supply context.
 For conflicts within or between owners, preserve prior results and hold only
 the disputed claim for an explicit ruling. Recheck the affected evidence after
 changes, even for a task already marked P.
 
-**One handoff in [the existing template](../.agents/PLANS.md#L12-L28).**
+**One handoff in [the existing template](../.agents/PLANS.md) (original L12-L28).**
 For multi-file, risky or staged work, record the task, case, criterion, writer,
 paths, revision and pending changes. An unscored Part II or maintenance task
 uses a question and success check without requiring a V1 ID, points or board row.
@@ -63,7 +63,7 @@ Include inputs, exclusions, diff, checks, environment, results, review link,
 risks and next action. A small isolated edit needs only its diff and checks
 in the task or review thread.
 
-- Extract [the rules now tied to the code-refactoring skill](../ROADMAP.md#L98-L106)
+- Extract [the rules now tied to the code-refactoring skill](../ROADMAP.md) (original L98-L106)
   into plain project guidance. Classify each task as structural, behavioral or
   mathematical and give mixed work separate criteria for each class.
   Physics corrections stay in Part II. Report totals, cases run, passes, failures and skips with
@@ -72,66 +72,66 @@ in the task or review thread.
   and record [OS, architecture](../backend/src/sunergy/replay.py#L54-L64) and
   [dependency versions](reproduction.md#L119-L121). Drop mandatory skill
   scripts, auditor readings and seven workflow states. Keep
-  [I/E/P](../KANBAN.md#L44-L50), scientific verification, measurement
+  [I/E/P](../KANBAN.md) (original L44-L50), scientific verification, measurement
   comparison and calibration distinct.
 - Share the task, branch, writer and paths in an authorized issue or PR.
   Check overlaps and reserve unique plan names before parallel work. Without
   a shared channel, agree on disjoint scopes directly or work sequentially.
   Read-only reviewers return comments.
-- Record [each attempt](../ROADMAP.md#L50) in the PR or issue with the
+- Record [each attempt](../ROADMAP.md) (original L50) in the PR or issue with the
   reviewer, revision, evidence, verdict and any later fix. Only the author
   updates the working branch. Rejection blocks integration and survives PR closure.
-  A post-merge milestone entry in [KANBAN](../KANBAN.md#L122-L128) links to
+  A post-merge milestone entry in [KANBAN](../KANBAN.md) (original L122-L128) links to
   formal APTO or NO APTO verdicts in reviews or [dated audits](auditorias/).
   The [implications log](implicaciones.md#L3-L7) excludes rejected modules.
 - Future human approvals need the approver, date, scope, exclusions and a
   commit or permanent PR/issue link recording the explicit decision. A merge
   alone proves no approval. Preserve [historical relay IDs](tolerancias.md#L281-L289),
   [test attribution](../backend/tests/parity/test_summary_parity.py#L223-L232)
-  and [signed history](../KANBAN.md#L120-L135). Private logs cannot be a prerequisite.
+  and [signed history](../KANBAN.md) (original L120-L135). Private logs cannot be a prerequisite.
 
 ## What the evidence establishes
 
-**Guidance and review (P1-1, P1-3).** The [backend gate](../AGENTS.md#L8-L12)
-is repeated at [line 135](../AGENTS.md#L133-L135). The [Next.js statement](../AGENTS.md#L90-L94)
-starts at line 90. [Architecture](architecture.md#L38-L41) confirms the V1 mismatch.
-The [Dec 10 exception](../ROADMAP.md#L317-L324) allowed only the first Dash
-slice to start early. It granted no E or P. [Lines 24–26](../AGENTS.md#L24-L26)
+**Guidance and review (P1-1, P1-3).** The [backend gate](../AGENTS.md) (original L8-L12)
+is repeated at [line 135](../AGENTS.md) (original L133-L135). The [Next.js statement](../AGENTS.md) (original L90-L94)
+starts at line 90. [Architecture](architecture.md) (original L38-L41) confirms the V1 mismatch.
+The [Dec 10 exception](../ROADMAP.md) (original L317-L324) allowed only the first Dash
+slice to start early. It granted no E or P. [Lines 24–26](../AGENTS.md) (original L24-L26)
 limit Git actions and the creation of new review workflows. They leave existing
 review requirements intact. Separate permission to publish from eligibility to close.
-[Three closures and an eight-item list omitting B8](../ROADMAP.md#L61-L76) conflict with
-[four phase criteria](../ROADMAP.md#L347-L353). Only C explicitly names another
+[Three closures and an eight-item list omitting B8](../ROADMAP.md) (original L61-L76) conflict with
+[four phase criteria](../ROADMAP.md) (original L347-L353). Only C explicitly names another
 provider. B requires a cross-review and APTO F2.
 
-**Dash checks (P1-2).** [CI runs pytest](../.github/workflows/ci.yml#L25-L33)
+**Dash checks (P1-2).** [CI runs pytest](../.github/workflows/ci.yml) (original L25-L33)
 with [both test roots](../pyproject.toml#L44-L46), including
 [Dash layout and callbacks](../frontend_dash/tests/test_flask_inprocess.py#L322-L345). The
 [negative graph test](../backend/tests/test_llamadas.py#L11-L40) calls the validator.
-CI lacks a direct check of the intact graph and backend map. Its [frontend job](../.github/workflows/ci.yml#L35-L59)
+CI lacks a direct check of the intact graph and backend map. Its [frontend job](../.github/workflows/ci.yml) (original L35-L59)
 [launches Next.js](../scripts/smoke_test.py#L160-L176). There is no dedicated
 Dash launch check. [Strict mypy](../pyproject.toml#L68-L71) omits Dash from its
 targets. A separate run found 26 errors in seven files, including
 [adapter types](../frontend_dash/adapter.py#L1092-L1096) and [untyped imports](../frontend_dash/layout.py#L8-L12).
 
-**Rule 7 (P1-4).** [The rule](../ROADMAP.md#L52-L57) requires corrections for B-05 and B-09.
-[F2-016](../ROADMAP.md#L264-L265) requires the B-05 label “Temperatura Minima”
+**Rule 7 (P1-4).** [The rule](../ROADMAP.md) (original L52-L57) requires corrections for B-05 and B-09.
+[F2-016](../ROADMAP.md) (original L264-L265) requires the B-05 label “Temperatura Minima”
 on the row with the highest `Vmax`. [S5 tests](../backend/tests/test_summary.py#L492-L496)
-preserve it and [F2-016 already has P](../KANBAN.md#L99-L100). For B-09, [CI2](../backend/src/sunergy/iv.py#L1426-L1432)
+preserve it and [F2-016 already has P](../KANBAN.md) (original L99-L100). For B-09, [CI2](../backend/src/sunergy/iv.py#L1426-L1432)
 and its [test](../backend/tests/test_iv_executable.py#L581-L620) preserve success
 for float64 and a `TypeError` for Python floats in object columns.
 [The record cites Rule 7 for reproduction](implicaciones.md#L79-L85).
-[The board flags both](../KANBAN.md#L106-L112). [F2-020](../ROADMAP.md#L289-L290)
+[The board flags both](../KANBAN.md) (original L106-L112). [F2-020](../ROADMAP.md) (original L289-L290)
 requires characterization. CI2 workbook parity remains open.
 
-**S7 and S8 (P1-4).** The [MVP skips S7](../ROADMAP.md#L110-L113) but
-[phase B](../ROADMAP.md#L351-L352) asks for S0–S7. The [Dec 10 verdict](implicaciones.md#L111-L117)
+**S7 and S8 (P1-4).** The [MVP skips S7](../ROADMAP.md) (original L110-L113) but
+[phase B](../ROADMAP.md) (original L351-L352) asks for S0–S7. The [Dec 10 verdict](implicaciones.md#L111-L117)
 covers only Temixco, one module, hourly TMY, Faiman, PE without correction.
-[Measurements and R-04](../KANBAN.md#L22-L25) remain open.
+[Measurements and R-04](../KANBAN.md) (original L22-L25) remain open.
 
 The [local verdict](implicaciones.md#L137-L139) says GIU DOM is unnecessary.
-The roadmap requires an [independent screen reference](../ROADMAP.md#L364-L368)
-without specifying DOM and [allows presentation changes](../ROADMAP.md#L96).
-[The board](../KANBAN.md#L25) and [screen criterion](tolerancias.md#L105)
+The roadmap requires an [independent screen reference](../ROADMAP.md) (original L364-L368)
+without specifying DOM and [allows presentation changes](../ROADMAP.md) (original L96).
+[The board](../KANBAN.md) (original L25) and [screen criterion](tolerancias.md#L105)
 explicitly leave DOM pending. The latter also requires structure, labels and
 order. Seven [callback outputs](mapas/f3-002-controles-legacy.md#L33) precede
 rendering ([DOM flag](../tests/fixtures/legacy/s8/meta.json#L138)).
@@ -144,21 +144,21 @@ cross-provider closure follows from these checks.
 and [AST discrepancies](mapas/discrepancias.md#L24-L41) reuse D-01–D-08.
 Qualify active references by source. Use [model D-02](legacy-refactorizacion/10-decisiones-pendientes.md#L41-L43)
 for alpha/beta and [AST D-02](mapas/discrepancias.md#L25) for SmartNDH.
-Include model [D-08](mapas/f3-002-controles-legacy.md#L49),
-AST [D-16](mapas/f3-002-controles-legacy.md#L87) and AST [D-11](mapas/f3-002-controles-legacy.md#L131).
-Replace [DEC-06](mapas/f3-002-controles-legacy.md#L75) with the
+Include model [D-08](mapas/f3-002-controles-legacy.md) (original L49),
+AST [D-16](mapas/f3-002-controles-legacy.md) (original L87) and AST [D-11](mapas/f3-002-controles-legacy.md) (original L131).
+Replace [DEC-06](mapas/f3-002-controles-legacy.md) (original L75) with the
 [POA contract](../backend/src/sunergy/poa.py#L133-L140) and
-[DEC-10](mapas/f3-002-controles-legacy.md#L119) with the
+[DEC-10](mapas/f3-002-controles-legacy.md) (original L119) with the
 [unavailable/501 test](../backend/tests/test_simulation.py#L223-L236).
-Neither DEC label has a definition or proven private origin in this tree. [EX-01](mapas/f3-002-controles-legacy.md#L34)
-already links to [the actual exception](../ROADMAP.md#L324). Replace the
-unregistered label there and in the [map header](mapas/f3-002-controles-legacy.md#L14)
+Neither DEC label has a definition or proven private origin in this tree. [EX-01](mapas/f3-002-controles-legacy.md) (original L34)
+already links to [the actual exception](../ROADMAP.md) (original L324). Replace the
+unregistered label there and in the [map header](mapas/f3-002-controles-legacy.md) (original L14)
 with the date and task ID. Preserve historical identifiers.
 
 **Part II (P2-1).** Route model D-02 through [IV-05](assumptions.md#iv-05--cec-translation-and-the-alpha-audit),
 [fit evidence](evidence.md#d-02-fit-and-source-evidence), [the test](../backend/tests/test_cec_iv.py#L76-L87)
 and the [unscored queue](../KANBAN.md#d-02-y-revisiones-pendientes).
-The terminal Isc mismatch and [20,538-row count](evidence.md#L116-L121) are already
+The terminal Isc mismatch and [20,538-row count](evidence.md) (original L116-L121) are already
 documented. Promote the missing [provenance and catalogue search](../.agents/plans/010_alpha_sc.md#L89-L101)
 and [16-case refit](../.agents/plans/010_alpha_sc.md#L103-L134) to evidence
 after approval. Keep the retry count an inference. Matching ratings cannot
@@ -166,19 +166,19 @@ identify the specimen. Leave the run log in the plan.
 
 ## Decision ballot
 
-All eight [AGY decisions](auditorias/2026-12-29-agent-framework-agy.md#L287-L296)
-are **open**. Approve by number or specify replacements. These are the recommended votes.
+The user approved all eight [AGY decision topics](auditorias/2026-12-29-agent-framework-agy.md#L287-L296)
+as recommended below, for local Steps 0–4 only.
 
 1. **Authorize the local changes in Steps 0–4.** Explicitly authorize editing
    [AGENTS.md](../AGENTS.md), [frontend/AGENTS.md](../frontend/AGENTS.md)
    and [.agents/PLANS.md](../.agents/PLANS.md), and creating `frontend_dash/AGENTS.md`
-   under the [protected-file rule](../AGENTS.md#L15-L19). Make root UI-neutral,
+   under the [protected-file rule](../AGENTS.md) (original L15-L19). Make root UI-neutral,
    preserve the backend gate with named, dated sequencing exceptions, distinguish
    review from Git permission and fix the freeze reference. Keep [backend guidance](../backend/AGENTS.md)
    unchanged. No commit, push, publication, model, fixture or tolerance changes.
 2. **Use [plans/](../plans/) for all mutable ExecPlans.** Freeze 001–010
    in place once complete. Start at `011_description.md`, preserve both visible
-   historical plans and retire the [redirect](../plans/INDEX.md#L1-L6) after repointing
+   historical plans and retire the [redirect](../plans/INDEX.md) (original L1-L6) after repointing
    its consumers. No historical move or routine patch relay.
 3. **Make two narrow V1 exceptions to Rule 7.** Preserve B-05 labels for
    exact compatibility and the B-09 `TypeError` as a characterized failure.
@@ -210,30 +210,30 @@ are **open**. Approve by number or specify replacements. These are the recommend
    work and absent paths. Record baseline pytest, repository and map results.
    Preserve unrelated work. Coordinate overlapping edits before writing.
 1. **Guidance.** Apply decisions 1–2 and 6 to the four authorized paths.
-   Keep [CLAUDE delegation](../CLAUDE.md#L1) and [API ownership](../frontend/AGENTS.md#L8-L13).
+   Keep [CLAUDE delegation](../CLAUDE.md#L1) and [API ownership](../frontend/AGENTS.md) (original L8-L13).
    Route Dash to `run_pipeline` through the adapter. Keep arithmetic out of
    callbacks and UI imports out of the engine. Document offline Dash pytest.
    Check root and scoped routing.
 2. **Roadmap, board and catalogue (P2-2/3).** Apply decisions 3–6. Remove
    blanket reading, private wiki and scheduler rules, model assignments and
-   skill prerequisites. Keep [capture, tolerance, fixture and rejection safeguards](../ROADMAP.md#L372-L382).
-   Retire the resolved [architecture warning](architecture.md#L38-L41). Replace the
-   [superseded Dec 9 status and duplicate exception](../ROADMAP.md#L355-L368) with links to
-   [dated outcomes](../KANBAN.md#L122-L128) and the single F3-002 exception.
-   Correct [B7](../ROADMAP.md#L270-L291) to 14 including F2-021 and
-   [B8](../ROADMAP.md#L293-L306) to 7 by displayed grouping. Verify 35 IDs,
+   skill prerequisites. Keep [capture, tolerance, fixture and rejection safeguards](../ROADMAP.md) (original L372-L382).
+   Retire the resolved [architecture warning](architecture.md) (original L38-L41). Replace the
+   [superseded Dec 9 status and duplicate exception](../ROADMAP.md) (original L355-L368) with links to
+   [dated outcomes](../KANBAN.md) (original L122-L128) and the single F3-002 exception.
+   Correct [B7](../ROADMAP.md) (original L270-L291) to 14 including F2-021 and
+   [B8](../ROADMAP.md) (original L293-L306) to 7 by displayed grouping. Verify 35 IDs,
    100 points, every checkbox and I/E/P mark against Step 0. In the
-   [catalogue](README.md#L1-L8) use `title`, `role`, `retrieve_when`, `read_scope`,
-   `authority`, `verify` without translating prose. Limit [registration](README.md#L25)
+   [catalogue](README.md) (original L1-L8) use `title`, `role`, `retrieve_when`, `read_scope`,
+   `authority`, `verify` without translating prose. Limit [registration](README.md) (original L25)
    to maintained documents. Exempt temporary drafts and task plans. Replace
-   the [opening](README.md#L27-L34) and [closing](README.md#L100-L106)
+   the [opening](README.md) (original L27-L34) and [closing](README.md) (original L100-L106)
    summaries with one board link.
 3. **Plans and references.** Apply decision 2, the control-map fixes and
    evidence promotion above. Verify two clients can create and update separate
    plans, including one denied dot-directory writes. Simulate overlapping claims
    and rejection without reviewer edits. Recheck hidden paths, bare IDs,
    inbound links, line ranges and generated views. Keep immutable history intact.
-4. **Verification.** Apply decision 7 in CI, Python checks and [README](../README.md#L60-L89).
+4. **Verification.** Apply decision 7 in CI, Python checks and [README](../README.md) (original L60-L89).
    Document `uv run --locked --offline` commands after sync on Windows, macOS and
    Linux. The [POSIX helper](../scripts/check_local.sh#L1-L39) runs only pytest,
    Ruff and mypy. Include `export_openapi.py --check`, `check_repository.py`,
@@ -241,7 +241,7 @@ are **open**. Approve by number or specify replacements. These are the recommend
    Test maintained links and metadata against good and broken examples.
    Trace model D-02, F2-016 and F3-002 without private context. Prefer direct
    links to the owner and check over [a fixed file limit](auditorias/2026-12-29-agent-framework-agy.md#L310)
-   when [verification needs primary evidence](../AGENTS.md#L36-L40).
+   when [verification needs primary evidence](../AGENTS.md) (original L36-L40).
    Run the suite, report omissions and inspect the diff. Roll back only the
    affected step on lost access, evidence or checks. Retire this proposal
    from navigation once decisions land. Retain the review trail.

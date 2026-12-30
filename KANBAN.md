@@ -1,9 +1,9 @@
 ---
 title: Tablero de SUNERGY V1
-role: Estado de las tareas de reproducción, dictámenes y bloqueos
+role: Registro de hitos tras la integración, dictámenes y bloqueos por caso
 retrieve_when: Al elegir el próximo caso o comprobar el alcance de un cierre
 read_scope: Dictamen vigente y filas de la etapa afectada
-authority: Registro de tareas y revisiones. ROADMAP.md fija los criterios de aceptación.
+authority: Conserva resultados y revisiones. ROADMAP.md fija los criterios de aceptación.
 verify: Contrastar la rama y el caso con sus pruebas, manifiestos y tolerancias
 ---
 
@@ -11,7 +11,7 @@ verify: Contrastar la rama y el caso con sus pruebas, manifiestos y tolerancias
 
 **APTO solo para el MVP de Temixco** · un módulo, TMY de 60 min, Faiman y `PE` sin corrección.
 El [dictamen cruzado F2 del 2026-12-10](docs/implicaciones.md#L111-L117) cubre S0–S6 de ese caso.
-El [cierre local F3-003](docs/implicaciones.md#L135-L149) incluye la comparación de callbacks de la GIU y una comprobación de Dash en Chromium. Siguen abiertos el cierre cruzado de F3, la paridad general y la evaluación científica y empírica.
+El [cierre local F3-003](docs/implicaciones.md#L135-L149) incluye la comparación de callbacks de la GIU y una comprobación de Dash en Chromium. La [paridad de pantalla](ROADMAP.md#L317-L324) sigue pendiente del DOM de la GIU. Siguen abiertos el cierre cruzado de F3, la paridad general y la evaluación científica y empírica.
 
 [Hoja de ruta y criterios](ROADMAP.md#L310-L368) · [Arquitectura](docs/architecture.md) · [Cobertura](docs/legacy_backend_coverage.md) · [Índice científico S0–S8](docs/mapas/ontologia.json)
 
@@ -26,7 +26,7 @@ El [cierre local F3-003](docs/implicaciones.md#L135-L149) incluye la comparació
 
 ## D-02 y revisiones pendientes
 
-**Sin puntos V1.** La [prueba de D-02](backend/tests/test_cec_iv.py) separa
+**Sin puntos V1.** La [prueba de la decisión de modelo D-02](backend/tests/test_cec_iv.py) separa
 el efecto de las unidades y el de `Adjust`. [IV-05](docs/assumptions.md#iv-05--cec-translation-and-the-alpha-audit)
 define `cec-sam-v1` para comparación en Python. Se corrigieron los metadatos
 de IV_sim y la etiqueta de la curva de referencia en Dash. V1 conserva
@@ -49,33 +49,33 @@ Se conservan las casillas y marcas del tablero de `272d49d`. Las notas de cada f
 - **E** · Ejecutable hasta el consumidor con una configuración válida, según [las reglas de la hoja de ruta](ROADMAP.md#L45-L49).
 - **P** · Paridad de la salida especificada contra una captura con manifiesto y dentro de la tolerancia por magnitud. En las tareas de infraestructura se conserva la marca del control estructural registrado.
 
-Al asignar cada tarea, declarar los ficheros que toca para evitar colisiones entre agentes.
+El tablero se actualiza por hito después de integrar los cambios. Enlaza los dictámenes formales, incluidos los NO APTO. Las asignaciones, los cambios pequeños y las revisiones de trabajo se coordinan en el [hilo de la tarea](AGENTS.md#coordination-and-authority).
 
 ### F0 · Capturas y manifiestos · 12 puntos
 
 - [x] **F0-001** (4) · `[I][E][P]` — [TMY congelado](tests/fixtures/legacy/tmy/raw/meta.json) · [integridad sin red](backend/tests/test_capture_integrity.py)
-      · `infra` codex sol · audita agy hydrogen-high · `tests/fixtures/legacy/tmy/raw/`, `config/sources.yaml`
+      · `tests/fixtures/legacy/tmy/raw/`, `config/sources.yaml`
 - [x] **F0-002** (3) · `[I][E][P]` — Ejecución aislada por corrida
-      · `infra` sol · audita agy · `scripts/capture/capture_mvp.py` · dos corridas independientes con hashes idénticos por archivo
+      · `scripts/capture/capture_mvp.py` · dos corridas independientes con hashes idénticos por archivo
 - [ ] **F0-003** (3) · `[I][E][ ]` — Captura de las siete fronteras
-      · `infra` sol · audita agy · `scripts/capture/capture_mvp.py`
-      · `estructural` · AGY arch + Hermes al panel · [captura parcial S1–S4](tests/fixtures/legacy/mvp/meta.json) de `g_` y `PE_`. [S0](tests/fixtures/legacy/s0/meta.json), [S5](tests/fixtures/legacy/s5/meta.json), [S6](tests/fixtures/legacy/s6/meta.json) y [callbacks S8](tests/fixtures/legacy/s8/meta.json) tienen registros separados. Véanse las [comparaciones por etapa](backend/tests/parity/).
+      · `scripts/capture/capture_mvp.py`
+      · `estructural` · [captura parcial S1–S4](tests/fixtures/legacy/mvp/meta.json) de `g_` y `PE_`. [S0](tests/fixtures/legacy/s0/meta.json), [S5](tests/fixtures/legacy/s5/meta.json), [S6](tests/fixtures/legacy/s6/meta.json) y [callbacks S8](tests/fixtures/legacy/s8/meta.json) tienen registros separados. Véanse las [comparaciones por etapa](backend/tests/parity/).
 
   > #to-review — F0-003 ya cuenta con referencias fuera del paquete inicial. La captura de callbacks no acredita el DOM de la GIU ni completa por sí sola la tarea.
 
 - [x] **F0-004** (2) · `[I][E][P]` — [Conformidad](backend/tests/test_manifest_conformance.py#L32-L52) de los `meta.json` de `tests/fixtures/legacy/` · 6 capturas y 2 recursos en este corte
-      · `mech` luna · audita agy · `backend/tests/test_manifest_conformance.py`
+      · `backend/tests/test_manifest_conformance.py`
 
 ### F1 · Fundamentos · 8 puntos
 
 - [ ] **F1-001** (2) · `[I][E][P]` — Grafo estático de `legacy/` · 609 nodos, 4 069 aristas y 9 raíces del MVP
-      · `mech` luna · audita agy · `docs/mapas/llamadas.json`, `scripts/check_llamadas.py`
+      · `docs/mapas/llamadas.json`, `scripts/check_llamadas.py`
 - [ ] **F1-002** (1) · `[I][E][ ]` — [16 discrepancias demostradas y 5 dudas](docs/mapas/discrepancias.md)
-      · `mech` luna · audita agy · `docs/mapas/discrepancias.md`
+      · `docs/mapas/discrepancias.md`
 - [ ] **F1-003** (4) · `[I][E][P]` — [Contratos reconciliados](backend/src/sunergy/contracts.py) · `Placa`, `WeatherSeries`, `AnnualSeries` y `MeasurementBook` conviven con los previos · APTO codex astra
-      · `arch` agy neon-high · audita codex astra · `backend/src/sunergy/contracts.py`
+      · `backend/src/sunergy/contracts.py`
 - [ ] **F1-004** (1) · `[I][E][ ]` — [Validación en frontera](backend/tests/contracts/) · auditoría pendiente en el registro de cierre
-      · `arch` neon-high · audita astra · `backend/tests/contracts/`
+      · `backend/tests/contracts/`
 
 ### F2 · Capas · 65 puntos
 
@@ -109,14 +109,14 @@ Las 24 tareas tienen I y E. Ocho tienen P para la comprobación indicada. Se con
 - [x] **F2-023** (3) · `[I][E][ ]` — [Corrección M2 y M2N](backend/src/sunergy/correction.py#L2452) · `Rs_e`, barrido de `k`, coeficientes y mínimos · `Medidos`, `Simulados`, `Simu_Med`
 - [x] **F2-024** (2) · `[I][E][ ]` — Bootstrap y `Comprobacion` · 3 000 × 12 con media recortada al 5 % · n=30, df=29, ±3 % · [continuidad de MT19937 en `Simu_Med`](backend/tests/test_bootstrap.py#L469)
 
-La [regla 7](ROADMAP.md#L52-L57) prevé corregir B-05 y B-09. En S5, [F2-016 exige mantener el rótulo](ROADMAP.md#L264-L265) que llama «Temperatura Minima» al máximo de `Vmax`. En S6, [CI2 reproduce B-09](backend/tests/test_iv_executable.py#L581-L621) y lanza `TypeError` con escalares Python en columnas `object`. Ambas discrepancias quedan visibles para revisión.
+La [regla 7](ROADMAP.md#L52-L57) distingue la [compatibilidad de los rótulos en S5](ROADMAP.md#L264-L265) de la [caracterización del fallo de CI2](backend/tests/test_iv_executable.py#L581-L620). Las marcas conservan el alcance de cada comparación.
 
 ### F3 · Integración y cierre · 15 puntos
 
 - [ ] **F3-001** (5) · `[ ][ ][ ]` — Caso de uso extremo a extremo
-      · `arch` neon-high · audita astra · [`run_pipeline`](backend/src/sunergy/application.py#L646-L796) disponible en memoria. [Temixco S0–S6](backend/tests/test_application_pipeline.py#L317) y [S7 opcional con datos sintéticos](backend/tests/test_application_pipeline.py#L624) tienen pruebas sin red. Cierre general pendiente.
+      · [`run_pipeline`](backend/src/sunergy/application.py#L646-L796) disponible en memoria. [Temixco S0–S6](backend/tests/test_application_pipeline.py#L317) y [S7 opcional con datos sintéticos](backend/tests/test_application_pipeline.py#L624) tienen pruebas sin red. Cierre general pendiente.
 - [ ] **F3-002** (7) · `[ ][ ][ ]` — Pantalla Dash
-      · `build-agy` hydrogen-high · audita astra · [`frontend_dash/`](frontend_dash/adapter.py#L1715-L1747) activo, `frontend/` congelado. La [excepción de orden de Edgar](ROADMAP.md#L317-L324) permitió iniciar Dash y mantuvo los requisitos para E y P.
+      · [`frontend_dash/`](frontend_dash/adapter.py#L1715-L1747) activo, `frontend/` congelado. La [excepción del 2026-12-10 autorizada por Edgar](ROADMAP.md#L317-L324) permitió iniciar Dash y mantuvo los requisitos para E y P.
 - [x] **F3-003** (3) · `[I][E][ ]` — APTO local solo para el MVP · Codex `20261210-153504-7878` · Chromium 8051. El dictamen local se registró sin publicación en GitHub ni cierre de la auditoría cruzada.
 
 ## Dictámenes y antecedentes
@@ -130,10 +130,25 @@ La [regla 7](ROADMAP.md#L52-L57) prevé corregir B-05 y B-09. En S5, [F2-016 exi
 <details>
 <summary>Antecedentes operativos fuera de los 100 puntos</summary>
 
+**Asignaciones históricas.** Estas anotaciones proceden de las filas originales. No acreditan revisión ni asignan trabajo futuro.
+
+| Tarea | Anotación original |
+|---|---|
+| F0-001 | `infra` codex sol · audita agy hydrogen-high |
+| F0-002 | `infra` sol · audita agy |
+| F0-003 | `infra` sol · audita agy · `estructural` · AGY arch + Hermes al panel |
+| F0-004 | `mech` luna · audita agy |
+| F1-001 | `mech` luna · audita agy |
+| F1-002 | `mech` luna · audita agy |
+| F1-003 | `arch` agy neon-high · audita codex astra |
+| F1-004 | `arch` neon-high · audita astra |
+| F3-001 | `arch` neon-high · audita astra |
+| F3-002 | `build-agy` hydrogen-high · audita astra |
+
 El punto de partida fue `0071d3b`. El primer ensayo TMY sin red pasó con un caso ejecutado y ninguno omitido. Las corridas aisladas `f003` y `f003b` conservaron los cuatro hashes de los dos CSV de cada corrida. AGY arch y Hermes usaron el [caso Temixco](ROADMAP.md#L110-L127) con inclinación igual a la latitud y azimut de 180°. [Prueba de integridad de los CSV](backend/tests/test_capture_mvp.py).
 
 Los preparativos originales incluían revisar el inyector de `00_Meta/`, registrar decisiones en el vault, diagnosticar ARM64, proponer tolerancias, seleccionar el MVP e inventariar entradas y credenciales. Se conservan como antecedentes sin atribuirles un cierre.
 
 </details>
 
-Para actualizar las cifras de pruebas, ejecutar pytest, Ruff y mypy en el entorno declarado. Indicar el alcance y los casos omitidos. Un informe de otro brazo no sustituye esa comprobación.
+Para actualizar cifras, declarar entorno, casos ejecutados y omisiones según la [guía de verificación](README.md#tests-y-comprobaciones).
