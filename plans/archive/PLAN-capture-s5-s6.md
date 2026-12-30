@@ -12,7 +12,7 @@ el MVP F0-003. Diagnosticar CI con las entradas disponibles. Cada referencia
 requiere manifiesto conforme, huella verificada y bytes idénticos en otra
 ejecución aislada. Paridad con el motor y auditoría cruzada quedan pendientes.
 
-1. Revisar el script AST anterior, [F0-003](../ROADMAP.md#L149-L154) y [B6/B7](../ROADMAP.md#L258-L291) de la hoja de ruta, cobertura S5/S6, fuentes
+1. Revisar el script AST anterior, [F0-003](../../ROADMAP.md#L149-L154) y [B6/B7](../../ROADMAP.md#L258-L291) de la hoja de ruta, cobertura S5/S6, fuentes
    y CaptureManifest.
 2. Verificar fuentes y PE_2019_8760.csv contra el manifiesto del MVP, ejecutar
    S5/PE/VE y depositar únicamente resultados con contenido.

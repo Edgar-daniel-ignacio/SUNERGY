@@ -118,7 +118,7 @@ labels the [preset](../legacy/Input_File_DIV_Mac_Informe.py#L982-L1015)
 coefficients in %/°C. Both [IV_R](../legacy/Input_File_DIV_Mac_Informe.py#L4268-L4307)
 and [IV_sim](../legacy/Input_File_DIV_Mac_Informe.py#L5771-L5800) convert alpha
 for fitting. They diverge when translating the fit to operating conditions.
-V1 preserves both paths per [D-02](legacy-refactorizacion/10-decisiones-pendientes.md#L41-L54).
+V1 preserves both paths per [D-02](legacy/10-decisiones-pendientes.md#L41-L54).
 
 | Translation | Alpha passed to De Soto for the preset (A/°C) | Interpretation |
 |---|---:|---|

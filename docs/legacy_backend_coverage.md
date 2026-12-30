@@ -1,7 +1,7 @@
 ---
 title: Legacy audit and backend coverage
 role: Reconcile the original investigation and map capabilities to implementation and references
-retrieve_when: Recovering legacy behavior, checking a disputed claim or choosing the next backend slice
+retrieve_when: Recovering legacy behavior, checking a disputed claim or locating a stage test
 read_scope: Relevant audit finding or capability; follow the original chapter, symbol and capture
 authority: Source-audited reconciliation; static findings and executed coverage remain distinct
 verify: Inspect named source and actual reference assertions before extending a claim
@@ -9,9 +9,9 @@ verify: Inspect named source and actual reference assertions before extending a 
 
 # Legacy audit and backend coverage
 
-Start with the collaborator's [overview](legacy-refactorizacion/README.md), its
-[chapter catalogue](legacy-refactorizacion/README.md#8-índice-de-documentos) and
-[index](legacy-refactorizacion/index.json). They preserve the original author's
+Start with the collaborator's [overview](legacy/README.md), its
+[chapter catalogue](legacy/README.md#8-índice-de-documentos) and
+[index](legacy/index.json). They preserve the original author's
 understanding, terminology, implicit contracts and intended refactor. This document
 owns the independent audit and legacy-to-modern coverage, not a replacement
 function inventory. Modeling interpretation belongs in [assumptions](assumptions.md).
@@ -56,7 +56,7 @@ cross-chapter disposition; follow the cited source/operation for details.
 | Catalog reference temperature | The catalogue selector places `Average NOCT` in slot 9; `Placa_D1/D2` name it `temp_ref`; annual PE consumes it as fit reference temperature. Detailed IV_R instead forces 25 °C. | Dashboard `render_content:969–1080`, helper `Placa_D1/D2:1017–1057`, `PE:1390`; IN-02. This semantic mismatch is not repaired by field normalization. |
 | Preset versus discarded manual input | A displayed 250 W preset is legitimate behavior. The silent-input problem is the INSERT path's reuse of `Placa_Prueba`, which replaces the supplied fields. | B-06, preset defaults/callback branches and IN-01; keep preset identity separate from manual-input preservation. |
 | Thermal contracts and reachability | Sandia has six a/b entries but four deltaT entries; the UI exposes 1–4. Direct helper/externally supplied selectors 5–6 remain an out-of-domain failure risk. Unsupported lengths are ignored; missing POA can fail immediately. Faiman/NOCT lack Sandia's length predicate. | `Temperature_sandia:785–800`, `Sandia_options:762–783`, thermal callback; TH-01/02. Capture exposed selectors and helper failure regimes separately. |
-| Annual equations | `PE` already applies irradiance in current before multiplying Vmp×Imp. The wording of [model D-01](legacy-refactorizacion/10-decisiones-pendientes.md#L20-L40) does not justify another factor. Stored `nNsVth` and temperature-coefficient meanings need scientific review. | `PE:1488–1508`, AN-01 and IV-01; no corrected default selected. |
+| Annual equations | `PE` already applies irradiance in current before multiplying Vmp×Imp. The wording of [model D-01](legacy/10-decisiones-pendientes.md#L20-L40) does not justify another factor. Stored `nNsVth` and temperature-coefficient meanings need scientific review. | `PE:1488–1508`, AN-01 and IV-01; no corrected default selected. |
 | Compound missing-column condition | Only the literal `NOCT` operand is always truthy; the complete condition still depends on Sandia/Faiman columns. The branch reading all three temperatures is normally supplied by thermal selection `[1,2,3]`; other PE_NOCT branches use different selections. | B-08; characterize missing-NOCT inputs and reachable callers instead of asserting unconditional application failure. |
 | Float/list arithmetic | IV_CI2 reads pandas scalars. NumPy scalar subtraction can dispatch successfully over a list, unlike plain Python float subtraction. The asserted TypeError is dtype-dependent. | [B-09 in CI2](../backend/tests/test_iv_executable.py#L581-L620) is a [V1 compatibility exception](../ROADMAP.md#L52-L57). The dtype in the original workbook remains unverified. |
 | UI failure/default scope | The malformed fallback is a real arity defect for cleared/unknown selection; the default is `SELEC`. Bootstrap table style defects affect five returns. Missing-correction zeroes are callback outputs, not initial store data. | B-11/12/13 and the actual callbacks; do not turn conditional symptoms into startup facts. |
@@ -90,21 +90,4 @@ For producers and consumers see [architecture](architecture.md) and the
 [scientific index](mapas/ontologia.json). The [reproduction contract](reproduction.md)
 distinguishes independent comparisons, execution tests and asset checks.
 
-## Ordered remaining reproduction work
-
-Suggested sequence for the [open comparisons](../KANBAN.md), subject to the
-[roadmap’s acceptance criteria](../ROADMAP.md#cierre-de-fase). Scientific review, empirical evaluation
-and calibration have separate evidence requirements.
-
-1. Hold the weather and Faiman choices fixed. Compare two distinct CEC modules
-   against independent legacy S4–S6 and S8 outputs for PE. Check the plate,
-   summary, curve and labels for each position, including B-02 crossovers.
-2. Vary Sandia selectors, NOCT, orientation and SY chronology separately.
-   Characterize legacy failures, summary filters and VE grids, retaining
-   intermediate records and branch-specific coefficients.
-3. Recover the original measurement evidence for CI and S7. Verify module and
-   sensor identity before comparing normalization, M2/M2N and representative
-   curves. Preserve RNG state and draw order for each origin.
-4. Resolve the remaining screen criteria and cross-review each intended branch
-   or record an explicit reviewed exclusion. Local MVP closure is scoped to the
-   case above.
+See the [board](../KANBAN.md#próximas-comparaciones) for the order and scope of open comparisons.

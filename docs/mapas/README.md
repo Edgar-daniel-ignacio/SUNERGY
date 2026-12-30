@@ -41,7 +41,7 @@ uv run --locked --offline python scripts/backend_map.py --view alpha
 | `point` | ¿Qué ejecutan la API y el replay? | FastAPI, cálculo puntual y referencias |
 | `alpha` | ¿Dónde cambia la unidad y qué resultado depende de ella? | S0, S4, S6, S7, S8 e IV_R puntual |
 
-En la ontología, D-02 identifica la [decisión de modelo sobre coeficientes](../legacy-refactorizacion/10-decisiones-pendientes.md#L41-L54).
+En la ontología, D-02 identifica la [decisión de modelo sobre coeficientes](../legacy/10-decisiones-pendientes.md#L41-L54).
 Los IDs D-01 a D-16 de las [discrepancias AST](discrepancias.md#L24-L53) tienen otro alcance.
 Para revisar [la decisión de modelo D-02](../../KANBAN.md#d-02-y-revisiones-pendientes), abre
 `S6.transformations.PE`, `S7.transformations.IV_sim` y después
@@ -65,7 +65,7 @@ La búsqueda por propietario cubre los módulos de cálculo y las utilidades de 
   `archivo.py::símbolo`. En las conversiones más sensibles, `uses` enlaza
   `nodo.magnitud` con su interpretación local. Busca `S0.alpha_sc_percent_per_c`
   para contrastar el ajuste, la corriente anual, De Soto y la simulación de S7.
-- `references` remite a [supuestos](../assumptions.md), [contratos C](../legacy-refactorizacion/03-contratos.md)
+- `references` remite a [supuestos](../assumptions.md), [contratos C](../legacy/03-contratos.md)
   e [implicaciones](../implicaciones.md). `evidence` enlaza la prueba y delimita
   el caso. `input` identifica una entrada congelada y `reference` el manifiesto
   o el registro de referencias puntuales. Lee `scope` antes de atribuir cobertura.

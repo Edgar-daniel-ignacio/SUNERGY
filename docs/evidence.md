@@ -9,7 +9,7 @@ verify: Inspect original artifacts and exact source references; do not infer val
 
 # Evidence provenance and limits
 
-The collaborator's [curated investigation](legacy-refactorizacion/README.md) is the
+The collaborator's [curated investigation](legacy/README.md) is the
 primary map of legacy intent, functionality and dependencies. The [audit and coverage map](legacy_backend_coverage.md)
 checks its consequential claims against source. [Assumptions](assumptions.md) owns
 operation-level interpretation and scientific support; this file owns the strength
@@ -94,7 +94,7 @@ preset exactly. Twenty rows lacked a complete numeric triple.
 share all five ratings and 60 cells. These matches cannot identify the module.
 
 **Controlled refit.** With pvlib 0.13.1 and PySAM 7.1.0 on Windows x64, the
-[16 combinations](../.agents/plans/010_alpha_sc.md#L103-L134) crossed monoSi
+[16 combinations](../plans/archive/010_alpha_sc.md#L103-L134) crossed monoSi
 and polySi with the two values of each coefficient above. All returned
 8.823865 A at STC to six decimals. Within each case, increasing the Isc input
 by 1% once and then twice with absolute alpha fixed reproduced the same six

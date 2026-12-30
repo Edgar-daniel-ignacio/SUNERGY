@@ -3,8 +3,8 @@
 ## Scope and decisions
 
 Unscored maintenance, 2026-12-29. On `frzs/docs-architecture-recon` in
-`SUNERGY-main` at `272d49d`, the user approved [decisions 1–8](../docs/agent-framework.md#decision-ballot)
-after [AGY's review](../docs/auditorias/2026-12-29-agent-framework-agy.md#L287-L296).
+`SUNERGY-main` at `272d49d`, the user approved [decisions 1–8](../../docs/agent-framework.md#decision-ballot)
+after [AGY's review](../../docs/auditorias/2026-12-29-agent-framework-agy.md#L287-L296).
 The local instruction explicitly authorizes root and frozen-client guidance,
 the plan template and a new Dash guide. No commit, push, publication or change
 to backend guidance, models, legacy, captures, tolerances or earned marks.
@@ -50,7 +50,7 @@ restricted-client trial. No application or skill edits.
    all 35 tasks retain their order, weights (100 total), checkboxes and
    I/E/P marks (88/88/35 points). No gate or parity award changed.
 3. Retired the proposal from navigation and the plan redirect from active
-   use. Kept [the historical index](INDEX.md) to preserve pending work and
+   use. Kept the historical `plans/INDEX.md` to preserve pending work and
    the audit link. Left 001–010 in place. Updated the catalogue, control
    map and evidence, including the limits of the refit and module identity.
    A non-author review traced model D-02, F2-016 and F3-002 to their public

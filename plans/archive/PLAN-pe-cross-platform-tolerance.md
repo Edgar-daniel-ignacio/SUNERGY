@@ -3,7 +3,7 @@
 Ajustar el criterio de paridad anual S4 para las cinco columnas con desviaciones
 documentadas en Ubuntu. Conservar la captura, el suelo absoluto cero y los límites
 de las demás magnitudes. La comparación usa `sunergy.regression` desde
-`backend/tests/parity/test_pe_parity.py`, según [el método de comparación de V1](../ROADMAP.md#L98-L106).
+`backend/tests/parity/test_pe_parity.py`, según [el método de comparación de V1](../../ROADMAP.md#L98-L106).
 
 El doble literal del peor error relativo aportado (`5.13e-10`) es `1.026e-9`.
 El umbral solicitado de `1e-9` representa aproximadamente `1.95×`. Las cifras de

@@ -17,12 +17,14 @@ El [cierre local F3-003](docs/implicaciones.md#L135-L149) incluye la comparació
 
 ## Próximas comparaciones
 
+Orden propuesto para V1. Cada rama requiere revisión independiente o exclusión explícita según la [hoja de ruta](ROADMAP.md#cierre-de-fase).
+
 | Caso | Evidencia disponible | Qué falta |
 |---|---|---|
-| CEC · dos módulos · `PE` | [Cada posición frente a su corrida individual](frontend_dash/tests/test_flask_inprocess.py#L680-L790) | Captura independiente de GIU para S4–S6 y callbacks S8. Comprobar el posible cruce de placa y tabla en B-02. |
-| `CI` y S7 | [Ensayos con libros sintéticos](frontend_dash/tests/test_adapter.py#L711-L811) | Libro privado de 30 curvas, identidad de módulo acreditada de forma independiente (R-04) y referencias de GIU. |
-| Variantes fuera del MVP | Hay [salidas de VE](tests/fixtures/legacy/s6/meta.json) y pruebas de ejecución de otras ramas | Comparar VE, Sandia y NOCT anuales, otras orientaciones y años reales o múltiples con sus referencias respectivas. |
-| S8 · pantalla | [Siete salidas de callbacks](tests/fixtures/legacy/s8/meta.json) y [comparación sin red](frontend_dash/tests/test_s8_parity.py#L1-L31) | Quedan pendientes el DOM de la GIU y el [criterio de pantalla](docs/tolerancias.md#L105). Chromium se usó sobre la interfaz nueva. |
+| 1 · CEC · dos módulos · `PE` | [Cada posición frente a su corrida individual](frontend_dash/tests/test_flask_inprocess.py#L680-L790) | Fijar clima y Faiman. Comparar placa, resumen, curva y rótulos de dos módulos distintos con capturas independientes de la GIU para S4–S6 y callbacks S8. Descartar cruces de posición (B-02). |
+| 2 · Variantes fuera del MVP | Hay [salidas de VE](tests/fixtures/legacy/s6/meta.json) y pruebas de ejecución de otras ramas | Variar por separado selectores Sandia, NOCT, orientación y años SY (individuales o múltiples). Conservar valores intermedios y coeficientes por rama. Contrastar fallos, filtros y rejillas VE. |
+| 3 · `CI` y S7 | [Ensayos con libros sintéticos](frontend_dash/tests/test_adapter.py#L711-L811) | Obtener el libro privado de 30 curvas, acreditar módulo (R-04) y sensor, conservar el estado del generador aleatorio y el orden de extracción por origen y contrastar normalización, M2/M2N y curvas representativas con la GIU. |
+| 4 · S8 · pantalla | [Siete salidas de callbacks](tests/fixtures/legacy/s8/meta.json) y [comparación sin red](frontend_dash/tests/test_s8_parity.py#L1-L31) | Quedan pendientes el DOM de la GIU y el [criterio de pantalla](docs/tolerancias.md#L105). Chromium se usó sobre la interfaz nueva. |
 
 ## D-02 y revisiones pendientes
 
@@ -39,8 +41,6 @@ sus cálculos. Consulta la [ruta `alpha`](docs/mapas/README.md) para seguirlos.
 | 3 · Aclarar temperaturas | Separar NOCT y la temperatura eléctrica nominal (IN-02). Revisar el divisor a 70 °C de M2N y la referencia opcional de S7 fuera de 25 °C (EV-01). |
 | 4 · Vincular las mediciones | La [prueba con dos libros](backend/tests/test_application_pipeline.py#L1025-L1061) confirma el rechazo de identidades cruzadas en S7 estricto. Definir si CI2 y S7 deben aceptar libros distintos en una misma corrida. Exigir trazabilidad por ejemplar y reservar mediciones independientes para validar. |
 
-La próxima comparación de V1 sigue siendo `PE` con dos módulos CEC.
-
 ## Registro de tareas
 
 Se conservan las casillas y marcas del tablero de `272d49d`. Las notas de cada fila distinguen la ejecución observada de la aceptación formal. Las 35 tareas valen 100 puntos. El recuento de marcas por separado da **I 88 · E 88 · P 35** puntos. Las 28 casillas de seguimiento marcadas suman 77 puntos. Ninguna de estas cifras mide la validez física.
@@ -49,7 +49,7 @@ Se conservan las casillas y marcas del tablero de `272d49d`. Las notas de cada f
 - **E** · Ejecutable hasta el consumidor con una configuración válida, según [las reglas de la hoja de ruta](ROADMAP.md#L45-L49).
 - **P** · Paridad de la salida especificada contra una captura con manifiesto y dentro de la tolerancia por magnitud. En las tareas de infraestructura se conserva la marca del control estructural registrado.
 
-El tablero se actualiza por hito después de integrar los cambios. Enlaza los dictámenes formales, incluidos los NO APTO. Las asignaciones, los cambios pequeños y las revisiones de trabajo se coordinan en el [hilo de la tarea](AGENTS.md#coordination-and-authority).
+Para asignaciones y revisiones en curso, usa el [hilo de la tarea](AGENTS.md#coordination-and-authority).
 
 ### F0 · Capturas y manifiestos · 12 puntos
 

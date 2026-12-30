@@ -115,6 +115,7 @@ def local_target(root: Path, source: Path, href: str) -> Path | None:
 def check_docs(root: Path) -> None:
     root = root.resolve()
     catalogue = root / "docs/README.md"
+    investigation = root / "docs/legacy/README.md"
     guides = [root / path for path in GUIDES]
     maintained: set[Path] = set()
     errors: list[str] = []
@@ -145,16 +146,23 @@ def check_docs(root: Path) -> None:
                 if target is None:
                     continue
                 links += 1
-                if source == catalogue and target.suffix == ".md":
-                    if target.parent in {root / "docs", root / "docs/mapas"} and target != source:
-                        maintained.add(target)
-        if source == catalogue:
-            pending.extend(sorted(maintained))
+                if target.suffix != ".md" or target == catalogue or target in maintained:
+                    continue
+                # Follow the two indexes only. Dated audits, plans and supplied
+                # evidence retain their historical citations.
+                listed = source == catalogue and (
+                    target.parent in {catalogue.parent, root / "docs/mapas"}
+                    or target == investigation
+                )
+                chapter = source == investigation and target.parent == investigation.parent
+                if listed or chapter:
+                    maintained.add(target)
+                    pending.append(target)
     if not maintained:
         errors.append("docs/README.md: no maintained documents linked")
     if errors:
         raise SystemExit("\n".join(errors))
-    print(f"Checked {links} local links and {len(maintained) + 3} core frontmatter blocks")
+    print(f"Checked {links} local links and {len(maintained) + 3} frontmatter blocks")
 
 
 if __name__ == "__main__":

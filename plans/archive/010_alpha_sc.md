@@ -228,4 +228,4 @@ nonignored paths including the prior deletion. Only the proposal and this
 handoff changed. AGY's report retained SHA-256
 `4ee9fc4bbf52c475bb702db24be3e0db76bfd96e38c586775e975e1b8e3f982b`.
 Removed isolated scratch. No full suite or recapture in Phase 1.
-Next V1 comparison remains [two-module CEC PE](../../docs/legacy_backend_coverage.md#L93-L101).
+Next V1 comparison remains [two-module CEC PE](../../KANBAN.md#próximas-comparaciones).

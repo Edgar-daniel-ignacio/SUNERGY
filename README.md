@@ -7,6 +7,8 @@ PV en Temixco y reproducir resultados seleccionados del panel legado. Consulta
 pendientes. La verificación científica y la evaluación con mediciones tienen
 [criterios propios](docs/reproduction.md#separate-acceptance-questions).
 
+[Guía de colaboración](AGENTS.md) · [Documentación por tarea](docs/README.md) · [Criterios de V1](ROADMAP.md)
+
 **[Mapa interactivo del backend](docs/mapas/backend.html)** · [Cómo consultarlo](docs/mapas/README.md) · [Ontología S0–S8](docs/mapas/ontologia.json)
 
 Abre el HTML localmente en el navegador. Selecciona una etapa para ver sus
@@ -81,8 +83,10 @@ Usa rutas relativas con `/`. El verificador admite títulos opcionales en enlace
 de una línea. Excluye ejemplos de código, enlaces de referencia y HTML.
 Comprueba los seis campos de metadatos de la hoja de ruta, el tablero,
 [el catálogo](docs/README.md) y los documentos que este enlaza directamente
-en `docs/` y `docs/mapas/`. Los archivos históricos y suministrados
-conservan sus referencias originales. Los dos mapas se comprueban por separado.
+en `docs/` y `docs/mapas/`. También revisa los enlaces y metadatos de la
+[investigación original](docs/legacy/README.md). Los planes archivados, las
+auditorías fechadas y el material suministrado quedan fuera de esta prueba.
+Los dos mapas se comprueban por separado.
 
 La prueba de arranque levanta Dash en un puerto local y comprueba el HTML de
 Dash, los identificadores de los controles y el registro del callback.
@@ -152,7 +156,3 @@ Python networking blocked. Review the resulting manifests and raw-output hashes
 against the same-platform references; timestamps and output paths vary. Never
 replace a fixed oracle merely because a modern comparison fails. These limited
 kernel captures do not recover the historical runtime or original measurements.
-
-## Mapa de documentación
-
-Consulta el [índice de documentación](docs/README.md) para ubicar el plan, las guías y la evidencia de reproducción.

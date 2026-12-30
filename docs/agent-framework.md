@@ -10,11 +10,18 @@ verify: Compare plan 011, current owners and the preserved AGY audit
 # SUNERGY collaboration framework proposal
 
 **Historical record · 2026-12-29.** [AGY returned REVISE](auditorias/2026-12-29-agent-framework-agy.md#L10-L16)
-on the earlier draft identified in [plan 010](../.agents/plans/010_alpha_sc.md#L152-L159).
+on the earlier draft identified in [plan 010](../plans/archive/010_alpha_sc.md#L152-L159).
 The user approved the [eight decisions](#decision-ballot) for local implementation
-in [plan 011](../plans/011_collaboration.md). The findings below describe the
+in [plan 011](../plans/archive/011_collaboration.md). The findings below describe the
 pre-implementation tree at `272d49d` plus pending changes. Line numbers for
-revised owners refer to that snapshot. This document is retired from active guidance.
+revised owners refer to that snapshot. This record is retired from active guidance.
+
+**Location update · 2026-12-30.** The owner superseded the freeze in decision 2.
+The [plan archive](../plans/archive/) now holds 001–011 and the two unnumbered
+plans. The [investigation](legacy/README.md#8-índice-de-documentos) moved to
+`docs/legacy/`, superseding item 5 below. For the unchanged AGY audit, look up
+moved files by basename in these directories. The former plan index is available
+with `git show ca50ad9:plans/INDEX.md`. See the [catalogue](README.md) for current owners.
 
 ## Disposition of the seven disagreements
 
@@ -23,11 +30,11 @@ The recommendations below replace the earlier proposal.
 
 | # | Disposition | Evidence and consequence |
 |---|---|---|
-| 1 · Plan location · P0-1 | AGREE | The [capture](../plans/PLAN-capture-s5-s6.md#L24-L29) and [tolerance](../plans/PLAN-pe-cross-platform-tolerance.md#L16-L18) records landed in `plans/` after denial in `.agents/plans/`. A patch relay makes an otherwise capable writer wait for a second writer on every update. Both assignments barred Git, so neither demonstrates PR access. |
+| 1 · Plan location · P0-1 | AGREE | The [capture](../plans/archive/PLAN-capture-s5-s6.md#L24-L29) and [tolerance](../plans/archive/PLAN-pe-cross-platform-tolerance.md#L16-L18) records landed in `plans/` after denial in `.agents/plans/`. A patch relay makes an otherwise capable writer wait for a second writer on every update. Both assignments barred Git, so neither demonstrates PR access. |
 | 2 · Claims and rejections · P0-2 | AGREE | A branch-local [path declaration](../KANBAN.md) (original L52) is invisible to another checkout until shared. Merge `4af4385` records a board conflict after a squash. Unrelated changes can merge cleanly, but shared logs create avoidable overlap. Reviewer edits to the author's branch break single-writer ownership. Keep claims, small tasks and routine rejections off the board. |
 | 3 · Dash scope | AGREE | [V1](../ROADMAP.md) (original L20-L22) uses Dash. The [frozen guide](../frontend/AGENTS.md) (original L1-L3) still cites deleted `PLAN.md` and a vault. No `frontend_dash/AGENTS.md` exists. Add one for the [adapter boundary](../frontend_dash/adapter.py#L1715-L1733). |
 | 4 · Rubric | AGREE | [Root guidance](../AGENTS.md) (original L54-L76) already covers ownership and selective review. Preserve substantive review markers. Drop the per-section rubric and exception bookkeeping. Check maintained links, metadata and the ontology automatically. |
-| 5 · Archive | AGREE | Drop the [seven mandatory readings](../ROADMAP.md) (original L26-L36) (13,942 words). Link relevant IDs from criteria. Keep the [investigation](legacy-refactorizacion/README.md) in place. Its [declared path](../config/sources.yaml#L4-L9) is [checked](../scripts/check_repository.py#L15-L20) and the [map reads its contracts](../scripts/backend_map.py#L81-L93). |
+| 5 · Archive | AGREE | Drop the [seven mandatory readings](../ROADMAP.md) (original L26-L36) (13,942 words). Link relevant IDs from criteria. Keep the [investigation](legacy/README.md) in place. Its [declared path](../config/sources.yaml#L4-L9) is [checked](../scripts/check_repository.py#L15-L20) and the [map reads its contracts](../scripts/backend_map.py#L81-L93). |
 | 6 · Missed conflicts and consumers | PARTIAL | The omissions stand. [Review authorization and DOM wording](#what-the-evidence-establishes) need qualification. The [retirement inventory](#source-retirement-is-separate) includes all four additional consumers and both point checks. |
 | 7 · Skill copies | AGREE | All 25 regular files in [.claude/skills/](../.claude/skills/) match their [counterparts](../.agents/skills/). Git reports mode `100644` and `core.symlinks=false`. [skills-lock.json](../skills-lock.json#L1-L30) records four upstream sources and hashes. It does not establish automatic synchronization. Preserve the Windows-safe copies and lock. |
 
@@ -140,9 +147,9 @@ rendering ([DOM flag](../tests/fixtures/legacy/s8/meta.json#L138)).
 driver availability. It never renders a page. No screen tolerance or
 cross-provider closure follows from these checks.
 
-**Identifiers (P1-6).** The [model decisions](legacy-refactorizacion/10-decisiones-pendientes.md#L162-L171)
+**Identifiers (P1-6).** The [model decisions](legacy/10-decisiones-pendientes.md#L162-L171)
 and [AST discrepancies](mapas/discrepancias.md#L24-L41) reuse D-01–D-08.
-Qualify active references by source. Use [model D-02](legacy-refactorizacion/10-decisiones-pendientes.md#L41-L43)
+Qualify active references by source. Use [model D-02](legacy/10-decisiones-pendientes.md#L41-L43)
 for alpha/beta and [AST D-02](mapas/discrepancias.md#L25) for SmartNDH.
 Include model [D-08](mapas/f3-002-controles-legacy.md) (original L49),
 AST [D-16](mapas/f3-002-controles-legacy.md) (original L87) and AST [D-11](mapas/f3-002-controles-legacy.md) (original L131).
@@ -159,8 +166,8 @@ with the date and task ID. Preserve historical identifiers.
 [fit evidence](evidence.md#d-02-fit-and-source-evidence), [the test](../backend/tests/test_cec_iv.py#L76-L87)
 and the [unscored queue](../KANBAN.md#d-02-y-revisiones-pendientes).
 The terminal Isc mismatch and [20,538-row count](evidence.md) (original L116-L121) are already
-documented. Promote the missing [provenance and catalogue search](../.agents/plans/010_alpha_sc.md#L89-L101)
-and [16-case refit](../.agents/plans/010_alpha_sc.md#L103-L134) to evidence
+documented. Promote the missing [provenance and catalogue search](../plans/archive/010_alpha_sc.md#L89-L101)
+and [16-case refit](../plans/archive/010_alpha_sc.md#L103-L134) to evidence
 after approval. Keep the retry count an inference. Matching ratings cannot
 identify the specimen. Leave the run log in the plan.
 
@@ -178,7 +185,7 @@ as recommended below, for local Steps 0–4 only.
    unchanged. No commit, push, publication, model, fixture or tolerance changes.
 2. **Use [plans/](../plans/) for all mutable ExecPlans.** Freeze 001–010
    in place once complete. Start at `011_description.md`, preserve both visible
-   historical plans and retire the [redirect](../plans/INDEX.md) (original L1-L6) after repointing
+   historical plans and retire the `plans/INDEX.md` redirect (original L1-L6) after repointing
    its consumers. No historical move or routine patch relay.
 3. **Make two narrow V1 exceptions to Rule 7.** Preserve B-05 labels for
    exact compatibility and the B-09 `TypeError` as a characterized failure.

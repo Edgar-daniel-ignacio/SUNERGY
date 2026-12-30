@@ -110,8 +110,8 @@ repeticiones independientes del legacy y captura con manifiesto en Fase 0.
 
 La energía anual queda fuera del MVP. La serie horaria de potencia y el resumen de extremos se
 comparan como tales. [Salidas de Fase I](../ROADMAP.md#L331-L335),
-[Historia del dato:161–167](legacy-refactorizacion/02-historia-del-dato.md#L161-L167),
-[Historia del dato:199–205](legacy-refactorizacion/02-historia-del-dato.md#L199-L205)
+[Historia del dato:161–167](legacy/02-historia-del-dato.md#L161-L167),
+[Historia del dato:199–205](legacy/02-historia-del-dato.md#L199-L205)
 
 ### S2 · POA — desviación tolerada en paridad CI (provisional)
 

@@ -3,7 +3,7 @@
 sources:
   - id: curated_legacy_investigation
     status: available_evidence
-    location: docs/legacy-refactorizacion/
+    location: docs/legacy/
     description: Collaborator static investigation; primary retrieval map, reconciled per claim in docs/legacy_backend_coverage.md.
     consumer: Agent workflow, capability coverage, assumptions and transformation lineage.
     refresh: Preserve original investigation; reconcile against frozen source, execution and primary formulations.

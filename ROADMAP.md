@@ -29,10 +29,10 @@ Busca el ID de la tarea y comprueba su caso, dependencias y prueba de aceptació
 Consulta solo los antecedentes que afectan al criterio. Para interpretar un
 identificador, usa la fuente correspondiente.
 
-- `S` y `F-###` señalan etapas y funciones en el [índice original](docs/legacy-refactorizacion/README.md).
-- `C-##` remite a los [contratos entre etapas](docs/legacy-refactorizacion/03-contratos.md).
-- `B-##` remite a los [defectos](docs/legacy-refactorizacion/06-lo-que-esta-roto.md) y sus [efectos](docs/implicaciones.md).
-- Distingue las [decisiones del modelo](docs/legacy-refactorizacion/10-decisiones-pendientes.md#resumen-para-decidir)
+- `S` y `F-###` señalan etapas y funciones en el [índice original](docs/legacy/README.md).
+- `C-##` remite a los [contratos entre etapas](docs/legacy/03-contratos.md).
+- `B-##` remite a los [defectos](docs/legacy/06-lo-que-esta-roto.md) y sus [efectos](docs/implicaciones.md).
+- Distingue las [decisiones del modelo](docs/legacy/10-decisiones-pendientes.md#resumen-para-decidir)
   de las [discrepancias AST](docs/mapas/discrepancias.md). Al citar `D-##`, indica la fuente.
 
 ---
@@ -149,7 +149,7 @@ y atraviesa S0→S8 completo. En este caso se omite S7 porque la corrección est
 **F0-003 · Captura de todas las fronteras · 3**
 - Produce: salidas de S0 (placa efectiva), S1–S3 (`g_`), S4 (`PE_`), S5 (`resume_df`, `resume_IV`),
   S6 (tabla y figura de curva) y los **valores mostrados en pantalla**.
-- Depende de: F0-002 · Ancla: `docs/legacy-refactorizacion/02-historia-del-dato.md`
+- Depende de: F0-002 · Ancla: `docs/legacy/02-historia-del-dato.md`
 - Prueba: un fichero por frontera; conteo y columnas verificados.
 - Acepta si: existen las siete fronteras y cada una declara su precisión.
 - Clase: estructural.
@@ -298,7 +298,7 @@ sensor → derivado → corrección está separada y declarada. Clase: estructur
 **F2-023 · Corrección M2 y M2N · 3** — Produce `backend/src/sunergy/correction.py`.
 Depende de F2-021, F2-022. Acepta si incluye `Rs_e`, `find_k_sweep`, `Temperature_coeffs`,
 `linear_fit`, `minimos`/`minimos_s` y las acciones `Medidos`, `Simulados`, `Simu_Med`.
-Ancla `docs/legacy-refactorizacion/02-historia-del-dato.md:271-276`. Clase: estructural.
+Ancla `docs/legacy/02-historia-del-dato.md:271-276`. Clase: estructural.
 
 **F2-024 · Bootstrap y `Comprobacion` · 2** — Depende de F2-023.
 Acepta si 3.000 × 12 con media recortada al 5 % y `Comprobacion` n=30, df=29, ±3 %, con el estado
@@ -390,7 +390,7 @@ El plan prevé ejecutar y comparar estas variantes sin desarrollo adicional. El 
 ## Parte II — fuera de este plan
 
 Corregir física y matemática con el estado del arte y las mediciones como autoridad. Requiere sus
-propias [decisiones del modelo](docs/legacy-refactorizacion/10-decisiones-pendientes.md#resumen-para-decidir), su evidencia y su auditoría.
+propias [decisiones del modelo](docs/legacy/10-decisiones-pendientes.md#resumen-para-decidir), su evidencia y su auditoría.
 
 ### Lista de revisión que deja la Fase I (decisión del dueño, 2026-12-03)
 

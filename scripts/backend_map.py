@@ -83,7 +83,7 @@ def candidate(graph: dict[str, Any]) -> dict[str, Any]:
         for path in (
             "docs/assumptions.md",
             "docs/implicaciones.md",
-            "docs/legacy-refactorizacion/03-contratos.md",
+            "docs/legacy/03-contratos.md",
         )
     )
     components = []

@@ -155,7 +155,7 @@ Full backend reproduction requires each intended capability to have a supported
 input domain, provenance, independent intermediate/final references and successful
 numerical/structural/failure comparisons, or an explicit reviewed scope exclusion.
 No skipped comparison or unexplained discrepancy counts as complete. Follow the
-[ordered remaining work](legacy_backend_coverage.md#ordered-remaining-reproduction-work).
+[open comparisons](../KANBAN.md#próximas-comparaciones).
 The [V1 roadmap](../ROADMAP.md#L317-L324) records a sequencing exception for the first
 Dash slice. The [local MVP result](../KANBAN.md) leaves the wider acceptance
 criteria in force. Scientific, empirical and calibration decisions remain separate.
@@ -167,6 +167,8 @@ owner decision and an updated inventory of all dependent claims and consumers.
 Check the [declared source](../config/sources.yaml#L22-L27), [line endings](../.gitattributes#L4-L5)
 and [25-file seal](../scripts/check_repository.py#L26-L33) exercised by
 [the integrity test](../backend/tests/test_integrity.py#L54-L61).
+Review [chapter dependencies](legacy/README.md#8-índice-de-documentos) separately after the MVP.
+Preserve the [comparison records](README.md#reproducción-y-pruebas) needed to interpret retained claims.
 
 - Account for all eleven source-dependent manifests. The [point registry](../tests/fixtures/legacy/capture_status.json#L4-L10)
   lists four IV_R and one thermal capture. Keep their additional wrapper and lock

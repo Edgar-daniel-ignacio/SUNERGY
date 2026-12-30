@@ -32,7 +32,11 @@ def project(tmp_path: Path) -> Path:
         "plans/history.md": "[obsolete](missing)",
         "ROADMAP.md": HEADER.rstrip(),
         "KANBAN.md": HEADER,
-        "docs/README.md": HEADER + "[`map`](mapas/index.md) [guide](guide.md)",
+        "docs/README.md": HEADER
+        + "[`map`](mapas/index.md) [guide](guide.md) [history](legacy/README.md)",
+        "docs/legacy/README.md": HEADER + "[chapter](03.md) [old audit](../auditorias/audit.md)",
+        "docs/legacy/03.md": HEADER + "[index](README.md) [current](../guide.md)",
+        "docs/auditorias/audit.md": "[old reference](missing)",
         "docs/guide.md": HEADER + "# Índice — ABC\n# Índice — ABC ###\n"
         "[local](#índice--abc-1) [map](mapas/index.md#L1-L2)",
         "docs/mapas/index.md": HEADER + "[local](#map) [web](https://example.org)\n# Map\n",
@@ -62,6 +66,9 @@ def test_valid_links_and_extra_metadata(project: Path) -> None:
     [
         ("docs/README.md", HEADER, "no maintained documents"),
         ("docs/README.md", HEADER + "[missing](gone.md)", "gone.md"),
+        ("docs/legacy/README.md", HEADER + "[missing](lost.md)", "lost.md"),
+        ("docs/legacy/03.md", HEADER + "[missing](../guide.md#gone)", "unknown heading"),
+        ("docs/legacy/03.md", "no header", "missing YAML"),
         ("README.md", '[bad](gone.md "a title")', "gone.md"),
         ("README.md", "[bad](<gone file.md>)", "gone file.md"),
         ("README.md", "[bad](docs/gone(1).md)", "gone(1).md"),
