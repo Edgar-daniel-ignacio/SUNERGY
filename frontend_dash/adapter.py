@@ -1180,7 +1180,7 @@ def _extract_s7_payload(s7: application.S7PipelineResult) -> dict[str, Any]:
     if corr.reference_curve is not None:
         s7_curves.append(
             {
-                "label": f"Referencia STC · {corr.reference_curve.label}",
+                "label": f"Referencia · {corr.reference_curve.label}",
                 "voltage_v": list(corr.reference_curve.voltage_v),
                 "current_a": list(corr.reference_curve.current_a),
             }

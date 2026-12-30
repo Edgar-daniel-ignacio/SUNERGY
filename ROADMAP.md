@@ -1,4 +1,13 @@
-# PLAN.md — SUNERGY V1
+---
+title: Hoja de ruta de SUNERGY V1
+role: Alcance de la versión, fases, dependencias y criterios de aceptación
+retrieve_when: Al decidir qué se entrega en V1 o qué evidencia exige una tarea
+read_scope: Caso, fase, tarea y excepciones aplicables
+authority: Define los criterios de V1. KANBAN.md registra el avance y .agents/PLANS.md guía los planes de ejecución.
+verify: Contrastar el ID con el tablero, las pruebas, las capturas y los dictámenes correspondientes
+---
+
+# SUNERGY V1 — Hoja de ruta y criterios de aceptación
 
 **Objetivo.** Reconstruir el software con código sano, con todas las capacidades del legacy cableadas
 desde la primera pasada, y demostrar que reproduce los números del legacy con las mismas entradas.
@@ -101,7 +110,7 @@ La skill de `.agents/skills/code-refactoring/` aporta el **método**, no la ruta
 ## Caso MVP
 
 Criterio de aceptación del MVP: existe en la interfaz, es reproducible con un manifiesto,
-y atraviesa S0→S8 completo.
+y atraviesa S0→S8 completo. En este caso se omite S7 porque la corrección está desactivada.
 
 - **Módulo** · Preset `Prueba(Temixco)` (modo SELEC). Valores literales de `Placa_Prueba`
   (`Input_File_DIV_Mac_Informe.py:982-1013`): Pmax 250 W, Vmax 30.12 V, Imax 8.30 A,
@@ -147,7 +156,7 @@ y atraviesa S0→S8 completo.
 - Cierra: carpeta de captura completa.
 
 **F0-004 · Manifiesto conforme · 2** Clase: estructural.
-- Produce: `tests/fixtures/legacy/tmy/manifest.json`.
+- Produce: `tests/fixtures/legacy/tmy/manifest.json` (ruta prevista). El manifiesto versionado está en [tmy/raw/meta.json](tests/fixtures/legacy/tmy/raw/meta.json).
 - Depende de: F0-003 · Ancla: `backend/src/sunergy/regression.py:32-58` (`CaptureManifest`)
 - Prueba: `CaptureManifest.model_validate_json` + `scripts/check_repository.py`
 - Acepta si: ambos comandos en verde y el manifiesto está **dentro de fixtures**, no en `.local/`.
@@ -343,7 +352,7 @@ directamente por esta decisión del dueño, sin segunda ratificación.
   S0–S7 y existe dictamen cruzado **APTO F2**.
 - **Fase C** cierra con dictamen del otro proveedor y `docs/implicaciones.md` sin huecos.
 
-**Checkpoint 2026-12-09 (sin cerrar gates ni iniciar F3):** Fase B (F2) tiene 24/24 implementadas, pero
+**Registro histórico del 2026-12-09, sin cerrar fases ni iniciar F3** (dictámenes posteriores en el [tablero](KANBAN.md)). Fase B (F2) tiene 24/24 implementadas, pero
 su dictamen histórico es **NO APTO (12/12, 2026-12-03)** y sigue **sin nuevo dictamen** tras tratar
 CEC/R-04 en `a46c6bc` y `Simu_Med` en `2fea6ee`. El `501` de `physics.py` / `/api/v1/module-iv` es
 **deliberado** (no declararlo resuelto ni inventar curva). Orden obligatorio antes de abrir Fase C:
@@ -377,7 +386,7 @@ independiente de pantalla legacy `S8` antes de aceptar paridad de `F3-002`.
 ## Casos posteriores
 
 Dos módulos + CEC · Sandia y NOCT · VE y CI · 30 curvas medidas · año real y multi-año.
-Todos son **correr y comparar**, no desarrollar: el código ya está cableado.
+El plan prevé ejecutar y comparar estas variantes sin desarrollo adicional. El [tablero](KANBAN.md) distingue las rutas ejecutadas, las entradas que faltan y las comparaciones pendientes.
 
 ---
 

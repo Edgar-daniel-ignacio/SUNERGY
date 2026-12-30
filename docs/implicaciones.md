@@ -1,17 +1,17 @@
-# Implicaciones
-
-> Registro de lo que **realmente** cambió al sanear el código, escrito **después** del filtro.
-> Se rellena al cerrar cada módulo, nunca antes: escribir la justificación antes de auditar
-> contamina al auditor.
->
-> Un módulo rechazado no deja entrada aquí.
-
-## Estado reproducible del PR
+---
+title: Implicaciones
+role: Registro de cambios después del filtro de cada módulo
+retrieve_when: Al reconstruir una decisión o su prueba original
+read_scope: Entrada fechada y evidencia citada
+authority: Registro histórico de lo aceptado en cada revisión. Solo se escribe después de auditar y cerrar el módulo para no sesgar al auditor. Se excluyen los módulos rechazados.
+verify: Contrastar el alcance y los enlaces históricos con el tablero vigente, el código y los manifiestos de cada etapa
+---
+# Implicaciones y estado reproducible del PR
 
 - **MVP Temixco.** Un módulo, TMY60, Faiman y `PE` sin corrección. La referencia proviene de capturas de GIU, incluidos los callbacks S8 capturados por AST. Chromium comprobó la UI Dash nueva. [Manifiesto S8](../tests/fixtures/legacy/s8/meta.json).
 - **CEC de dos módulos (`PE`).** Adaptador: 25 pasaron. Flask focal: 1 pasó. Las tablas S5/S6 y las trazas Volt-Corr de S8 coinciden por posición con cada corrida individual. Inversión y duplicación se forzaron en un ensayo puntual en memoria de Codex y ambos fallaron; no son negativos versionados. La regresión versionada comprueba el orden correcto y la coincidencia de tablas/trazas con cada corrida individual. Falta la comparación con una captura GIU equivalente. [Adaptador](../frontend_dash/tests/test_adapter.py) · [Flask](../frontend_dash/tests/test_flask_inprocess.py).
 - **S7 opt-in (M2/M2N).** 24 pasaron y 1 se omitió; el libro real sí se abrió en una corrida aparte, pero este caso se omitió. El libro carece de identidad de módulo y requiere una fuente independiente R-04; no hay paridad. [Prueba local](../backend/tests/test_correction.py).
-- **Gate final verificado por AGY.** 708 aprobadas, 19 omitidas; Ruff lint/formato y mypy OK; integridad OK. Ejecución local, no clon limpio ni CI. Capturas pendientes: GIU para CEC de dos módulos `PE` (S4–S6 y callbacks S8), `CI`/S7 con el libro privado de 30 curvas, Sandia/NOCT y `VE` fuera del MVP, y DOM legacy de S8. [Inventario](../tests/fixtures/legacy/capture_status.json).
+- **Gate final verificado por AGY en su revisión.** 708 aprobadas y 19 omitidas. Ruff, formato, mypy e integridad OK. Ejecución local, sin clon limpio ni CI. Quedó abierta la comparación GIU para CEC de dos módulos `PE` (S4–S6 y callbacks S8), `CI`/S7 con el libro privado de 30 curvas, Sandia/NOCT y `VE` fuera del MVP, y el DOM legacy de S8. La [captura S6](../tests/fixtures/legacy/s6/meta.json) incluye tabla y figura VE. Su paridad sigue pendiente. El [registro puntual](../tests/fixtures/legacy/capture_status.json) cubre otras pruebas. Para el estado vigente consulta el [tablero](../KANBAN.md).
 
 ## Formato
 
@@ -79,7 +79,7 @@
 ## B-09 — En `IV_CI2`, la resta `escalar - lista` depende del dtype de pandas (`numpy.float64` vs `float` Python)
 
 - **Qué se encontró.** En `IV_CI2` (`legacy/Input_File_DIV_Mac_Informe.py:6651-6866`), invocado en las 7 ramas `Seleccion` de 2 módulos bajo `Metodo == "CI"` con `correct != [1]` (`legacy/GIU_Final_Presetacion.py:5494-5945`), los valores simulados se acumulan como listas Python (`i_sc`, `v_oc`, `i_mpi`, `v_mpv`, `p_mp` en `:6676-6680, 6756-6760`), mientras los valores medidos `v_mpm`, `i_mpm`, `p_mpm`, `MISC = m.I[0]` y `MVOC = m.V[len(m) - 1]` se leen directamente de Series pandas (`:6771-6775`) sin conversión explícita. En las 7 ramas de tabla (`[1]` en `:6790-6794`, `[2]` en `:6799-6803`, `[1, 2]` en `:6808-6812`, `[3]` en `:6817-6821`, `[1, 3]` en `:6826-6830`, `[1, 2, 3]` en `:6835-6839` y `[2, 3]` en `:6844-6848`), el cálculo ejecuta `escalar - lista` (p. ej. `MISC - i_sc`). Como señalan `docs/legacy-refactorizacion/06-lo-que-esta-roto.md:29`, `docs/legacy_backend_coverage.md:61` y `Q-03` (`docs/mapas/discrepancias.md:61`), el fallo depende del dtype efectivo de pandas: un escalar `numpy.float64` (columnas `float64`) difunde la resta sobre una lista Python sin error, pero un `float` nativo de Python (p. ej. columna con dtype `object`) lanza `TypeError`. Al no existir en el repositorio el libro `.xlsx` original ni `Uploaded_.csv`, no hay captura ejecutada del archivo original para fijar el dtype histórico.
-- **Qué se hizo.** **Reproducido** (`PLAN.md` regla 7) en `backend/src/sunergy/iv.py`: `_coerce_measured_curve` (`:1083-1132`) valida `Volts`/`Amps`/`Watts` (o `V`/`I`/`P`) sin mutar la entrada y `_compute_ci2_module` (`:1246-1391`) conserva los escalares originales de `pd.DataFrame` (o `np.float64` cuando entra `MeasuredCurve`) para ejecutar la misma resta `escalar - lista` del legacy en lugar de convertirla en aritmética elemento a elemento sobre `float` Python.
+- **Qué se hizo.** **Reproducido** ([ROADMAP.md, regla 7](../ROADMAP.md#L52-L57)) en `backend/src/sunergy/iv.py`: `_coerce_measured_curve` (`:1083-1132`) valida `Volts`/`Amps`/`Watts` (o `V`/`I`/`P`) sin mutar la entrada y `_compute_ci2_module` (`:1246-1391`) conserva los escalares originales de `pd.DataFrame` (o `np.float64` cuando entra `MeasuredCurve`) para ejecutar la misma resta `escalar - lista` del legacy en lugar de convertirla en aritmética elemento a elemento sobre `float` Python.
 - **Qué implica.** Con columnas numéricas estándar (`float64`) o `MeasuredCurve`, `calculate_ci2_iv` devuelve la tabla porcentual de error respecto a `MISC`, `MVOC` y MPP medido; con DataFrames de dtype `object` que contengan `float` nativos de Python, reproduce el `TypeError` heredado de `IV_CI2`. **No rompe la comparación del caso MVP**: el caso MVP ejecuta método `PE` de 1 módulo (`IV_R`), fuera de `IV_CI2`, y la paridad numérica de `CI`/`IV_CI2` permanece pendiente por ausencia del libro de mediciones original.
 - **Qué queda para la Parte II.** Cuando se disponga del libro de mediciones original o una captura independiente de `IV_CI2`, confirmar sus dtypes efectivos y ejecutar la comparación numérica; revisar en Parte II la corrección explícita de dtype (`float` elemento a elemento), la física del emparejamiento por `argmin |Pmax_model - Pmp_med|` y el uso de extremos posicionales (`MISC = m.I[0]`, `MVOC = m.V[-1]`).
 - **Evidencia.** Ejecución aislada vía AST de `IV_CI2` (`legacy/Input_File_DIV_Mac_Informe.py:6651-6866`, con stub de `plotly.graph_objects`): con `m` en `float64` (`numpy.float64`) devuelve `4` filas en `[1, 2, 3]`, mientras con `m` en dtype `object` (`float` Python) lanza `TypeError: "unsupported operand type(s) for -: 'float' and 'list'"`. La reproducción de esta sensibilidad (`float64` vs `object`) en `calculate_ci2_iv` se verifica en `backend/tests/test_iv_executable.py` y `backend/tests/test_simulation.py` (y las 7 combinaciones en `backend/tests/test_iv.py:641-708`).

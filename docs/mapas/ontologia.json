@@ -1,0 +1,525 @@
+{
+  "repository": {
+    "url": "https://github.com/Edgar-daniel-ignacio/SUNERGY.git",
+    "revision": "272d49d7918968808267ae7b5df499a7a37425a4"
+  },
+  "scope": {"case": "Temixco · 1 preset module · TMY 60 min · Faiman · PE · S7 off", "pvlib_runtime": "0.13.1", "pvlib_mvp_capture": "0.15.0", "scientific_verification": "open", "empirical_validation": "open", "calibration": "not established", "revision_scope": "V1 and HTML baseline. The working tree adds the separate IV-05 comparison and D-02 tests."},
+  "sequence": ["S0", "S1", "S2", "S3", "S4", "S5", "S6", "S7"],
+  "nodes": [
+    {
+      "id": "inputs",
+      "type": "frontend",
+      "label": "Dash inputs",
+      "sublabel": "CSV · CEC · workbook",
+      "sources": ["frontend_dash/adapter.py::run_end_to_end_pipeline", "frontend_dash/adapter.py::_load_cec_bundle_with_index", "frontend_dash/adapter.py::_build_application_request"],
+      "explanation": "The Dash adapter reads user uploads, loads the CEC snapshot by its recorded hash and builds PipelineRequest. It resolves run_pipeline dynamically in Python. CSV weather and an optional NSRDB download are alternatives. An uploaded measurement book is passed in memory. The frozen Next.js client is outside this path.",
+      "outputs": {
+        "modules": "Placa or preset",
+        "weather": "time series",
+        "measurement_book": "XLSX bytes",
+        "options": "PipelineOptions"
+      },
+      "evidence": [
+        {"case": "CEC", "level": "tested", "test": "frontend_dash/tests/test_adapter.py::test_cec_catalog_bundle_and_search_offline_sha256_and_counts", "reference": "tests/fixtures/legacy/cec/meta.json", "scope": "20,335 accepted and 203 rejected rows. The original workbook is absent."}
+      ],
+      "transformations": {
+        "snapshot": {"owner": "backend/src/sunergy/catalog.py::read_catalog_snapshot", "rule": "Check the exact CSV bytes against the CEC manifest before S0 parses the rows."}
+      }
+    },
+    {
+      "id": "nsrdb",
+      "type": "cloud",
+      "label": "NSRDB",
+      "sublabel": "Optional live weather",
+      "sources": ["frontend_dash/adapter.py::download_nsrdb_weather_view", "backend/src/sunergy/nsrdb.py::download_nsrdb_weather", "backend/src/sunergy/nsrdb.py::validate_nsrdb_request"],
+      "explanation": "The server requests PSM4 weather with server-side credentials, maps provider fields and passes validated records to Dash. TMY uses 60 minutes without leap day. SY uses 60 or 30 minutes with leap day. A multi-year request keeps the last response’s sanitized metadata. This path does not archive each original response.",
+      "outputs": {
+        "records": "mapped weather",
+        "metadata": "sanitized provider fields"
+      },
+      "evidence": [
+        {"case": "PSM4", "level": "tested", "test": "backend/tests/test_nsrdb.py", "scope": "Offline transport checks. Live response identity can change."}
+      ]
+    },
+    {
+      "id": "run",
+      "type": "backend",
+      "label": "run_pipeline",
+      "sublabel": "Python · in memory",
+      "sources": ["backend/src/sunergy/application.py::PipelineOptions", "backend/src/sunergy/application.py::run_pipeline", "backend/src/sunergy/application.py::PipelineResult"],
+      "explanation": "Accept a Python request or mapping. Validate the options before processing S0 through S6 and optional S7. A handled failure returns the failed stage, completed stages and available intermediates. A successful PipelineResult carries the original S4 series alongside filtered summaries and selected curves. No HTTP server or intermediate CSV is required.",
+      "outputs": {
+        "request": "PipelineRequest",
+        "ci_second_measured_curve": "Optional second measured curve for CI2",
+        "result": "PipelineResult",
+        "failure": "PipelineFailure"
+      },
+      "evidence": [
+        {"case": "Temixco", "level": "compared", "test": "backend/tests/test_application_pipeline.py::test_run_pipeline_e2e_prueba_temixco_faiman_offline_matches_fixtures", "reference": "tests/fixtures/legacy/mvp/meta.json", "scope": "Offline single-module S0–S6 integration. Stage tests define the numerical coverage."},
+        {"case": "failures", "level": "tested", "test": "backend/tests/test_application_pipeline.py::test_run_pipeline_explicit_typed_failures_and_unavailable_branches", "scope": "Includes declared unavailable routes."}
+      ]
+    },
+    {
+      "id": "S0",
+      "type": "backend",
+      "label": "S0 · Module",
+      "sublabel": "Nameplate and settings",
+      "sources": ["backend/src/sunergy/application.py::_build_s0_and_thermal", "backend/src/sunergy/plate.py::build_preset_bundle", "backend/src/sunergy/plate.py::build_cec_plate"],
+      "explanation": "Resolve one or two plates. The Temixco preset supplies 250 W, 60 cells and default Faiman coefficients. Manual mode keeps supplied values. The CEC branch maps Average NOCT into the annual fit reference temperature, independently of the thermal NOCT parameter. Only all-preset requests can omit the thermal selection.",
+      "references": ["C-06", "IN-01", "IN-02", "B-06"],
+      "outputs": {
+        "plate": "Placa",
+        "cell_type": "PV technology",
+        "p_max_w": "W",
+        "alpha_sc_percent_per_c": "%/°C",
+        "beta_voc_percent_per_c": "%/°C",
+        "gamma_pmp_percent_per_c": "%/°C",
+        "i_sc_a": "A",
+        "v_oc_v": "V",
+        "temp_ref_c": "°C",
+        "noct_c": "°C",
+        "thermal_params": "thermal model selection",
+        "i_mp_a": "A",
+        "v_mp_v": "V",
+        "u0_w_m2_k": "W/(m²·K)",
+        "u1_w_m2_k_per_m_s": "W·s/(m³·K)"
+      },
+      "transformations": {
+        "preset": {"owner": "backend/src/sunergy/plate.py::build_preset_plate", "rule": "Preset values include polySi and a 25 °C reference. C-06 omits the three thermal defaults."},
+        "manual": {"owner": "backend/src/sunergy/plate.py::build_manual_plate", "rule": "Do not substitute the 250 W preset for a manual module."},
+        "CEC": {"owner": "backend/src/sunergy/plate.py::load_cec_catalog_csv", "rule": "Read a verified catalogue snapshot. resolve_cec_catalog_module is a separate, unavailable workbook lookup."}
+      },
+      "evidence": [
+        {"case": "preset", "level": "compared", "test": "backend/tests/parity/test_preset_parity.py", "reference": "tests/fixtures/legacy/s0/meta.json", "scope": "14 DOM fields comprise 11 plate values, two Faiman coefficients and the NOCT default."},
+        {"case": "manual", "level": "defect", "test": "backend/tests/parity/test_insert_b06_parity.py", "reference": "tests/fixtures/legacy/s0/insert_b06/meta.json", "scope": "B-06 characterizes the discarded legacy input. Modern manual values are preserved."},
+        {"case": "CEC", "level": "tested", "test": "frontend_dash/tests/test_adapter.py::test_cec_pipeline_modules_keep_distinct_catalog_rows_in_selection_order", "reference": "tests/fixtures/legacy/cec/meta.json", "scope": "Distinct input order. Independent two-module downstream parity remains open."}
+      ]
+    },
+    {
+      "id": "S1",
+      "type": "backend",
+      "label": "S1 · Weather",
+      "sublabel": "TMY or actual years",
+      "sources": ["backend/src/sunergy/weather.py::validate_tmy_weather", "backend/src/sunergy/weather.py::_validate_tmy_timeline", "backend/src/sunergy/weather.py::validate_sy_weather"],
+      "explanation": "Validate timestamps, offset, cadence and weather fields before solar geometry. A typical meteorological year preserves the source year for each month. The chronological SY path has its own continuity rules. Keep the supplied order and distinguish mapped CSV records from raw HTTP bytes.",
+      "references": ["C-01", "WX-01"],
+      "outputs": {
+        "Time": "timestamp with UTC offset",
+        "dni": "W/m²",
+        "dhi": "W/m²",
+        "ghi": "W/m²",
+        "albedo": "fraction",
+        "temp_air": "°C",
+        "wind_speed": "m/s"
+      },
+      "transformations": {
+        "TMY": {"owner": "backend/src/sunergy/weather.py::validate_tmy_weather", "rule": "8,760 hourly rows, grouped by source month. No leap day."},
+        "SY": {"owner": "backend/src/sunergy/weather.py::_validate_sy_timeline", "rule": "Offline 60, 30, 15 or 5 minute sequence. No unexplained gaps."}
+      },
+      "evidence": [
+        {"case": "TMY", "level": "compared", "test": "backend/tests/parity/test_weather_columns_parity.py", "reference": "tests/fixtures/legacy/mvp/meta.json", "scope": "Frozen Temixco weather input, compared with the weather columns in the S1–S4 capture.", "input": "tests/fixtures/legacy/tmy/raw/meta.json"},
+        {"case": "SY", "level": "tested", "test": "backend/tests/test_weather.py", "scope": "Timeline and input validation. Broader annual parity open."}
+      ]
+    },
+    {
+      "id": "S2",
+      "type": "backend",
+      "label": "S2 · Irradiance",
+      "sublabel": "Plane of array · W/m²",
+      "sources": ["backend/src/sunergy/poa.py::resolve_orientation", "backend/src/sunergy/poa.py::calculate_poa", "pyproject.toml#L20-L25"],
+      "explanation": "pvlib computes solar position on the source timestamps and transposes direct normal, global horizontal and diffuse horizontal irradiance with albedo. Automatic tilt follows latitude with azimuth 180°. Explicit orientation requires both angles. The returned frame preserves the caller’s data. Using global POA as effective irradiance is a separate downstream modeling choice.",
+      "references": ["WX-01", "C-02"],
+      "outputs": {
+        "Poa_global": "W/m²",
+        "Poa_direct": "W/m²",
+        "Poa_diffuse": "W/m²",
+        "Poa_sky_diffuse": "W/m²",
+        "Poa_ground_diffuse": "W/m²"
+      },
+      "transformations": {
+        "isotropic": {"owner": "backend/src/sunergy/poa.py::calculate_poa", "rule": "Location.get_solarposition and irradiance.get_total_irradiance with apparent zenith. No extra optical loss stage."}
+      },
+      "evidence": [
+        {"case": "Temixco", "level": "compared", "test": "backend/tests/parity/test_poa_parity.py", "reference": "tests/fixtures/legacy/mvp/meta.json", "scope": "Five POA columns at the same 18.84045° tilt and 180° azimuth in both modes."}
+      ]
+    },
+    {
+      "id": "S3",
+      "type": "backend",
+      "label": "S3 · Temperature",
+      "sublabel": "Faiman · Sandia · NOCT",
+      "sources": ["backend/src/sunergy/thermal.py::calculate_thermal_series", "backend/src/sunergy/thermal.py::_evaluate_faiman_series", "backend/src/sunergy/thermal_contracts.py::ThermalSelectionRequest"],
+      "explanation": "Select any nonempty subset of three thermal models. The preset uses Faiman with U₀ 25 and U₁ 6.84. Temperature columns feed the corresponding electrical models. Matching legacy temperatures cannot establish mounting-specific heat transfer or agreement with measured cell temperatures.",
+      "references": ["C-02", "TH-01", "TH-02"],
+      "outputs": {
+        "TFeinman": "°C",
+        "Tsandia": "°C",
+        "NOCT": "°C"
+      },
+      "transformations": {
+        "Faiman": {"owner": "backend/src/sunergy/thermal.py::_evaluate_faiman_series", "rule": "Ambient plus POA divided by the wind-dependent heat loss factor. TFeinman becomes T_Feinman."},
+        "Sandia": {"owner": "backend/src/sunergy/thermal.py::_evaluate_sandia_series", "rule": "Mounting choice 1–4 selects module coefficients and cell temperature offset."},
+        "NOCT": {"owner": "backend/src/sunergy/thermal.py::_evaluate_noct_series", "rule": "Linear POA scaling using the supplied nominal temperature above 20 °C."}
+      },
+      "evidence": [
+        {"case": "Faiman annual", "level": "compared", "test": "backend/tests/parity/test_faiman_g_parity.py", "reference": "tests/fixtures/legacy/mvp/meta.json", "scope": "20 named columns plus Time in the hourly Temixco frame."},
+        {"case": "Sandia and NOCT annual", "level": "tested", "test": "backend/tests/test_thermal_models_executable.py", "scope": "Annual comparison pending. Point captures are separate."}
+      ]
+    },
+    {
+      "id": "S4",
+      "type": "backend",
+      "label": "S4 · DC power",
+      "sublabel": "W per time step",
+      "sources": ["backend/src/sunergy/electrical.py::fit_annual_cec_sam", "backend/src/sunergy/electrical.py::_evaluate_model_block", "backend/src/sunergy/electrical.py::calculate_electrical_series"],
+      "explanation": "For each module and active thermal model, fit CEC parameters and retain only nNsVth from the De Soto translation. Legacy current and voltage expressions give Pmax at each timestamp. This is module power in W. The detailed S6 solver can produce a different maximum at the same conditions. No energy integration or inverter conversion occurs.",
+      "references": ["C-03", "AN-01", "IN-02", "IV-01"],
+      "outputs": {
+        "series": "AnnualElectricalResult",
+        "AF/AS/ANOCT": "V",
+        "Gamma_*": "V²",
+        "Isc0_*": "A",
+        "Voc_*": "V",
+        "Imax_*": "A",
+        "Vmax_*": "V",
+        "Pmax_*": "W",
+        "T_*": "°C",
+        "Poa_global": "W/m²"
+      },
+      "transformations": {
+        "annual_fit": {
+          "owner": "backend/src/sunergy/electrical.py::fit_annual_cec_sam",
+          "rule": "Fit monoSi at plate.temp_ref_c. Convert alpha and beta to A/°C and V/°C. Keep gamma in %/°C.",
+          "uses": {
+            "S0.alpha_sc_percent_per_c": "Multiply by Isc / 100 for A/°C.",
+            "S0.i_sc_a": "Rated Isc, A.",
+            "S0.v_oc_v": "Rated Voc, V.",
+            "S0.beta_voc_percent_per_c": "Multiply by Voc / 100 for V/°C.",
+            "S0.gamma_pmp_percent_per_c": "Pass through in %/°C.",
+            "S0.temp_ref_c": "CEC fit reference, °C."
+          }
+        },
+        "PE_": {
+          "owner": "backend/src/sunergy/electrical.py::_evaluate_model_block",
+          "rule": "Raw percent alpha reaches De Soto, but only nNsVth is consumed here. The annual current uses fractional alpha. Gamma_* is a voltage product, distinct from the nameplate power coefficient. The log term and zero handling require review.",
+          "uses": {
+            "S2.Poa_global": "Effective irradiance, W/m². Scale current by POA / 1000.",
+            "S0.alpha_sc_percent_per_c": "Divide by 100 for the current equations. The separate De Soto call receives the raw number.",
+            "S0.temp_ref_c": "Fit only. De Soto retains the 25 °C default.",
+            "S0.gamma_pmp_percent_per_c": "Divide by 100 and apply to Vmax using temperature relative to 25 °C."
+          }
+        }
+      },
+      "evidence": [
+        {"case": "Faiman annual", "level": "compared", "test": "backend/tests/parity/test_pe_parity.py", "reference": "tests/fixtures/legacy/mvp/meta.json", "scope": "One module, 8,760 timestamps and 11 named columns. No annual energy claim."},
+        {"case": "other subsets and slots", "level": "tested", "test": "backend/tests/test_electrical.py", "scope": "Seven thermal subsets and up to two module slots. General GIU parity pending."}
+      ]
+    },
+    {
+      "id": "S5",
+      "type": "backend",
+      "label": "S5 · Extremes",
+      "sublabel": "Tables and PE cases",
+      "sources": ["backend/src/sunergy/summary.py::_validate_and_filter_module_frame", "backend/src/sunergy/summary.py::_build_model_curve_conditions", "backend/src/sunergy/summary.py::_build_model_extrema"],
+      "explanation": "A selected SY year narrows the summary input. Month and default zero filters act on a copy. One thermal model gives five curve labels, with possible duplicate operating rows. B-05 labels the maximum Vmax row as minimum temperature. B-04 uses Vmax at the Faiman Voc extremes. Literal compatibility can preserve a misleading label or value.",
+      "references": ["B-04", "B-05", "AN-01"],
+      "outputs": {
+        "resume_df": "extrema table",
+        "resume_IV": "ordered PE conditions",
+        "Geff": "W/m²",
+        "Tcell": "°C",
+        "Voc": "V",
+        "Isc": "A",
+        "Potencia": "W",
+        "Vm": "V",
+        "Im": "A"
+      },
+      "transformations": {
+        "extrema": {"owner": "backend/src/sunergy/summary.py::_build_model_extrema", "rule": "Select the first extreme within each eligible module and model frame. Preserve the distinction between selection and reported values."},
+        "resume_IV": {
+          "owner": "backend/src/sunergy/summary.py::_build_model_curve_conditions",
+          "rule": "Single-model maxima in order are Pmax, Vmax, Imax, T and POA. Multi-model selections retain Pmax, Vmax and T per model.",
+          "uses": {
+            "S4.Pmax_*": "Select the maximum for each thermal model. Preserve operating power in Potencia (W).",
+            "S4.Vmax_*": "Maximize Vmax for the label Temperatura Minima (B-05).",
+            "S4.Poa_global": "Geff in W/m² at the selected row.",
+            "S4.T_*": "Tcell in °C at the selected row."
+          }
+        }
+      },
+      "evidence": [
+        {"case": "Temixco", "level": "compared", "test": "backend/tests/parity/test_summary_parity.py::test_summary_parity_against_s5_capture", "reference": "tests/fixtures/legacy/s5/meta.json", "scope": "Separate full-chain and isolated S4-input comparisons. The scoped tolerance applies only to full-chain Voc, Potencia and Vm."},
+        {"case": "label fidelity", "level": "defect", "test": "backend/tests/test_summary.py", "scope": "B-04 and B-05 remain observable."}
+      ]
+    },
+    {
+      "id": "S6",
+      "type": "backend",
+      "label": "S6 · I–V curves",
+      "sublabel": "PE · VE · CI",
+      "sources": ["backend/src/sunergy/application.py::_run_s6_iv", "backend/src/sunergy/iv.py::_solve_single_diode_curve", "backend/src/sunergy/iv.py::_compute_pe_module"],
+      "explanation": "PE solves each S5 case with De Soto and Lambert W. Preset gamma is −0.50 %/°C. Substituting the −0.34 %/°C argument in the capture metadata breaks parity. Its error table divides by the simulated quantity. VE takes an explicit or opted-in default grid and returns translated parameters. Uncorrected CI needs measured irradiance, temperature and a workbook. CI2 also needs module two’s measured curve and annual frame. Correction inside CI is unavailable. S7 is a separate option.",
+      "references": ["IV-01", "IV-02", "IV-03", "IV-05", "B-02", "B-09"],
+      "outputs": {
+        "curves": "ordered I–V curves",
+        "voltage_v": "V",
+        "current_a": "A",
+        "p_mp": "W",
+        "PE_error": "%",
+        "CI2_error": "%"
+      },
+      "transformations": {
+        "PE": {
+          "owner": "backend/src/sunergy/iv.py::_compute_pe_module",
+          "rule": "One or two independent module summaries. Fit uses absolute alpha, translation passes the raw percent number into A/°C and omits CEC Adjust. Use 100 points between 0 and Voc. The preset uses −0.50 %/°C. Capture metadata also records −0.34 %/°C as a GUI argument.",
+          "uses": {
+            "S5.Potencia": "Reference power, W. Compare with single-diode p_mp, W.",
+            "S5.Geff": "Effective irradiance, W/m².",
+            "S5.Tcell": "Cell temperature, °C.",
+            "S0.i_sc_a": "Scale alpha in the fit only. V1 forces monoSi and 25 °C.",
+            "S0.alpha_sc_percent_per_c": "Convert for the fit. Pass raw number to De Soto, which expects A/°C."
+          }
+        },
+        "cec-sam-v1": {
+          "owner": "backend/src/sunergy/iv.py::calculate_cec_iv_v1",
+          "rule": "IV-05 · Standalone Python comparison for Part II, outside run_pipeline. Explicit VECondition grid in W/m² and °C. Retain the fit, ordered curves and signed terminal STC residuals. Review pending.",
+          "uses": {
+            "S0.cell_type": "Use the supplied technology.",
+            "S0.temp_ref_c": "Require 25 °C and assume a 1000 W/m² nameplate.",
+            "S0.alpha_sc_percent_per_c": "Fit with alpha_pct × Isc / 100 in A/°C. Translate with alpha × (1 − Adjust / 100) once.",
+            "S0.beta_voc_percent_per_c": "Fit with beta_pct × Voc / 100 in V/°C.",
+            "S0.gamma_pmp_percent_per_c": "Fit with the plate value in %/°C.",
+            "S0.i_sc_a": "Scale alpha and compare terminal Isc separately from IL.",
+            "S0.v_oc_v": "Scale beta and compare Voc.",
+            "S0.i_mp_a": "Compare Imp in A.",
+            "S0.v_mp_v": "Compare Vmp in V.",
+            "S0.p_max_w": "Compare Pmp in W."
+          }
+        },
+        "VE": {"owner": "backend/src/sunergy/iv.py::calculate_ve_iv", "rule": "Explicit Geff and Tcell rows or opt-in default grid. Effective gamma defaults to −0.36 %/°C. Module two inherits the first value unless overridden."},
+        "CI": {"owner": "backend/src/sunergy/iv.py::calculate_ci_iv", "rule": "An uncorrected reference curve and measured summaries. ci_correction_enabled=True raises IVCorrectionUnavailableError."},
+        "CI2": {"owner": "backend/src/sunergy/iv.py::_compute_ci2_module", "rule": "Find the nearest modeled Pmax to measured Pmp per model before S5 month and zero filtering. Use measured denominators. Object dtype can expose B-09.", "uses": {"run.ci_second_measured_curve": "Second curve with the shared CI irradiance and temperature. The primary book check does not verify this specimen."}}
+      },
+      "evidence": [
+        {"case": "PE", "level": "compared", "test": "backend/tests/parity/test_pe_curve_parity.py", "reference": "tests/fixtures/legacy/s6/meta.json", "scope": "One module. Five curves of 100 pairs, five MPP markers and the table. No numeric capture of fitted or translated parameters in this manifest. Preset gamma matches the outputs. The recorded −0.34 %/°C argument fails the comparison."},
+        {"case": "D-02", "level": "defect", "test": "backend/tests/test_cec_iv.py::test_matched_alpha_translations", "reference": "tests/fixtures/legacy/s5/meta.json", "scope": "Matched PE and IV_sim with five S5 labels and synthetic STC. A fixed-fit CEC control isolates Adjust."},
+        {"case": "IV-05", "level": "tested", "test": "backend/tests/test_cec_iv.py::test_cec_applies_adjust_once_and_exposes_stc_residuals", "scope": "Part II only. Same-library verification. Preset Isc residual +2.01% remains unresolved."},
+        {"case": "VE", "level": "tested", "test": "backend/tests/test_iv_executable.py", "reference": "tests/fixtures/legacy/s6/meta.json", "scope": "VE table and figure exist. Numerical parity is pending."},
+        {"case": "CI and CI2", "level": "tested", "test": "frontend_dash/tests/test_adapter.py::test_second_book_helpers_and_two_module_ve_ci_pipeline", "scope": "Synthetic inputs. Real measured parity pending."},
+        {"case": "module_iv", "level": "unavailable", "test": "backend/tests/test_application_pipeline.py::test_run_pipeline_explicit_typed_failures_and_unavailable_branches", "scope": "Reserved general simulation branch."}
+      ]
+    },
+    {
+      "id": "book",
+      "type": "external",
+      "label": "Measurements",
+      "sublabel": "Optional · Info + curves",
+      "sources": ["backend/src/sunergy/measurements.py::load_measurement_book_bytes", "backend/src/sunergy/measurements.py::validate_plate_workbook_identity", "backend/src/sunergy/application.py::_resolve_in_memory_book"],
+      "explanation": "Decode the submitted workbook without rewriting its bytes. Match Info rows to curve sheets. With identity checks enabled, use IDs and electrical consistency. User confirmation for missing identity remains explicitly unverified. Python callers can disable the guard. The private 30-curve book is outside the tracked evidence.",
+      "references": ["C-05", "R-03", "R-04", "EV-01"],
+      "outputs": {
+        "book": "LoadedMeasurementBook",
+        "Irrad1": "W/m²",
+        "Temp1": "°C",
+        "Temp2": "°C",
+        "Voc": "V",
+        "Volts": "V",
+        "Amps": "A",
+        "Watts": "W"
+      },
+      "transformations": {
+        "sheets": {"owner": "backend/src/sunergy/measurements.py::_resolve_curve_sheet_name", "rule": "Resolve by curve identifier, numeric IV identifier, then IV position."},
+        "identity": {"owner": "backend/src/sunergy/measurements.py::validate_plate_workbook_identity", "rule": "Median ratios use Voc and irradiance-scaled Isc and Pmp. Rows at or above 100 W/m² take priority, with a positive-irradiance fallback."}
+      },
+      "evidence": [
+        {"case": "R-04", "level": "tested", "test": "backend/tests/test_measurements.py", "scope": "Readability and electrical plausibility are distinct from independent module identity and validation."}
+      ]
+    },
+    {
+      "id": "S7",
+      "type": "backend",
+      "label": "S7 · Correction",
+      "sublabel": "Optional · M2 or M2N",
+      "sources": ["backend/src/sunergy/application.py::_run_s7_correction", "backend/src/sunergy/iv.py::prepare_correction_chain_item", "backend/src/sunergy/correction.py::run_correction"],
+      "explanation": "When enabled after a successful S6, S7 uses the selected plate and workbook. It does not correct the S6 output. The sensor mean is reported, while a temperature inferred from Voc drives simulation and correction. Choose M2 or M2N separately from measured, simulated or combined origin. Promedio aggregates tables. A representative curve is optional. With both origins, bootstrap draws continue the measured random sequence by default.",
+      "references": ["EV-01", "R-04"],
+      "outputs": {
+        "reported_temperature_c": "°C",
+        "derived_temperature_c": "°C",
+        "Rs_e": "Ω",
+        "corrected": "V, A, W",
+        "representative": "V, A, W"
+      },
+      "transformations": {
+        "Tmod": {
+          "owner": "backend/src/sunergy/iv.py::derive_tmod_from_voc",
+          "rule": "Initial De Soto translation at the mean of Temp1 and Temp2 with raw alpha. Derive Tmod from Voc, irradiance and beta.",
+          "uses": {
+            "book.Temp1": "First sensor, °C.",
+            "book.Temp2": "Second sensor, °C. The arithmetic mean is the reported temperature.",
+            "book.Voc": "Measured voltage relative to nameplate Voc.",
+            "book.Irrad1": "Irradiance in the logarithmic term, W/m².",
+            "S0.alpha_sc_percent_per_c": "De Soto receives the raw number. Only nNsVth is consumed, so changing translation alpha alone leaves Tmod unchanged.",
+            "S0.beta_voc_percent_per_c": "Convert percent to fraction per °C."
+          }
+        },
+        "IV_sim": {
+          "owner": "backend/src/sunergy/iv.py::simulate_iv_for_correction",
+          "rule": "Use the derived temperature, measured curve length and absolute fit alpha without CEC Adjust. Expose desoto_alpha_sc_a_per_c.",
+          "uses": {
+            "S7.derived_temperature_c": "Cell temperature for simulation and correction in °C.",
+            "S0.i_sc_a": "Use the same rated current in the fit and translation.",
+            "S0.temp_ref_c": "Fit at the plate value and translate at 25 °C. See IN-02.",
+            "S0.alpha_sc_percent_per_c": "Multiply by Isc / 100 for De Soto in A/°C."
+          }
+        },
+        "reference_curve": {"owner": "backend/src/sunergy/correction.py::_compute_reference_curve", "rule": "Optional 250-point curve at the requested pair. The alpha term vanishes at 25 °C.", "uses": {"S0.alpha_sc_percent_per_c": "Raw percentage number in the A/°C slot, unlike IV_sim."}},
+        "Temperature_coeffs": {"owner": "backend/src/sunergy/correction.py::Temperature_coeffs", "rule": "Measured M2N divides the simulated Isc slope by the last simulated Isc at 70 °C. Review denominator separately."},
+        "M2": {"owner": "backend/src/sunergy/correction.py::_correct_curve_with_context", "rule": "Keep measured and simulated origins separate through corrections and curve extrapolation."},
+        "M2N": {"owner": "backend/src/sunergy/correction.py::_fit_m2n_plate_context", "rule": "Origin-specific irradiance grids, coefficient fits and k treatment. No calibration claim."},
+        "Bootstrap": {"owner": "backend/src/sunergy/correction.py::run_bootstrap", "rule": "When enabled, 3,000 draws of 12 and 5% trimming. Simu_Med continues MT19937 from the measured branch unless the caller supplies an override."},
+        "Comprobacion": {"owner": "backend/src/sunergy/correction.py::Comprobacion", "rule": "Fixed n=30, df=29 and ±3% band. Statistical applicability remains open."}
+      },
+      "evidence": [
+        {"case": "IV_sim", "level": "tested", "test": "backend/tests/test_iv_chain.py::test_iv_sim_preserves_legacy_temp_ref_alpha_grid_and_origin", "scope": "A 45 °C fit and 25 °C translation with absolute alpha."},
+        {"case": "R-04 slot 2", "level": "tested", "test": "backend/tests/test_application_pipeline.py::test_s7_slot_two_checks_request_book_even_when_ci_has_second_curve", "scope": "Two synthetic books with matching ratings but distinct identities. Strict S7 rejects the first book after CI2 succeeds."},
+        {"case": "M2 and M2N", "level": "tested", "test": "backend/tests/test_correction.py", "scope": "Workbook parity and empirical assessment pending."},
+        {"case": "Simu_Med", "level": "tested", "test": "backend/tests/test_bootstrap.py::test_run_bootstrap_simu_med_exact_legacy_rng_continuation", "scope": "Seeded synthetic AST comparison. No independent real-book chain capture."}
+      ]
+    },
+    {
+      "id": "S8",
+      "type": "frontend",
+      "label": "S8 · Dash results",
+      "sublabel": "Tables and plots",
+      "sources": ["frontend_dash/adapter.py::_pipeline_result_to_execution_result", "frontend_dash/adapter.py::filter_s4_series_for_s8", "frontend_dash/tests/test_s8_parity.py::test_s8_cluster_zero_compaction_and_histogram_box_parity"],
+      "explanation": "The adapter presents series, extrema, curves and optional correction results. A TMY displays under its first timestamp’s year, without replacing the source years. Scatter compacts each selected column. Histogram and voltage–current views use a row mask. The captured legacy callbacks and a rendered browser page provide different evidence.",
+      "references": ["C-04"],
+      "outputs": {
+        "payload": "Dash tables and Plotly traces"
+      },
+      "evidence": [
+        {"case": "Temixco callbacks", "level": "compared", "test": "frontend_dash/tests/test_s8_parity.py", "reference": "tests/fixtures/legacy/s8/meta.json", "scope": "Seven callback artifacts. No captured legacy DOM."},
+        {"case": "CEC pair", "level": "tested", "test": "frontend_dash/tests/test_flask_inprocess.py", "scope": "Internal isolation and order checks, pending equivalent legacy capture."}
+      ],
+      "transformations": {
+        "reference_label": {"owner": "frontend_dash/adapter.py::_extract_s7_payload", "rule": "Display the requested reference temperature and irradiance. STC is not assumed."},
+        "projection": {
+          "owner": "frontend_dash/adapter.py::filter_s4_series_for_s8",
+          "rule": "Filter series by requested year, month and column before drawing. Keep the annual calculation unchanged.",
+          "uses": {
+            "S4.series": "Original unfiltered series, even when S5 summarizes just one month."
+          }
+        }
+      }
+    },
+    {
+      "id": "http",
+      "type": "external",
+      "label": "FastAPI",
+      "sublabel": "Separate point API",
+      "sources": ["backend/src/sunergy/api.py::post_legacy_iv", "backend/src/sunergy/api.py::post_module_iv", "backend/src/sunergy/contracts.py::CapabilityResponse"],
+      "explanation": "HTTP callers can check health or the partial capability declaration and submit compatibility cases to /api/v1/compatibility/iv-r. A valid request to the reserved /api/v1/module-iv returns HTTP 501. The annual Dash application calls Python directly. The HTTP capability response cannot enumerate the full annual workflow.",
+      "outputs": {
+        "request": "LegacyIVRequest",
+        "response": "LegacyIVResponse"
+      },
+      "transformations": {
+        "module_iv": {"owner": "backend/src/sunergy/physics.py::simulate_module_iv", "rule": "Always raises SimulationUnavailable."},
+        "IV_R": {"owner": "backend/src/sunergy/compatibility.py::LegacyIVRequest", "rule": "One module and an ordered, nonempty list of conditions. The model identity is legacy-iv-r-v1."}
+      },
+      "evidence": [
+        {"case": "IV_R", "level": "tested", "test": "backend/tests/test_api.py", "scope": "Point transport contract only."},
+        {"case": "module-iv", "level": "unavailable", "test": "backend/tests/test_api.py", "scope": "HTTP 501."}
+      ]
+    },
+    {
+      "id": "points",
+      "type": "backend",
+      "label": "Point calculations",
+      "sublabel": "IV_R or thermal",
+      "sources": ["backend/src/sunergy/application.py::reproduce_legacy_iv", "backend/src/sunergy/model.py::solve_legacy_iv", "backend/src/sunergy/application.py::request_thermal"],
+      "explanation": "Given explicit comparison cases, IV_R fits a module and returns the curve, effective assumptions, fit parameters and rounded errors. Thermal points accept ordered inputs and a selected profile through Python only. These point calculations have their own references. They do not infer a time series or annual system yield.",
+      "references": ["IV-01", "IV-02", "IV-03", "IV-04", "TH-02"],
+      "outputs": {
+        "iv": "LegacyIVResponse",
+        "temperatures": "°C"
+      },
+      "transformations": {
+        "fit": {"owner": "backend/src/sunergy/model.py::legacy_fit_inputs", "rule": "Convert alpha and beta to absolute units, keep gamma in percent per degree, force monoSi and 25 °C."},
+        "translation": {"owner": "backend/src/sunergy/model.py::solve_legacy_iv", "rule": "Point IV_R takes its own module input. Pass raw percentage alpha to De Soto without Adjust, as in S6 PE."},
+        "thermal": {"owner": "backend/src/sunergy/thermal.py::calculate_thermal", "rule": "Individual points with explicit thermal parameters and retained order."},
+        "result": {"owner": "backend/src/sunergy/compatibility.py::LegacyIVCaseResult", "rule": "Each IV_R condition has 100 voltage samples and 100 currents. Check the translated parameter and solver output names."}
+      },
+      "evidence": [
+        {"case": "IV_R", "level": "compared", "test": "backend/tests/test_model.py", "reference": "tests/fixtures/legacy/capture_status.json", "scope": "Six conditions across two modules per supported Windows or Linux x86-64 platform."},
+        {"case": "Faiman and NOCT", "level": "compared", "test": "backend/tests/test_thermal.py", "reference": "tests/fixtures/legacy/thermal/captured/manifest.json", "scope": "Four cases with five synthetic points each. Sandia lacks a point capture."}
+      ]
+    },
+    {
+      "id": "replay",
+      "type": "backend",
+      "label": "Offline replay",
+      "sublabel": "Point references",
+      "sources": ["backend/src/sunergy/replay.py::replay_iv_capture", "backend/src/sunergy/replay.py::replay_thermal_capture", "backend/src/sunergy/regression.py::compare_outputs"],
+      "explanation": "Select captured inputs for the relevant platform, verify recorded identities and compare outputs against immutable references. Annual MVP and callback parity run in separate tests. The runtime pins pvlib 0.13.1. Some annual captures used 0.15.0. Treat regression tolerances separately from physical accuracy.",
+      "outputs": {
+        "comparison": "ComparisonResult"
+      },
+      "transformations": {
+        "snapshot": {"owner": "backend/src/sunergy/fetcher.py::load_legacy_iv_input", "rule": "Verify and normalize supplied IV_R snapshot fields before model interpretation."},
+        "integrity": {"owner": "backend/src/sunergy/regression.py::verify_capture_artifacts", "rule": "Verify identity and artifact hashes. Paths and declaration loading live in configuration.py."},
+        "registry": {"owner": "backend/src/sunergy/configuration.py::load_sources", "rule": "The separate repository check loads the source registry and verifies availability of declared evidence."},
+        "allocation": {"owner": "backend/src/sunergy/configuration.py::create_run_directory", "rule": "Allocate isolated directories for explicit runs. The in-memory annual path needs no run directory."},
+        "check": {"owner": "scripts/check_repository.py::check_repository", "rule": "Read config/paths.yaml and config/sources.yaml. Check protected files and the five point manifests. Annual comparisons have separate tests."}
+      },
+      "evidence": [
+        {"case": "references", "level": "tested", "test": "backend/tests/test_regression.py", "reference": "tests/fixtures/legacy/capture_status.json", "scope": "Point registry and comparison safeguards. Annual parity uses backend/tests/parity."}
+      ]
+    }
+  ],
+  "relations": [
+    {"from": "nsrdb", "to": "inputs", "kind": "data", "label": "Live only", "values": ["records"], "when": "NSRDB chosen instead of CSV"},
+    {"from": "inputs", "to": "run", "kind": "call", "label": "Request", "values": ["modules", "weather", "options"], "when": "Dash caller"},
+    {"from": "run", "to": "S0", "kind": "call", "label": "Modules", "values": ["request"]},
+    {"from": "run", "to": "S1", "kind": "call", "label": "Weather", "values": ["request"]},
+    {"from": "S0", "to": "S3", "kind": "data", "label": "Profiles", "values": ["thermal_params", "u0_w_m2_k", "u1_w_m2_k_per_m_s", "noct_c"], "when": "Selected profiles or all-preset default", "overview": false},
+    {"from": "S0", "to": "S4", "kind": "data", "label": "Plate", "values": ["plate", "i_sc_a", "v_oc_v", "alpha_sc_percent_per_c", "beta_voc_percent_per_c", "gamma_pmp_percent_per_c", "temp_ref_c"]},
+    {"from": "S1", "to": "S2", "kind": "data", "label": "Sun and sky", "values": ["Time", "ghi", "dni", "dhi", "albedo"]},
+    {"from": "run", "to": "S2", "kind": "data", "label": "Site and orientation", "values": ["request"], "when": "Latitude, longitude and automatic or explicit orientation", "overview": false},
+    {"from": "S1", "to": "S3", "kind": "data", "label": "Via POA frame", "values": ["wind_speed", "temp_air"], "when": "Preserved in S2 output", "overview": false},
+    {"from": "S2", "to": "S3", "kind": "data", "label": "POA", "values": ["Poa_global"]},
+    {"from": "S2", "to": "S4", "kind": "data", "label": "Via thermal frame", "values": ["Poa_global"], "when": "Preserved in S3 output", "overview": false},
+    {"from": "S3", "to": "S4", "kind": "data", "label": "°C + POA", "values": ["TFeinman", "Tsandia", "NOCT"], "when": "Only selected columns with the retained irradiance"},
+    {"from": "S4", "to": "S5", "kind": "data", "label": "Time series", "values": ["series"], "when": "Optional SY year before month and zero filtering"},
+    {"from": "S0", "to": "S6", "kind": "data", "label": "Module for each slot", "values": ["plate", "i_sc_a", "alpha_sc_percent_per_c"], "when": "PE, VE or CI", "overview": false},
+    {"from": "S5", "to": "S6", "kind": "data", "label": "PE only", "values": ["resume_IV"], "when": "PE uses selected summary conditions"},
+    {"from": "S4", "to": "S6", "kind": "data", "label": "CI2 only", "values": ["series"], "when": "Module 2 from the SY-year selection before month and zero filtering"},
+    {"from": "run", "to": "S6", "kind": "data", "label": "VE grid or CI inputs", "values": ["request", "ci_second_measured_curve"], "when": "VE uses a chosen grid. CI requires irradiance and temperature. Only CI2 takes a second measured curve.", "overview": false},
+    {"from": "inputs", "to": "book", "kind": "data", "label": "If uploaded", "values": ["measurement_book"], "when": "S6 CI or S7 requests the in-memory book", "overview": false},
+    {"from": "book", "to": "S6", "kind": "data", "label": "CI only", "values": ["book"], "when": "CI requires a workbook. CI2 adds a measured curve for slot two."},
+    {"from": "S0", "to": "S7", "kind": "data", "label": "If enabled", "values": ["plate", "i_sc_a", "alpha_sc_percent_per_c", "beta_voc_percent_per_c", "temp_ref_c"], "when": "Only the selected module slot"},
+    {"from": "book", "to": "S7", "kind": "data", "label": "If enabled", "values": ["book", "Temp1", "Temp2", "Voc", "Irrad1", "Volts", "Amps", "Watts"], "when": "S7 uses request.measurement_book for either slot with its own identity check."},
+    {"from": "S6", "to": "S7", "kind": "order", "label": "After successful S6", "when": "S7 enabled. No S6 numerical output is an S7 input.", "overview": false},
+    {"from": "S4", "to": "S8", "kind": "display", "label": "Plots", "values": ["series"], "when": "Via PipelineResult"},
+    {"from": "S5", "to": "S8", "kind": "display", "label": "Tables", "values": ["resume_df", "resume_IV"], "when": "Via PipelineResult"},
+    {"from": "S6", "to": "S8", "kind": "display", "label": "Curves", "values": ["curves"], "when": "Via PipelineResult"},
+    {"from": "S7", "to": "S8", "kind": "display", "label": "Optional", "values": ["corrected", "representative"], "when": "Via PipelineResult if enabled. Representative curve needs a further opt-in."},
+    {"from": "http", "to": "points", "kind": "call", "label": "IV_R only", "values": ["request"], "when": "Compatibility endpoint"},
+    {"from": "replay", "to": "points", "kind": "call", "label": "Fixtures", "when": "Point replay only"},
+    {"from": "points", "to": "replay", "kind": "comparison", "label": "Against captures", "values": ["iv", "temperatures"], "when": "Selected point family only", "overview": false},
+    {"from": "points", "to": "http", "kind": "data", "label": "Compatibility response", "values": ["iv"], "when": "IV_R only", "overview": false}
+  ],
+  "views": [
+    {"id": "annual", "label": "1 · From weather to watts", "focus": ["inputs", "nsrdb", "run", "S0", "S1", "S2", "S3", "S4"], "note": "The MVP uses 8,760 hourly records. Offline SY also accepts 30, 15 and 5 min. Pmax is module DC power in watts."},
+    {"id": "curves", "label": "2 · From watts to curves", "focus": ["S4", "S5", "S6", "S8"], "note": "PE takes S5 conditions. VE takes a grid. CI2 also matches the second module’s power series."},
+    {"id": "correction", "label": "3 · Measurements and correction", "focus": ["S0", "book", "S6", "S7", "S8"], "note": "CI and S7 can use the book. S7 runs after S6 and computes from its own inputs."},
+    {"id": "point", "label": "4 · HTTP and point replay", "focus": ["http", "points", "replay"], "note": "The point API and replay are separate from the annual Dash entry point."},
+    {"id": "alpha", "label": "5 · D-02 and IV-05", "focus": ["S0", "S4", "S6", "S7", "S8", "points"], "note": "Follow S0.alpha_sc_percent_per_c through fit and translation. Inspect which output each caller consumes. IV-05 is a separate Python comparison listed beside S6. See docs/assumptions.md and docs/evidence.md."}
+  ],
+  "cards": [
+    {"dot": "cyan", "title": "Annual run", "items": ["Temixco · one 250 W module", "8,760 hourly TMY records", "Faiman · PE · no S7"]},
+    {"dot": "amber", "title": "Read the branches", "items": ["S5 supplies PE cases only", "VE uses its own grid", "S7 uses the plate and book"]},
+    {"dot": "violet", "title": "Evidence limits", "items": ["Legacy S8 callbacks only", "Two-module parity open", "Field validation still open"]}
+  ]
+}

@@ -1,126 +1,139 @@
+---
+title: Tablero de SUNERGY V1
+role: Estado de las tareas de reproducción, dictámenes y bloqueos
+retrieve_when: Al elegir el próximo caso o comprobar el alcance de un cierre
+read_scope: Dictamen vigente y filas de la etapa afectada
+authority: Registro de tareas y revisiones. ROADMAP.md fija los criterios de aceptación.
+verify: Contrastar la rama y el caso con sus pruebas, manifiestos y tolerancias
+---
+
 # KANBAN — SUNERGY V1
 
-**Suite: 634 passed, 17 skipped**
+**APTO solo para el MVP de Temixco** · un módulo, TMY de 60 min, Faiman y `PE` sin corrección.
+El [dictamen cruzado F2 del 2026-12-10](docs/implicaciones.md#L111-L117) cubre S0–S6 de ese caso.
+El [cierre local F3-003](docs/implicaciones.md#L135-L149) incluye la comparación de callbacks de la GIU y una comprobación de Dash en Chromium. Siguen abiertos el cierre cruzado de F3, la paridad general y la evaluación científica y empírica.
 
-**Progreso global: 85 de 100 puntos · 32 de 35 tareas**
+[Hoja de ruta y criterios](ROADMAP.md#L310-L368) · [Arquitectura](docs/architecture.md) · [Cobertura](docs/legacy_backend_coverage.md) · [Índice científico S0–S8](docs/mapas/ontologia.json)
 
-**Fase B (F2): implementación completa, cierre NO APTO.** Las 24 tareas están implementadas y ejecutables;
-8 tienen comparación numérica contra captura. La auditoría de cierre de Codex astra (2026-12-03) dictaminó
-**12 APTO y 12 NO APTO**, con hallazgos concretos: el resolvedor CEC rechaza el catálogo real, R-04 puede
-aceptar una identidad sin comprobarla, `Simu_Med` reinicia el generador en la rama simulada (diferencia
-medida 0,00637429 V en `V3`) y la simulación general devuelve 501. Las tareas marcadas `[P]` conservan su
-comparación real, pero su certificación depende de la tabla de tolerancias, que sigue provisional.
-Saltos declarados: 16 de IV_R por plataforma (Darwin arm64) y 1 del libro de medidas, local y no versionado.
+## Próximas comparaciones
 
-**Tres estados por tarea, siempre visibles:**
+| Caso | Evidencia disponible | Qué falta |
+|---|---|---|
+| CEC · dos módulos · `PE` | [Cada posición frente a su corrida individual](frontend_dash/tests/test_flask_inprocess.py#L680-L790) | Captura independiente de GIU para S4–S6 y callbacks S8. Comprobar el posible cruce de placa y tabla en B-02. |
+| `CI` y S7 | [Ensayos con libros sintéticos](frontend_dash/tests/test_adapter.py#L711-L811) | Libro privado de 30 curvas, identidad de módulo acreditada de forma independiente (R-04) y referencias de GIU. |
+| Variantes fuera del MVP | Hay [salidas de VE](tests/fixtures/legacy/s6/meta.json) y pruebas de ejecución de otras ramas | Comparar VE, Sandia y NOCT anuales, otras orientaciones y años reales o múltiples con sus referencias respectivas. |
+| S8 · pantalla | [Siete salidas de callbacks](tests/fixtures/legacy/s8/meta.json) y [comparación sin red](frontend_dash/tests/test_s8_parity.py#L1-L31) | Quedan pendientes el DOM de la GIU y el [criterio de pantalla](docs/tolerancias.md#L105). Chromium se usó sobre la interfaz nueva. |
 
-- **I** = Implementado · el código existe y respeta su contrato
-- **E** = Ejecutable · una configuración válida llega al consumidor y produce resultado o fallo declarado
-- **P** = Paridad verificada · comparado contra captura con manifiesto, dentro de tolerancia
+## D-02 y revisiones pendientes
 
-Progreso = tres números independientes (I% / E% / P%) sobre 100 puntos. Una tarea con `I` y `E` pero
-sin `P` **no es trabajo perdido**: está cableada y pendiente de comparar.
+**Sin puntos V1.** La [prueba de D-02](backend/tests/test_cec_iv.py) separa
+el efecto de las unidades y el de `Adjust`. [IV-05](docs/assumptions.md#iv-05--cec-translation-and-the-alpha-audit)
+define `cec-sam-v1` para comparación en Python. Se corrigieron los metadatos
+de IV_sim y la etiqueta de la curva de referencia en Dash. V1 conserva
+sus cálculos. Consulta la [ruta `alpha`](docs/mapas/README.md) para seguirlos.
 
-Cada tarea declara los ficheros que toca: es la regla anti-colisión entre agentes.
+| Pendiente | Evidencia para decidir |
+|---|---|
+| 1 · Identificar la placa | Confirmar con el autor el ejemplar, la revisión de la ficha y el origen de los [tres coeficientes discrepantes](docs/evidence.md#d-02-fit-and-source-evidence). Mantener el preset original. |
+| 2 · Evaluar el ajuste | Resolver el +2,01 % en Isc a STC. Acordar límites por magnitud y contrastar las cinco salidas con datos independientes antes de adoptar la tecnología y el ajuste CEC de IV-05. |
+| 3 · Aclarar temperaturas | Separar NOCT y la temperatura eléctrica nominal (IN-02). Revisar el divisor a 70 °C de M2N y la referencia opcional de S7 fuera de 25 °C (EV-01). |
+| 4 · Vincular las mediciones | La [prueba con dos libros](backend/tests/test_application_pipeline.py#L1025-L1061) confirma el rechazo de identidades cruzadas en S7 estricto. Definir si CI2 y S7 deben aceptar libros distintos en una misma corrida. Exigir trazabilidad por ejemplar y reservar mediciones independientes para validar. |
 
-**Decisión sobre POA (2026-12-03).** POA es irradiancia efectiva y por tanto física. No se corrige en esta fase. Lo que se arregla es que la función devuelva una serie nueva sin mutar el DataFrame del llamador. Se reproduce el número del legacy.
+La próxima comparación de V1 sigue siendo `PE` con dos módulos CEC.
 
----
+## Registro de tareas
 
-## En curso
+Se conservan las casillas y marcas del tablero de `272d49d`. Las notas de cada fila distinguen la ejecución observada de la aceptación formal. Las 35 tareas valen 100 puntos. El recuento de marcas por separado da **I 88 · E 88 · P 35** puntos. Las 28 casillas de seguimiento marcadas suman 77 puntos. Ninguna de estas cifras mide la validez física.
 
-- [x] **F0-001** (4) · `[I][E][P]` — Clima reproducible y congelado · prueba TMY pasa con sockets bloqueados · Fase 0 cerrada
-      `infra` codex sol · audita agy hydrogen-high
-      files: `tests/fixtures/legacy/tmy/raw/`, `config/sources.yaml`
+- **I** · Implementado conforme al contrato.
+- **E** · Ejecutable hasta el consumidor con una configuración válida, según [las reglas de la hoja de ruta](ROADMAP.md#L45-L49).
+- **P** · Paridad de la salida especificada contra una captura con manifiesto y dentro de la tolerancia por magnitud. En las tareas de infraestructura se conserva la marca del control estructural registrado.
 
-## Siguiente
+Al asignar cada tarea, declarar los ficheros que toca para evitar colisiones entre agentes.
 
+### F0 · Capturas y manifiestos · 12 puntos
+
+- [x] **F0-001** (4) · `[I][E][P]` — [TMY congelado](tests/fixtures/legacy/tmy/raw/meta.json) · [integridad sin red](backend/tests/test_capture_integrity.py)
+      · `infra` codex sol · audita agy hydrogen-high · `tests/fixtures/legacy/tmy/raw/`, `config/sources.yaml`
 - [x] **F0-002** (3) · `[I][E][P]` — Ejecución aislada por corrida
-      `infra` sol · audita agy · files: `scripts/capture/capture_mvp.py` · 2 corridas independientes · 2 artefactos cada una · 4 hashes comparados · idénticos
+      · `infra` sol · audita agy · `scripts/capture/capture_mvp.py` · dos corridas independientes con hashes idénticos por archivo
 - [ ] **F0-003** (3) · `[I][E][ ]` — Captura de las siete fronteras
-      `infra` sol · audita agy · files: `scripts/capture/capture_mvp.py`
-      `estructural` · brazo: AGY arch + Hermes al panel · 2 de 5 fronteras en disco (S1–S4; artefactos ya reproducibles) · S0/S5/S6 no capturadas · 0 comparadas contra motor
-- [x] **F0-004** (2) · `[I][E][P]` — Manifiesto conforme · 2 manifiestos validados · 0 rechazados · prueba: 1 passed
-      `mech` luna · audita agy · files: `backend/tests/test_manifest_conformance.py`
-- [ ] **F1-001** (2) · `[I][E][P]` — Grafo con aristas · `609 nodos · 4 069 aristas · 9 raíces · validador verde`
-      `mech` luna · audita agy · files: `docs/mapas/llamadas.json`, `scripts/check_llamadas.py`
-- [ ] **F1-002** (1) · `[I][E][ ]` — Discrepancias · `16 discrepancias demostradas · 5 dudas`
-      `mech` luna · audita agy · files: `docs/mapas/discrepancias.md`
-- [ ] **F1-003** (4) · `[I][E][P]` — Contratos reconciliados · `4 contratos nuevos conviviendo · APTO codex astra`
-      `arch` agy neon-high · audita codex astra · files: `backend/src/sunergy/contracts.py`
-- [ ] **F1-004** (1) · `[I][E][ ]` — Validación en frontera · `0 xfail · 277 pruebas`
-      `arch` neon-high · audita astra · files: `backend/tests/contracts/`
-- [x] **F2-001** (2) · `[I][E][ ]` — Placa: tres orígenes · `preset · manual · CEC con uno y dos módulos`
-- [x] **F2-002** (1) · `[I][E][ ]` — Fixture del catálogo · `catalog.csv 20 538 filas · sha256 y procedencia en meta.json`
-- [x] **F2-003** (1) · `[I][E][P]` — Paridad del preset · `14 de 14 claves contra captura del panel vivo`
-- [x] **F2-004** (1) · `[I][E][P]` — `B-06` capturado y corregido · `Placa_Prueba ejecutada por AST · dos entradas manuales distintas devuelven 250 W · regresión que lo fija`
-- [x] **F2-005** (3) · `[I][E][ ]` — Clima normalizado · `TMY 60 min · SY multianual 60/30/15/5`
-- [x] **F2-006** (4) · `[I][E][P]` — Paridad de columnas de clima · `9 variables × 8 760 filas · 15 de 21 campos comparados`
-- [x] **F2-007** (2) · `[I][E][ ]` — POA sin mutación · `devuelve serie nueva · orientación automática y explícita`
-- [x] **F2-008** (3) · `[I][E][P]` — Paridad POA · `5 columnas Poa_* × 8 760 filas · rtol=1e-13 derivado del peor caso`
-- [x] **F2-009** (3) · `[I][E][ ]` — Térmico: tres modelos · `Faiman · Sandia · NOCT por tabla, parámetros desde la petición`
-- [x] **F2-010** (2) · `[I][E][P]` — Paridad Faiman y `g_` completo · `columna a columna contra la captura MVP, denominador declarado`
-- [x] **F2-011** (1) · `[I][E][ ]` — Sandia y NOCT ejecutables · `paridad pendiente, declarada`
-- [x] **F2-012** (7) · `[I][E][ ]` — Serie anual, siete combinaciones · `F·S·N·F+S·F+N·S+N·F+S+N con uno y dos módulos`
-- [x] **F2-013** (5) · `[I][E][P]` — Paridad del `PE_` · `8 760 filas × 11 columnas · tolerancia derivada (peor caso 6,07e-16) y documentada`
-- [x] **F2-014** (3) · `[I][E][ ]` — `B-01/02/03/08` · `caracterizados con doble cita, reproducidos sin tocar física`
-- [x] **F2-015** (3) · `[I][E][ ]` — Extremos y casos de curva · `tabla construida una vez y filtrada por modelo activo`
-- [x] **F2-016** (2) · `[I][E][P]` — Paridad de extremos · `contra captura S5: valores, orden y etiquetas, incluidas las erróneas`
-- [x] **F2-017** (1) · `[I][E][ ]` — `B-04/05/07` · `caracterizados con doble cita`
-- [x] **F2-018** (7) · `[I][E][ ]` — Curvas PE, VE y CI · `IV_R·IV_R1·IV_R2 · VE con rejilla y gamma · IV_CI·IV_CI2 y sin corrección`
-- [x] **F2-019** (2) · `[I][E][P]` — Paridad PE · `curva, tabla, rejilla, ajuste y De Soto comparados por separado`
-- [x] **F2-020** (2) · `[I][E][ ]` — VE, CI y simulación ejecutables · `B-09 caracterizado · paridad pendiente`
-- [x] **F2-021** (3) · `[I][E][ ]` — Libro de mediciones · `Info por nombre (R-03) · libro local presente; prueba real 20261210-160225-f53a omitida porque el libro no trae identidad del módulo · requiere evidencia independiente R-04; no suplir dato`
-- [x] **F2-022** (2) · `[I][E][ ]` — `IV_sim` y `Tmod` por `Voc` · `cadena sensor → derivado → corrección declarada`
-- [x] **F2-023** (3) · `[I][E][ ]` — Corrección M2 y M2N · `Rs_e · barrido de k · coeficientes · mínimos · Medidos/Simulados/Simu_Med`
-- [x] **F2-024** (2) · `[I][E][ ]` — Bootstrap y `Comprobacion` · `3.000 × 12 con media recortada al 5 % · n=30, df=29, ±3 %`
+      · `infra` sol · audita agy · `scripts/capture/capture_mvp.py`
+      · `estructural` · AGY arch + Hermes al panel · [captura parcial S1–S4](tests/fixtures/legacy/mvp/meta.json) de `g_` y `PE_`. [S0](tests/fixtures/legacy/s0/meta.json), [S5](tests/fixtures/legacy/s5/meta.json), [S6](tests/fixtures/legacy/s6/meta.json) y [callbacks S8](tests/fixtures/legacy/s8/meta.json) tienen registros separados. Véanse las [comparaciones por etapa](backend/tests/parity/).
+
+  > #to-review — F0-003 ya cuenta con referencias fuera del paquete inicial. La captura de callbacks no acredita el DOM de la GIU ni completa por sí sola la tarea.
+
+- [x] **F0-004** (2) · `[I][E][P]` — [Conformidad](backend/tests/test_manifest_conformance.py#L32-L52) de los `meta.json` de `tests/fixtures/legacy/` · 6 capturas y 2 recursos en este corte
+      · `mech` luna · audita agy · `backend/tests/test_manifest_conformance.py`
+
+### F1 · Fundamentos · 8 puntos
+
+- [ ] **F1-001** (2) · `[I][E][P]` — Grafo estático de `legacy/` · 609 nodos, 4 069 aristas y 9 raíces del MVP
+      · `mech` luna · audita agy · `docs/mapas/llamadas.json`, `scripts/check_llamadas.py`
+- [ ] **F1-002** (1) · `[I][E][ ]` — [16 discrepancias demostradas y 5 dudas](docs/mapas/discrepancias.md)
+      · `mech` luna · audita agy · `docs/mapas/discrepancias.md`
+- [ ] **F1-003** (4) · `[I][E][P]` — [Contratos reconciliados](backend/src/sunergy/contracts.py) · `Placa`, `WeatherSeries`, `AnnualSeries` y `MeasurementBook` conviven con los previos · APTO codex astra
+      · `arch` agy neon-high · audita codex astra · `backend/src/sunergy/contracts.py`
+- [ ] **F1-004** (1) · `[I][E][ ]` — [Validación en frontera](backend/tests/contracts/) · auditoría pendiente en el registro de cierre
+      · `arch` neon-high · audita astra · `backend/tests/contracts/`
+
+### F2 · Capas · 65 puntos
+
+Las 24 tareas tienen I y E. Ocho tienen P para la comprobación indicada. Se conserva la decisión del 2026-12-03 de [devolver una serie nueva](backend/src/sunergy/poa.py#L133-L198) sin mutar la entrada y [usar la POA global como irradiancia efectiva](backend/src/sunergy/electrical.py#L638-L653) del cálculo eléctrico.
+
+- [x] **F2-001** (2) · `[I][E][ ]` — [Placa predefinida, manual o CEC](backend/tests/test_plate.py#L251-L300) · uno y dos módulos
+- [x] **F2-002** (1) · `[I][E][ ]` — [Catálogo CEC](tests/fixtures/legacy/cec/meta.json) · 20 538 filas · [20 335 admitidas y 203 rechazadas](frontend_dash/tests/test_adapter.py#L171-L193). El libro original sigue fuera del repositorio.
+- [x] **F2-003** (1) · `[I][E][P]` — [14 campos del panel](backend/tests/parity/test_preset_parity.py#L10-L20) · 11 de placa, 2 de Faiman y NOCT. El [diccionario C-06](backend/src/sunergy/plate.py#L556-L575) tiene otras tres constantes además de los 11 campos.
+- [x] **F2-004** (1) · `[I][E][P]` — [B-06 capturado y corregido](backend/tests/parity/test_insert_b06_parity.py#L143-L200) · el preset conserva sus valores. El modo manual respeta las entradas que la GIU sustituía por el módulo de 250 W.
+- [x] **F2-005** (3) · `[I][E][ ]` — TMY 60 min · [SY por CSV](backend/src/sunergy/weather.py#L479-L493) 60/30/15/5 min · [SY por NSRDB](backend/src/sunergy/nsrdb.py#L217-L229) 60/30 min
+- [x] **F2-006** (4) · `[I][E][P]` — [Clima TMY](backend/tests/parity/test_weather_columns_parity.py#L1-L5) · 9 variables meteorológicas, 5 campos de calendario e índice temporal en 8 760 filas
+- [x] **F2-007** (2) · `[I][E][ ]` — POA sin mutación · orientación automática y explícita
+- [x] **F2-008** (3) · `[I][E][P]` — [POA del MVP](backend/tests/parity/test_poa_parity.py#L236-L267) · 5 columnas `Poa_*` × 8 760 filas
+- [x] **F2-009** (3) · `[I][E][ ]` — Faiman, Sandia y NOCT por tabla con parámetros de la petición
+- [x] **F2-010** (2) · `[I][E][P]` — [Faiman y `g_` completo](backend/tests/parity/test_faiman_g_parity.py#L1-L20) · 20 columnas e índice temporal
+- [x] **F2-011** (1) · `[I][E][ ]` — [Sandia y NOCT ejecutables](backend/tests/test_thermal_models_executable.py) · paridad anual pendiente
+- [x] **F2-012** (7) · `[I][E][ ]` — [Serie anual](backend/tests/test_electrical.py#L370-L400) · siete combinaciones de Faiman, Sandia y NOCT con uno y dos módulos
+- [x] **F2-013** (5) · `[I][E][P]` — [Paridad de `PE_` con Faiman](backend/tests/parity/test_pe_parity.py#L1-L25) · 8 760 filas × 11 columnas e índice temporal · tolerancias por magnitud
+- [x] **F2-014** (3) · `[I][E][ ]` — [B-01/02/03/08 caracterizados](docs/implicaciones.md#L47-L77) · la inspección y las pruebas aisladas no acreditan paridad de cada rama
+- [x] **F2-015** (3) · `[I][E][ ]` — [Extremos y casos de curva](backend/tests/test_summary.py#L329) · tabla construida una vez y filtrada por modelo activo
+- [x] **F2-016** (2) · `[I][E][P]` — [S5](backend/tests/parity/test_summary_parity.py#L1-L32) · 100 campos de `resume_df` y `resume_IV`, incluidos orden y rótulos heredados
+- [x] **F2-017** (1) · `[I][E][ ]` — [B-04/05/07 caracterizados](docs/implicaciones.md#L87-L109) · [se conservan B-04 y B-05](backend/tests/test_summary.py#L478-L496)
+- [x] **F2-018** (7) · `[I][E][ ]` — [Curvas](backend/src/sunergy/application.py#L483-L585) · PE desde S5, VE con rejilla y gamma, CI con mediciones y sin corrección
+- [x] **F2-019** (2) · `[I][E][P]` — [PE de un módulo](backend/tests/parity/test_pe_curve_parity.py#L14-L41) · 5 curvas × 100 pares, máximos de potencia, rejilla y tabla
+
+  > #to-review — F2-019 antes daba por comparados el ajuste y los parámetros De Soto. La captura PE de S6 no los contiene y [Fase I los excluye](ROADMAP.md#L331-L345). El replay puntual de `IV_R` tiene [otro alcance](docs/reproduction.md).
+
+- [x] **F2-020** (2) · `[I][E][ ]` — [VE y CI sin corrección](backend/tests/test_iv_executable.py#L472-L622) ejecutables con entradas adecuadas · paridad pendiente. [La simulación HTTP general sigue en 501](backend/tests/test_simulation.py#L223).
+- [x] **F2-021** (3) · `[I][E][ ]` — [Lectura de `Info` por nombre y validación de identidad](backend/tests/test_measurements.py#L342-L685) · R-03/R-04. La confirmación del usuario se distingue de la identidad verificada.
+- [x] **F2-022** (2) · `[I][E][ ]` — [`IV_sim` y `Tmod` por `Voc`](backend/tests/test_iv_chain.py) · lecturas de sensores, temperatura derivada y corrección
+- [x] **F2-023** (3) · `[I][E][ ]` — [Corrección M2 y M2N](backend/src/sunergy/correction.py#L2452) · `Rs_e`, barrido de `k`, coeficientes y mínimos · `Medidos`, `Simulados`, `Simu_Med`
+- [x] **F2-024** (2) · `[I][E][ ]` — Bootstrap y `Comprobacion` · 3 000 × 12 con media recortada al 5 % · n=30, df=29, ±3 % · [continuidad de MT19937 en `Simu_Med`](backend/tests/test_bootstrap.py#L469)
+
+La [regla 7](ROADMAP.md#L52-L57) prevé corregir B-05 y B-09. En S5, [F2-016 exige mantener el rótulo](ROADMAP.md#L264-L265) que llama «Temperatura Minima» al máximo de `Vmax`. En S6, [CI2 reproduce B-09](backend/tests/test_iv_executable.py#L581-L621) y lanza `TypeError` con escalares Python en columnas `object`. Ambas discrepancias quedan visibles para revisión.
+
+### F3 · Integración y cierre · 15 puntos
+
 - [ ] **F3-001** (5) · `[ ][ ][ ]` — Caso de uso extremo a extremo
-      `arch` neon-high · audita astra · files: `backend/src/sunergy/application.py`
+      · `arch` neon-high · audita astra · [`run_pipeline`](backend/src/sunergy/application.py#L646-L796) disponible en memoria. [Temixco S0–S6](backend/tests/test_application_pipeline.py#L317) y [S7 opcional con datos sintéticos](backend/tests/test_application_pipeline.py#L624) tienen pruebas sin red. Cierre general pendiente.
 - [ ] **F3-002** (7) · `[ ][ ][ ]` — Pantalla Dash
-      `build-agy` hydrogen-high · audita astra · files: `frontend/`
-- [x] **F3-003** (3) · `[I][E][ ]` — Cierre local APTO solo MVP Temixco 1/Faiman/TMY/PE sin corrección · S8 en `docs/implicaciones.md` · Codex 20261210-153504-7878 · prueba Chromium 8051 · GitHub no publicado; sin paridad general ni cierre de auditoría cruzada
-## Hecho y verificado
+      · `build-agy` hydrogen-high · audita astra · [`frontend_dash/`](frontend_dash/adapter.py#L1715-L1747) activo, `frontend/` congelado. La [excepción de orden de Edgar](ROADMAP.md#L317-L324) permitió iniciar Dash y mantuvo los requisitos para E y P.
+- [x] **F3-003** (3) · `[I][E][ ]` — APTO local solo para el MVP · Codex `20261210-153504-7878` · Chromium 8051. El dictamen local se registró sin publicación en GitHub ni cierre de la auditoría cruzada.
 
-**Fase A cerrada.** F1-004 queda implementada y ejecutable; su validación de frontera rechaza coeficientes `alpha` no finitos y fuera de rango físico, con 0 `xfail` en 277 pruebas. La auditoría permanece pendiente.
+## Dictámenes y antecedentes
 
-**Fase 0 cerrada.** F0-004 queda acreditada con el resultado de prueba aportado por Edgar: `2 manifiestos validados · 0 rechazados · 1 passed`.
+- **Fases 0 y A.** Se conservan los cierres registrados. Edgar acreditó F0-004 con 2 manifiestos validados, 0 rechazados y una prueba superada en aquel corte. F0-003 seguía parcial y F1-004 tenía 277 pruebas sin `xfail`, con auditoría pendiente.
+- **F2, 2026-12-03.** Codex astra dictaminó 12 APTO y 12 NO APTO. El registro de 634 pruebas superadas y 17 omitidas correspondía al entorno de entonces. Los cambios posteriores abordaron CEC y R-04 en `a46c6bc` y el reinicio de `Simu_Med` en `2fea6ee`. El 501 del simulador general sigue deliberadamente fuera del caso reproducido.
+- **F2, 2026-12-10.** El dictamen `20261210-114202-d775` y la comprobación Linux `20261210-113516-0226` respaldan el [alcance acotado](docs/implicaciones.md#L111-L117). Las [tolerancias](docs/tolerancias.md#L260-L289) conservan las aprobaciones previas del 2 y 3 de diciembre y la firma de Edgar del día 10 solo para tres magnitudes de S5.
+- **Mediciones.** La revisión `20261210-160225-f53a` registró el libro local sin identidad de módulo. La [prueba de lectura](backend/tests/test_measurements.py#L281-L340) consulta `SUNERGY_MEASUREMENTS_BOOK`. La [prueba de corrección](backend/tests/test_correction.py#L744-L790) exige además identidad verificada. Sigue pendiente el contraste con las 30 curvas.
+- **Plataformas.** Los cuatro manifiestos puntuales de `IV_R` se reparten entre Windows y Linux x86-64. En Darwin arm64, [la prueba simula la omisión por falta de referencia](backend/tests/test_model.py#L235-L278). El replay térmico puntual cubre Faiman y NOCT.
 
-- `F0-004` (`[I][E][P]`) — Prueba dinámica sobre todos los `meta.json` en `tests/fixtures/legacy/`: 2 manifiestos validados · 0 rechazados · 1 passed. Resultado ejecutado y aportado por Edgar.
-- F0-003 permanece registrado como captura parcial; sus siete fronteras no se consideran completadas.
+<details>
+<summary>Antecedentes operativos fuera de los 100 puntos</summary>
 
-## Siguiente
+El punto de partida fue `0071d3b`. El primer ensayo TMY sin red pasó con un caso ejecutado y ninguno omitido. Las corridas aisladas `f003` y `f003b` conservaron los cuatro hashes de los dos CSV de cada corrida. AGY arch y Hermes usaron el [caso Temixco](ROADMAP.md#L110-L127) con inclinación igual a la latitud y azimut de 180°. [Prueba de integridad de los CSV](backend/tests/test_capture_mvp.py).
 
-- **F1-003 — Contratos reconciliados** · brazo `arch` AGY neon-high · audita Codex astra. F1-002 está en vuelo escribiendo `docs/mapas/discrepancias.md`.
-- **Pendientes independientes:** CEC2 flujo offline con comparación por módulo y control contra cruce; referencia GIU exacta pendiente.
+Los preparativos originales incluían revisar el inyector de `00_Meta/`, registrar decisiones en el vault, diagnosticar ARM64, proponer tolerancias, seleccionar el MVP e inventariar entradas y credenciales. Se conservan como antecedentes sin atribuirles un cierre.
 
-- `0071d3b` — punto de partida del repo.
-- `IV_R` — capturado y comparado en cuatro manifiestos.
-- `Faiman` y `NOCT` puntuales — capturados y comparados.
-- Decisión de MVP y orientación registrada (inclinación = latitud).
-- Tolerancias aprobadas el 2026-12-02 con la regla de comentario referenciado.
-- `F0-001` (`[I][E][P]`) — Clima reproducible y congelado · clase: `estructural` · brazo: `infra` (Codex sol) · prueba: `pytest backend/tests/test_capture_integrity.py -k tmy_offline` (con sockets bloqueados) · casos: 1 ejecutado, 0 omitidos.
-- `F0-002` (`[I][E][P]`) — Ejecución aislada por corrida · 2 corridas independientes · 2 artefactos cada una · 4 hashes comparados · idénticos (`/tmp/sunergy-mvp-runs/f003` y `/tmp/sunergy-mvp-runs/f003b`, `cmp` byte a byte e idénticos a `tests/fixtures/legacy/mvp/`).
-- `F0-003` (`[I][E][ ]`) — Captura parcial de fronteras · clase: `estructural` · brazo: AGY arch + Hermes al panel · caso MVP conducido en navegador: preset `Prueba(Temixco)`, latitud 18.84045, longitud -99.23625, Feinman, posición específica (inclinación 18.84045, azimut 180), año TMY. En disco: `g_2019_8760.csv` (8 760 filas, 20 columnas nombradas) y `PE_2019_8760.csv` (8 760 filas, 12 columnas), con manifiesto y prueba `backend/tests/test_capture_mvp.py`; sus artefactos S1–S4 ya son reproducibles entre `f003` y `f003b`. Denominador: 5 de 7 fronteras en disco (S0–S4); S5 y S6 no capturadas; 0 comparadas contra motor. No está completo.
+</details>
 
-## Preparativos en curso (fuera de los 100 puntos)
-
-- [ ] Inyector de briefing: rutas de `00_Meta/` → reparación mínima con verificación antes/después
-- [ ] ARM64: diagnosticar y resolver la colección en `Darwin arm64`
-- [ ] Tolerancias: derivar de la precisión real y proponer tabla
-- [ ] MVP: explorar el software real y proponer configuración concreta
-- [ ] Fixtures y credenciales: inventario de lo que falta
-- [ ] Vault: registrar decisiones de la sesión
-
-## Bloqueos declarados
-
-- `F0-001` requiere TMY: credencial NREL autorizada **o** caché local existente (resuelto: fixture congelado en `tests/fixtures/legacy/tmy/raw/`).
-- `F2-002` requiere `Libro1.xlsx`: resuelto, el catálogo vive en `tests/fixtures/legacy/cec/catalog.csv` (20 538 filas) con hash. El `.xlsx` sigue `missing` y es local.
-- `F2-003`: paridad ejecutada contra captura del panel vivo; 14 claves · sha256 verificado · `noct_c` corregido de `None` a `43`.
-- `F2-021` requiere el libro de 30 curvas medidas: existe en local (`~/PycharmProjects/Proyecto_GIU/Edi_GIu/Uploaded_.xlsx`) y no se versiona; el test se salta con motivo declarado si no está.
-- `F3-002` depende de la decisión de interfaz (resuelta: Dash activo, Next.js congelado).
-- `S5` y `S6` quedaron capturadas el 2026-12-03 por AST (`tests/fixtures/legacy/s5/` y `s6/`, con manifiesto). La rama **CI** de S6 sigue bloqueada: exige irradiancia y temperatura medidas que la GUI no trae por defecto.
-- La suite no colecciona en `Darwin arm64`.
-
----
-
-Las cifras del tablero se verifican ejecutando pytest, ruff y mypy; nunca se copian del informe de un brazo.
+Para actualizar las cifras de pruebas, ejecutar pytest, Ruff y mypy en el entorno declarado. Indicar el alcance y los casos omitidos. Un informe de otro brazo no sustituye esa comprobación.

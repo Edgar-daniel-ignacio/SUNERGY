@@ -217,6 +217,7 @@ def _fit_plate(
     *,
     gamma_pmp_override: float | None = None,
     temp_ref_c: float | None = None,
+    cell_type: str = LEGACY_IV_FIT_CELLTYPE,
 ) -> tuple[Mapping[str, str | float], Mapping[str, float]]:
     gamma_effective = (
         placa.gamma_pmp_percent_per_c if gamma_pmp_override is None else gamma_pmp_override
@@ -232,14 +233,16 @@ def _fit_plate(
         cells_in_series=placa.cells_in_series,
     )
     fit_inputs = legacy_fit_inputs(module)
-    if temp_ref_c is None or temp_ref_c == LEGACY_IV_FIT_TEMP_REF_C:
+    if cell_type == LEGACY_IV_FIT_CELLTYPE and temp_ref_c in (None, LEGACY_IV_FIT_TEMP_REF_C):
         try:
             fit_params = fit_legacy_iv(module)
         except LegacyCalculationError as error:
             raise IVCalculationError(str(error)) from error
         return MappingProxyType(dict(fit_inputs)), MappingProxyType(dict(fit_params))
 
-    fit_inputs["temp_ref"] = float(temp_ref_c)
+    fit_inputs["celltype"] = cell_type
+    if temp_ref_c is not None:
+        fit_inputs["temp_ref"] = float(temp_ref_c)
     try:
         values = pvlib.ivtools.sdm.fit_cec_sam(**fit_inputs)
     except (ValueError, RuntimeError, OverflowError) as error:
@@ -396,14 +399,19 @@ def _base_effective_assumptions(
     desoto_alpha_sc: float | None = None,
     grid_points: int = LEGACY_IV_GRID_POINTS,
 ) -> Mapping[str, str | float | int | bool]:
-    alpha_used = placa.alpha_sc_percent_per_c if desoto_alpha_sc is None else desoto_alpha_sc
+    alpha = (
+        {"desoto_alpha_sc_legacy_raw": placa.alpha_sc_percent_per_c}
+        if desoto_alpha_sc is None
+        else {"desoto_alpha_sc_a_per_c": desoto_alpha_sc}
+    )
     return MappingProxyType(
         {
             "fit_cell_type": LEGACY_IV_FIT_CELLTYPE,
             "source_cell_type": placa.cell_type,
             "fit_temp_ref_c": fit_temp_ref_c,
             "source_temp_ref_c": placa.temp_ref_c,
-            "desoto_alpha_sc_legacy_raw": alpha_used,
+            "desoto_temp_ref_c": LEGACY_IV_FIT_TEMP_REF_C,
+            **alpha,
             "gamma_pmp_plate_percent_per_c": placa.gamma_pmp_percent_per_c,
             "gamma_pmp_effective_percent_per_c": gamma_effective,
             "gamma_overridden": gamma_overridden,
@@ -1857,7 +1865,7 @@ def simulate_iv_for_correction(
     cid = _require_non_empty_str(condition_id, name="condition_id")
 
     fit_inputs, fit_params = _fit_plate(checked_placa, temp_ref_c=checked_placa.temp_ref_c)
-    alpha_sc_a_per_c = (checked_placa.alpha_sc_percent_per_c / 100.0) * checked_placa.i_sc_a
+    alpha_sc_a_per_c = float(fit_inputs["alpha_sc"])
     curve = _solve_single_diode_curve(
         condition_id=cid,
         label=f"IV_sim Temp:{tcell:.2f}, Irr: {geff:.2f}",
@@ -2041,7 +2049,64 @@ def prepare_correction_chain(
     )
 
 
+@dataclass(frozen=True)
+class CECIVResult:
+    """Part II comparison. STC residuals are simulated minus supplied, in native units."""
+
+    placa: Placa
+    fit_inputs: Mapping[str, str | float]
+    fit_parameters: Mapping[str, float]
+    stc_residuals: Mapping[str, float]
+    curves: tuple[SimulatedIVCurve, ...]
+    model_id: Literal["cec-sam-v1"] = "cec-sam-v1"
+
+
+def calculate_cec_iv_v1(placa: Placa, grid: Sequence[VECondition]) -> CECIVResult:
+    """Evaluate an STC nameplate on an explicit grid, independent of V1 replay."""
+    placa = _require_placa(placa, name="placa")
+    if placa.temp_ref_c != LEGACY_IV_FIT_TEMP_REF_C:
+        raise IVValidationError("cec-sam-v1 requires a 25 °C nameplate reference")
+    if (
+        not isinstance(grid, Sequence)
+        or not grid
+        or not all(isinstance(c, VECondition) for c in grid)
+    ):
+        raise IVValidationError("cec-sam-v1 requires a non-empty sequence of VECondition")
+    inputs, fit = _fit_plate(placa, cell_type=placa.cell_type)
+    # pvlib.calcparams_cec applies Adjust once before delegating to De Soto.
+    alpha = float(inputs["alpha_sc"]) * (1.0 - fit["Adjust"] / 100.0)
+
+    def solve(condition: VECondition, index: int) -> SimulatedIVCurve:
+        return _solve_single_diode_curve(
+            condition_id=condition.condition_id or f"CEC{index}",
+            label=condition.label,
+            placa=placa,
+            fit=fit,
+            effective_irradiance_w_m2=condition.effective_irradiance_w_m2,
+            cell_temperature_c=condition.cell_temperature_c,
+            alpha_sc_desoto=alpha,
+        )
+
+    # A successful fit can still miss Isc. Compare terminal current, not photocurrent.
+    stc = solve(VECondition(LEGACY_REFERENCE_IRRADIANCE_W_M2, placa.temp_ref_c, "STC"), 0)
+    residuals = {
+        "i_sc_a": stc.i_sc_a - placa.i_sc_a,
+        "v_oc_v": stc.v_oc_v - placa.v_oc_v,
+        "i_mp_a": stc.i_mp_a - placa.i_mp_a,
+        "v_mp_v": stc.v_mp_v - placa.v_mp_v,
+        "p_mp_w": stc.p_mp_w - placa.p_max_w,
+    }
+    return CECIVResult(
+        placa=placa,
+        fit_inputs=inputs,
+        fit_parameters=fit,
+        stc_residuals=MappingProxyType(residuals),
+        curves=tuple(solve(condition, i) for i, condition in enumerate(grid, 1)),
+    )
+
+
 __all__ = [
+    "CECIVResult",
     "CI2ModelSpec",
     "CI2ModuleIVResult",
     "CI2_MEASURED_CONDITION_LABEL",
@@ -2090,6 +2155,7 @@ __all__ = [
     "VEIVResult",
     "VEModuleIVResult",
     "VE_TABLE_COLUMNS",
+    "calculate_cec_iv_v1",
     "calculate_ci2_iv",
     "calculate_ci_iv",
     "calculate_pe_iv",

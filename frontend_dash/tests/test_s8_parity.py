@@ -6,7 +6,7 @@ legacy S8 callback capture in ``tests/fixtures/legacy/s8/`` (executed via AST fr
 ``legacy/GIU_Final_Presetacion.py`` and ``legacy/Input_File_DIV_Mac_Informe.py`` on
 ``tests/fixtures/legacy/mvp/PE_2019_8760.csv``).
 
-Comparator choice (``PLAN.md`` §Método de trabajo #4):
+Comparator choice (``ROADMAP.md`` §Método de trabajo #4):
 - Uses ``sunergy.regression.compare_outputs`` for all numerical comparisons with explicit record
   identifiers, units, and tolerance provenance.
 

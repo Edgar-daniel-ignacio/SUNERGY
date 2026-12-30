@@ -4,7 +4,7 @@ Compares `sunergy.weather.validate_tmy_weather(tests/fixtures/legacy/tmy/raw/tmy
 column-by-column against the 14 S1 input columns (5 calendar + 9 meteorological) and
 `Time` index of `tests/fixtures/legacy/mvp/g_2019_8760.csv` (8,760 rows).
 
-Comparator choice (`PLAN.md` §Método de trabajo #4):
+Comparator choice (`ROADMAP.md` §Método de trabajo #4):
 - Uses `sunergy.regression.compare_outputs` instead of
   `.agents/skills/code-refactoring/scripts/artifact_compare.py`, because `artifact_compare.py`
   compares disk artifact pairs in `bytes`/`json` mode whereas numerical column parity with

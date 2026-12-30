@@ -26,13 +26,13 @@ workbook or annual/correction branches executed.
 
 | Evidence checked | Result and scope |
 |---|---|
-| All 109 indexed functions | Names, start/end lines and spans match the two main source files; no indexed locator drift or omitted top-level function was found. Reuse chapter 04/index rather than recreate them. |
-| Callback/layout reachability | 23 decorated callbacks plus 22 distinct layout factories give 45 static roots; the traced graph reaches 103/109 functions and corroborates the six listed disconnected helpers. This graph does not rule out external direct callers. |
+| All 109 indexed functions | Names, start/end lines and spans match the two main source files. This audit found no omitted top-level function in that pair. For the wider scope of 609 definitions and 598 unique IDs see [D-01](mapas/discrepancias.md#L24). |
+| Callback/layout reachability | 23 decorated callbacks plus 22 distinct layout factories give 45 static roots. The trace reaches 103/109 functions and corroborates the six listed disconnected helpers. External callers remain possible. The [nine MVP roots](mapas/discrepancias.md#L26) answer a narrower question. |
 | Counts and source spans | State counts/spans agree with the index. The six largest functions total 7,013/13,516 function-span lines (51.89%), or 47.08% of 14,896 raw lines. Denominators matter. |
 | Repeated selector structure | The large curve callback has 84 `Metodo` branches, 28 `Seleccion` branches and 113 return statements of width 13. These are branches, not 113 distinct output ports. |
 | Reported duplication/liveness metrics | The 91% duplication, 44 groups/166 blocks and 132 unused assignments remain collaborator-reported measurements; the originating benchmark tools/method artifacts are absent. Their source pointers remain useful, but the exact metrics were not independently reproduced. |
-| External modules | Their indexed locations were checked separately; the cited top-level definitions include ten functions and one class. They are outside the main 109-function inventory. |
-| Numerical execution | Existing independent IV_R/Faiman/NOCT references establish only the domains below. This context audit adds no new numerical reproduction or empirical-validation claim. |
+| External modules | Their indexed locations were checked separately. Top-level definitions include ten functions and one class outside the 109. The [call graph](mapas/discrepancias.md#L25) counts the class's two methods as separate nodes. |
+| Numerical execution | This static audit added no numerical or empirical evidence. The [current comparisons](#capability-to-implementation-coverage) include both point and annual cases. |
 
 ## What the original chapters uniquely provide
 
@@ -68,47 +68,43 @@ cross-chapter disposition; follow the cited source/operation for details.
 
 ## Capability-to-implementation coverage
 
-Repository module paths below are relative to `backend/src/sunergy/`; original
-function/contract IDs resolve through chapter 04/index. Scope is the intended
-legacy backend, including unresolved failure/correction decisions. Browser styling
-and Dash stores explain callers but are not migrated numerical features.
+**Temixco MVP.** The [F2 review](implicaciones.md#L111-L117) covers one preset
+module, hourly TMY, Faiman and `PE` without correction. The [local F3-003 result](implicaciones.md#L135-L149)
+adds offline S8 callback comparisons and a Chromium check of the new Dash UI.
+[General F3-001 and F3-002 acceptance](../KANBAN.md) remains open.
 
-| Capability | Legacy boundary / inputs | Modern owner and present coverage | Next evidence or work |
+| Stage / legacy boundary | Current behavior | What the tests establish | Remaining limit |
 |---|---|---|---|
-| Module/preset/catalogue records | S0/S4, C-06; `Placa_Prueba`, `Placa_D1/D2`, catalogue workbook fields. | Fetcher supports the inspected manual capture layout; no workbook adapter. IN-01/02 retain preset and reference-temperature distinctions. | Producer-specific references; catalogue edition/hash/license and field semantics. |
-| Weather | S1, C-01; `Clima`/SmartNDH, site/year/interval and response metadata. | No modern acquisition or raw-response normalization. | Original response snapshots and per-response provenance/time contract. |
-| Solar geometry / POA | S2; `Solar_pos`/`Solar_pos_e`, weather index and orientation. | No modern integration or reference. WX-01 distinguishes returned pvlib geometry from unused manual terms. | Timestamp/length/orientation characterization and recorded inputs. |
-| Thermal | S3; `Temperature_sandia`, `Temperature_feinman`, `Temperature_NOCT`. | `thermal.py` / `thermal_contracts.py`: Faiman/NOCT point profiles, four parameter cases × five synthetic points. Legacy mutable wrappers are outside that numerical boundary. | Sandia UI 1–4, length gates and direct-helper failures; annual integration and empirical applicability. |
-| Annual electrical series | S4, C-02/03; `Factor_Idealidad`, PE families and selectors. | No modern annual workflow. AN-01/IN-02 identify effective parameter/temperature concerns. | Branch-specific captures of parameters, filtering, columns and all records; do not infer annual parity from IV_R. |
-| Summaries/extrema/condition generation | S5; resume/min/max helpers and consumed labels. | Unimplemented. Source-confirmed dictionary-rounding and Voc-column defects remain separate from intended selection rules. | Synthetic frame characterization of ties, labels, branches, errors and consumers. |
-| IV_R | S6, F-058; ordered module and supplied comparison-condition rows. | `model.py`, `compatibility.py`, application/API: two modules/six conditions/600 points per captured Windows/Linux x86-64 environment; fit/translation/solver/grid/table references. | Upstream condition generation and broader inputs; no full dashboard, scientific or empirical claim. |
-| Other detailed I–V | S6; IV_R1/2/VE and CI/simulation families. | Unimplemented profiles. VE hardcodes a different gamma; grids and return schemas vary. | Independent branch-specific captures before sharing kernels or changing grids. |
-| Measurement normalization / correction | C-05, S6/S7; Info records, positional sheets, both method/origin families. | No modern ingestion/evaluation/correction. EV-01 retains effective-temperature and fit-provenance chains. | Original bytes/permissions/module linkage and intermediate sensor/inferred/fitted values, then M2/M2N captures. |
-| Representative curve / statistics | S7; Bootstrap/Bootstrap2/Comprobacion. | Unimplemented. Current source and reported historical method differ. | Exact input lengths/order, legacy RNG state/draw order, fixed n/df and historical algorithm identity. |
-| Legacy I/O and presentation | C-02–05, S0/S8; file bus, upload rewriting and callbacks. | Explicit modern calls/results and isolated run paths replace selected incidental I/O. No general dashboard migration. | Inspect side effects and define observable boundaries; capture conditional failures before compatibility/correction decisions. |
+| S0 · `Placa_Prueba`, `Placa_D1/D2`, C-06 | `plate.py` builds preset, manual and CEC CSV plates. | [Preset](../backend/tests/parity/test_preset_parity.py) compares panel fields. [Manual INSERT](../backend/tests/parity/test_insert_b06_parity.py) preserves input where B-06 substituted 250 W. [CEC](../backend/tests/test_plate.py) checks row mapping and rejection. | The source workbook resolver remains unavailable. Catalogue identity, redistribution and fit reference temperature need separate evidence (IN-02). |
+| S1 · `Clima` / `SmartNDH`, C-01 | `nsrdb.py` can fetch TMY or specified years (SY). `weather.py` validates in-memory records. | [Temixco weather](../backend/tests/parity/test_weather_columns_parity.py) compares timestamps, calendar and weather columns for 8,760 rows. [Client tests](../backend/tests/test_nsrdb.py) inject responses. | The [TMY snapshot](../tests/fixtures/legacy/tmy/raw/meta.json) records mapped data. Original provider bytes and per-year SY provenance remain gaps. |
+| S2 · `Solar_pos`, `Solar_pos_e` | `poa.py` derives tilt from latitude with 180° azimuth or takes both angles explicitly. | [POA comparison](../backend/tests/parity/test_poa_parity.py) covers five columns in both modes at the same orientation. | Vary site, orientation and time series independently. |
+| S3 · `Temperature_feinman`, `Temperature_sandia`, `Temperature_NOCT` | `thermal.py` supports point and series calculations. | [Annual Faiman](../backend/tests/parity/test_faiman_g_parity.py) compares the Temixco frame. [Sandia and NOCT](../backend/tests/test_thermal_models_executable.py) have execution checks. | Annual references for selectors 1–4 and NOCT, including legacy length gates, remain open. Separate [point references](reproduction.md#existing-reference-boundaries) cover Faiman and NOCT. |
+| S4 · `Factor_Idealidad`, PE families, C-02/03 | `electrical.py` builds timestamped electrical outputs for one or two modules. | [Combination tests](../backend/tests/test_electrical.py) exercise seven thermal subsets. [PE comparison](../backend/tests/parity/test_pe_parity.py) checks 11 columns plus time for the MVP. | Preserve module identity, intermediate fit choices and branch-specific column order in further cases. S4 power is a series in W. |
+| S5 · `resume_df`, `resume_IV` | `summary.py` computes extrema and I–V conditions from filtered S4 rows. It rounds the assembled frame safely (B-07). | [MVP tables](../backend/tests/parity/test_summary_parity.py) cover isolated S5 and S0–S5. [Structural tests](../backend/tests/test_summary.py) document the retained Faiman voltage mismatch (B-04) and misleading minimum-temperature labels (B-05). | B-05 still conflicts with the [roadmap’s relabeling rule](../ROADMAP.md#L52-L57). Separate captured output from any reviewed correction. |
+| S6 · `IV_R` (F-058), `IV_R1/2`, VE, CI | `iv.py` builds PE curves from S5 conditions, VE curves on a selected grid or uncorrected CI curves from a workbook. | [MVP PE comparison](../backend/tests/parity/test_pe_curve_parity.py) checks curves, markers and table. [Other executable paths](../backend/tests/test_iv_executable.py) have a different scope from [point IV_R](reproduction.md#existing-reference-boundaries). | [VE files](../tests/fixtures/legacy/s6/meta.json) await comparison. CI needs linked measurements. Direct CI correction reports unavailable. S7 is a separate call. |
+| S7 · C-05, `correction_IV`, `correction_IV_s` | `measurements.py` reads the book. `iv.py` prepares the measured and simulated inputs. `correction.py` applies M2 or M2N. | [Identity checks](../backend/tests/test_measurements.py), [temperature chain](../backend/tests/test_iv_chain.py) and [correction tests](../backend/tests/test_correction.py) exercise synthetic cases. | Establish original workbook permissions and module linkage, then compare sensor and inferred temperatures, fits and outputs (EV-01). |
+| S7 · `Bootstrap`, `Bootstrap2`, `Comprobacion` | Optional representative curve and statistics in `correction.py`. | [Seeded comparisons](../backend/tests/test_bootstrap.py) execute selected legacy functions on synthetic inputs, including continued RNG state for `Simu_Med`. | Historical sample sizes, truncation and RNG provenance remain unresolved. |
+| S8 · dashboard callbacks | [Dash](../frontend_dash/adapter.py) consumes Python results in memory. The [control map](mapas/f3-002-controles-legacy.md) traces inputs and outputs. | [Callback tests](../frontend_dash/tests/test_s8_parity.py) use seven legacy artifacts for the MVP. [Two-module tests](../frontend_dash/tests/test_flask_inprocess.py) compare each CEC position to its own single-module run. | The latter still needs an independent legacy comparison. Legacy browser rendering and the [screen criterion](tolerancias.md#L105) remain open. |
 
-Current capture identities live in [the registry](../tests/fixtures/legacy/capture_status.json)
-and manifests; executable comparisons live in the named model/thermal tests and
-replay owner. Frozen manifest review text describes capture time, not current
-approval. The [reproduction contract](reproduction.md) owns acceptance semantics.
+For producers and consumers see [architecture](architecture.md) and the
+[scientific index](mapas/ontologia.json). The [reproduction contract](reproduction.md)
+distinguishes independent comparisons, execution tests and asset checks.
 
 ## Ordered remaining reproduction work
 
-1. Characterize Sandia's exposed selectors/lengths and separate helper failure
-   regimes, plus annual summary/condition-generation helpers with synthetic frames.
-   These are pending work, not missing-weather blockers.
-2. Recover recorded weather responses, time metadata and catalogue evidence where
-   used; compare source normalization, POA and thermal intermediates before annual
-   integration. Manual module input bypasses only the catalogue dependency.
-3. Capture S4/S5 supported combinations and the remaining I–V variants, retaining
-   module identity, branch-specific coefficients, columns, ordering and failures.
-   Review corrections separately from compatibility.
-4. Recover original report/workbook, permissions and module/sensor linkage; then
-   capture measurement normalization and correction with effective-temperature,
-   coefficient/fit and output-metadata provenance intact.
-5. Resolve current-versus-reported bootstrap identity and capture original RNG,
-   truncation/draw order and fixed statistical assumptions before any alternative.
+Suggested sequence for the [open comparisons](../KANBAN.md), subject to the
+[roadmap’s acceptance criteria](../ROADMAP.md#L347-L353). Scientific review, empirical evaluation
+and calibration have separate evidence requirements.
 
-6. Close the intended full backend coverage or obtain explicit reviewed exclusions
-   before new frontend functionality. Scientific support, empirical evaluation
-   and calibration remain separate assessments.
+1. Hold the weather and Faiman choices fixed. Compare two distinct CEC modules
+   against independent legacy S4–S6 and S8 outputs for PE. Check the plate,
+   summary, curve and labels for each position, including B-02 crossovers.
+2. Vary Sandia selectors, NOCT, orientation and SY chronology separately.
+   Characterize legacy failures, summary filters and VE grids, retaining
+   intermediate records and branch-specific coefficients.
+3. Recover the original measurement evidence for CI and S7. Verify module and
+   sensor identity before comparing normalization, M2/M2N and representative
+   curves. Preserve RNG state and draw order for each origin.
+4. Resolve the remaining screen criteria and cross-review each intended branch
+   or record an explicit reviewed exclusion. Local MVP closure is scoped to the
+   case above.

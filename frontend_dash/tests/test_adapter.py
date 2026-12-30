@@ -798,6 +798,8 @@ def test_parse_measurement_book_thermal_s4_s8_ve_ci_and_s7(
                 table_selection="Med_i/Sim_u",
                 representative_curve=True,
                 plate_identity="MOD-TEMIXCO-250",
+                reference_irradiance_w_m2=950.0,
+                reference_temperature_c=40.0,
             ),
         )
     )
@@ -806,6 +808,7 @@ def test_parse_measurement_book_thermal_s4_s8_ve_ci_and_s7(
     assert ci_s7_res.payload["s7_executed"] is True
     assert ci_s7_res.payload["s7"]["identity_validation"]["passed"] is True
     assert ci_s7_res.payload["s7"]["bootstrap"]["enabled"] is True
+    assert ci_s7_res.payload["s7"]["curves"][0]["label"] == "Referencia · Temp:40.00, Irr: 950.00"
 
 
 def test_download_nsrdb_weather_view_tmy_sy_and_sanitized_errors(

@@ -7,6 +7,12 @@ PV en Temixco y reproducir resultados seleccionados del panel legado. El dictame
 La verificación científica y la evaluación con mediciones tienen evidencia y
 criterios propios. [Alcance y evidencia](docs/README.md).
 
+**[Mapa interactivo del backend](docs/mapas/backend.html)** · [Cómo consultarlo](docs/mapas/README.md) · [Ontología S0–S8](docs/mapas/ontologia.json)
+
+Abre el HTML localmente en el navegador. Selecciona una etapa para ver sus
+entradas, salidas y enlaces al código. Usa **Explain** para consultar la lógica
+y las pruebas que la respaldan.
+
 ## Del clima y el módulo a Dash
 
 | Tramo | Qué hace |
