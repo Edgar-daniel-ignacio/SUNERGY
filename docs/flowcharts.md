@@ -1,6 +1,6 @@
 ---
 title: Backend transformation lineage
-role: Trace sources through the implemented kernels and observed legacy data chains
+role: Trace the annual pipeline, point calculations and observed legacy data chains
 retrieve_when: Following a producer-consumer chain or changing a transformation boundary
 read_scope: Relevant diagram and linked operation records; not the whole legacy inventory
 authority: Diagrams explain named code paths, not execution coverage or scientific approval
@@ -9,10 +9,36 @@ verify: Check actual callers, branch conditions and the corresponding assumption
 
 # Backend transformation lineage
 
-Each diagram states whether it describes modern implementation or frozen legacy
-source. A solid arrow records a transformation in that boundary, not proof that
-every input/branch has executed. Modern coverage is owned by the [coverage map](legacy_backend_coverage.md);
-meanings and equations are owned by [assumptions](assumptions.md).
+Start with the [interactive Archify map](mapas/backend.html) or look up a
+stage in the [scientific index](mapas/ontologia.json). Use the
+[coverage map](legacy_backend_coverage.md) to check which branches have
+independent comparisons and [assumptions](assumptions.md) for meanings and
+equations. The diagrams below distinguish modern point calculations from the
+frozen legacy chains.
+
+## Modern annual module workflow
+
+The [Dash adapter](../frontend_dash/adapter.py#L1715-L1749) calls
+[`run_pipeline`](../backend/src/sunergy/application.py#L646-L796) in memory.
+The sequence matters. A later stage may consume an earlier input directly.
+
+1. **S0–S4.** S0 resolves one or two module nameplates and thermal settings.
+   S1 checks the weather series. S2 takes coordinates and orientation from
+   the request and computes irradiance in the plane of the module. S3 produces temperatures for the selected models.
+   S4 combines those series with each nameplate to calculate annual electrical
+   outputs.
+2. **S5–S6.** A filtered view of S4 supplies extrema and PE curve conditions.
+   [VE uses its own grid](../backend/src/sunergy/application.py#L483-L585).
+   CI uses a measurement book and declared conditions. CI2 also uses the
+   second module's measured curve and annual series after any SY year selection,
+   before the S5 month and zero filters.
+3. **S7.** After S6 succeeds, [optional correction](../backend/src/sunergy/application.py#L587-L644)
+   takes the selected plate and workbook directly. It derives temperature,
+   corrects measured or simulated curves and optionally computes representative
+   curves. The S6 curve is not an input.
+4. **S8.** [Dash](../frontend_dash/adapter.py#L1263-L1355) presents the S4
+   series, S5 tables, S6 curves and any S7 results. The [control map](mapas/f3-002-controles-legacy.md)
+   links selectors to the corresponding operations and tests.
 
 ## Implemented modern point calculations
 
@@ -30,15 +56,18 @@ flowchart LR
     end
     errors --> ivoutput["Validated result<br/>supplied/effective inputs, parameters, curves and table"]
     ivoutput --> api["Thin FastAPI compatibility endpoint"]
-    thermalinput["thermal_contracts.py<br/>ordered points and explicit Faiman/NOCT parameters"] --> thermalapp["application.request_thermal"]
-    thermalapp --> thermal["thermal.calculate_thermal — TH-02<br/>immutable point temperatures"]
+    thermalinput["thermal_contracts.py<br/>ordered points and explicit Faiman, Sandia or NOCT parameters"] --> thermalapp["application.request_thermal"]
+    thermalapp --> thermal["thermal.calculate_thermal — TH-01 / TH-02<br/>immutable point temperatures"]
     thermal --> thermaloutput["Validated profile, unit, IDs and temperatures"]
 ```
 
 Source mapping ends before coefficient interpretation. The model owns
-fit conversions, overrides, solver/grid and error meaning. Thermal is a direct
-Python point use case; this diagram does not implement weather acquisition or an
-annual workflow. The reserved general simulator remains unavailable.
+fit conversions, overrides, solver/grid and error meaning. The thermal point
+request is a direct Python call. [FastAPI](../backend/src/sunergy/api.py) exposes
+the IV_R compatibility endpoint separately. The reserved general module I–V
+endpoint still returns HTTP 501. [IV-05](assumptions.md#iv-05--cec-translation-and-the-alpha-audit)
+traces the separate Python comparison from nameplate and explicit conditions
+through a CEC fit to STC residuals and operating curves.
 
 ## Observed legacy weather-to-electrical chain
 
@@ -66,6 +95,9 @@ pvlib position. The catalogue temperature mapping and upstream preset/manual
 behavior must remain visible before sharing a numerical kernel.
 
 ## Observed measurement, correction and statistical chain
+
+This diagram follows the legacy workbook and callback path. The modern reader
+and random-state handling are described in [EV-01](assumptions.md#ev-01--measurements-correction-and-statistical-synthesis).
 
 ```mermaid
 flowchart TD

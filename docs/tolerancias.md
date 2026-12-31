@@ -1,6 +1,6 @@
 ---
 title: Tolerancias de paridad con el legacy
-role: Criterios aprobados con manifiesto y evidencia provisional pendiente de captura F0
+role: Criterios de paridad, antecedentes de F0 y márgenes por etapa con su alcance de aprobación
 retrieve_when: Al preparar o cerrar una comparación de paridad
 read_scope: Bloque de tolerancias aprobadas, bloque provisional de Fase 0 y reglas de comparación y registro
 authority: Aprobación del dueño del 2026-12-02 para las capturas con manifiesto; aprobación del 2026-12-03 para los márgenes derivados con peor caso medido (ver §Aprobación del dueño); firma acotada de Edgar del 2026-12-10 para S5 S0→S5 (Voc, Potencia, Vm); magnitudes sin manifiesto pendientes de Fase 0
@@ -12,9 +12,9 @@ verify: Contrastar cada fila con su manifiesto o captura, las versiones fijadas 
 Para valores finitos, la comparación numérica exige
 `abs(candidato - referencia) <= atol + rtol * abs(referencia)`. Orden, identificadores, unidades y
 número de registros deben coincidir exactamente. En el bloque aprobado, `0 / 0` significa igualdad
-exacta en la representación indicada en la fila. En el bloque provisional, `pendiente` indica que aún
-no existe captura certificada con manifiesto para fijar límites aprobados; la cantidad de decimales de
-un CSV externo mide su representación escrita, no un límite de paridad aprobado.
+exacta en la representación indicada en la fila. En la matriz inicial, `pendiente` describe la
+situación en F0. Para cada comparación vigente se consultan su sección por etapa y las firmas
+acotadas al final. Los decimales de un CSV externo indican su representación escrita.
 [regression.py:101–170](../backend/src/sunergy/regression.py#L101-L170)
 
 ## Tolerancias aprobadas (con manifiesto)
@@ -61,13 +61,13 @@ sin respaldo por equivalencia ni extrapolación a plataformas sin captura.
 | `singlediode.v_oc`, `v_mp` | V | 1e-9 | 1e-8 | Comparar cada salida de tensión por caso (`voltage`). [manifest.json I‑V:91–96](../tests/fixtures/legacy/iv_r/captured/manifest.json#L91-L96), [captured_alternate:91–96](../tests/fixtures/legacy/iv_r/captured_alternate/manifest.json#L91-L96), [captured_linux:91–96](../tests/fixtures/legacy/iv_r/captured_linux/manifest.json#L91-L96), [captured_alternate_linux:91–96](../tests/fixtures/legacy/iv_r/captured_alternate_linux/manifest.json#L91-L96), [replay.py:43–49](../backend/src/sunergy/replay.py#L43-L49), [replay.py:129](../backend/src/sunergy/replay.py#L129). |
 | Tabla de error de `IV_R` | %, W/m², °C y rótulos | 0 | 0 | Igualdad exacta de columnas, registros y orden; los cinco errores porcentuales, `Irradiancia` y `T_cell` conservan el redondeo a 2 decimales del legacy en la tabla. [manifest.json I‑V:64](../tests/fixtures/legacy/iv_r/captured/manifest.json#L64), [captured_alternate:64](../tests/fixtures/legacy/iv_r/captured_alternate/manifest.json#L64), [captured_linux:64](../tests/fixtures/legacy/iv_r/captured_linux/manifest.json#L64), [captured_alternate_linux:64](../tests/fixtures/legacy/iv_r/captured_alternate_linux/manifest.json#L64), [Input_File_DIV_Mac_Informe.py:4354–4368](../legacy/Input_File_DIV_Mac_Informe.py#L4354-L4368), [replay.py:158–161](../backend/src/sunergy/replay.py#L158-L161). |
 
-## Tolerancias provisionales (pendientes de la captura F0)
+## Tolerancias provisionales de F0 · matriz histórica
 
-Ninguna magnitud de este bloque tiene `rtol` ni `atol` aprobados. **La tolerancia definitiva de cada
-etapa se fija al ejecutar su captura con manifiesto (`CaptureManifest`) en la Fase 0 (F0)**; hasta
-entonces no se puede marcar paridad ni dar por cerrado ningún módulo afectado.
+Las filas siguientes registran el criterio inicial, previo a las capturas de [S0](../tests/fixtures/legacy/s0/meta.json),
+[S1–S4](../tests/fixtures/legacy/mvp/meta.json), [S5](../tests/fixtures/legacy/s5/meta.json), [S6](../tests/fixtures/legacy/s6/meta.json) y [callbacks S8](../tests/fixtures/legacy/s8/meta.json).
+#to-review — «Sin captura» correspondía a F0. Las capturas posteriores solo cubren sus salidas declaradas. Sigue pendiente el DOM de S8.
 
-**Por qué las referencias actuales no están certificadas.** Los archivos `g_2018_8760.csv` y
+**Referencias externas de 2018.** Los archivos `g_2018_8760.csv` y
 `PE_2018_8760.csv` (ubicados en `/Users/edgar/PycharmProjects/Proyecto_GIU/`) **viven fuera del
 repositorio, carecen de hash SHA-256 versionado y no tienen manifiesto** (`CaptureManifest`), por lo
 que no son una referencia certificada ni reproducible por un auditor dentro de `SUNERGY`. Cada
@@ -76,9 +76,9 @@ respectivamente; se inspeccionó el texto con `csv` y `Decimal` (sin celdas vac�
 ni notación científica). Esa precisión medida se registra aquí únicamente como **evidencia provisional**,
 no como tolerancia aprobada.
 
-| Magnitud | Unidad | rtol | atol | Evidencia provisional (precisión medida) y criterio que se aplicará en F0 |
+| Magnitud | Unidad | rtol inicial | atol inicial | Evidencia provisional y criterio original de F0 |
 |---|---|---:|---:|---|
-| S0 · `Pmax`, `Vmax60`, `Imax`, `Voc`, `Isc`, `alpha`, `beta`, `deltha`, `cells_in_series`, `temp_ref`, `cell_type`, `A`, `Boltzmann`, `Elementary_charge` | Según clave | pendiente | pendiente | **Sin captura con manifiesto.** Criterio F0: comparar las 14 claves y los valores efectivos de la rama (constantes y texto de `cell_type`) contra la captura F0 de S0; la tolerancia definitiva (igualdad exacta esperada) se fijará al generar el manifiesto F0. [Input_File_DIV_Mac_Informe.py:982–1057](../legacy/Input_File_DIV_Mac_Informe.py#L982-L1057), [PLAN.md:139–147](../PLAN.md#L139-L147). |
+| S0 · `Pmax`, `Vmax60`, `Imax`, `Voc`, `Isc`, `alpha`, `beta`, `deltha`, `cells_in_series`, `temp_ref`, `cell_type`, `A`, `Boltzmann`, `Elementary_charge` | Según clave | pendiente | pendiente | **Criterio inicial de F0.** Se esperaba igualdad exacta para las 14 claves de C-06, incluidas las constantes y el texto de `cell_type`. La [captura posterior](../tests/fixtures/legacy/s0/meta.json) recoge 11 campos de placa y tres controles térmicos. Queda fuera la comparación independiente de las constantes. [Input_File_DIV_Mac_Informe.py:982–1057](../legacy/Input_File_DIV_Mac_Informe.py#L982-L1057), [F2-003 · Paridad del preset](../ROADMAP.md#L207-L208). |
 | S1/S4 · `Year`, `Month`, `Day`, `Hour`, `Minute` | Campos de calendario | pendiente | pendiente | **Evidencia provisional externa (`g`/`PE`):** 8760 filas enteras; `Minute=30` en `g`, `PE` conserva `Year` y `Month`. Criterio F0: exigir igualdad exacta por fila de los enteros de calendario contra la entrada/salida congelada en el manifiesto F0. |
 | S1/S4 · Índice `Time` | Fecha y hora con desfase | pendiente | pendiente | **Evidencia provisional externa (`g`/`PE`):** 8760 marcas horarias en desfase `-06:00`; la primera columna de `g` tiene encabezado vacío y `df_creator` asigna `Time`. Criterio F0: mismas marcas en el mismo orden y zona horaria declarada en el manifiesto F0. [Input_File_DIV_Mac_Informe.py:1059–1069](../legacy/Input_File_DIV_Mac_Informe.py#L1059-L1069). |
 | S1 · `ghi`, `dni`, `dhi`, `pressure`, `wind_direction` | W/m² (irradiancia) y unidad de origen (presión, dirección) | pendiente | pendiente | **Evidencia provisional externa (`g`):** 8760 enteros escritos con `.0`. Criterio F0: al congelar la entrada TMY en F0-001/F0-003 con manifiesto, fijar igualdad exacta de los valores congelados. |
@@ -97,36 +97,36 @@ no como tolerancia aprobada.
 | S4 · `Pmax_*` | W | pendiente | pendiente | **Evidencia provisional externa (`PE`):** potencia por registro y método, con 4289 ceros por columna. Criterio F0: comparar serie horaria por método tras captura F0 con manifiesto. [Input_File_DIV_Mac_Informe.py:1949–1951](../legacy/Input_File_DIV_Mac_Informe.py#L1949-L1951), [Input_File_DIV_Mac_Informe.py:1976–2005](../legacy/Input_File_DIV_Mac_Informe.py#L1976-L2005). |
 | S4 · `AF`, `AS`, `ANOCT` | V | pendiente | pendiente | **Evidencia provisional externa (`PE`):** `nNsVth` horarios de De Soto por modelo térmico; mínimos positivos coincidentes en `1.4871777876131633` V. Criterio F0: fijar `rtol`/`atol` tras captura F0 con manifiesto. [Input_File_DIV_Mac_Informe.py:1663–1709](../legacy/Input_File_DIV_Mac_Informe.py#L1663-L1709). |
 | S4 · `Gamma_F`, `Gamma_S`, `Gamma_NOCT` | Factor del término logarítmico en `PE` | pendiente | pendiente | **Evidencia provisional externa (`PE`):** 14 a 18 decimales y mínimo positivo de `0.036005165837433954`. Criterio F0: fijar `rtol`/`atol` tras captura F0 con manifiesto. [Input_File_DIV_Mac_Informe.py:1928–1934](../legacy/Input_File_DIV_Mac_Informe.py#L1928-L1934), [Input_File_DIV_Mac_Informe.py:1957–1962](../legacy/Input_File_DIV_Mac_Informe.py#L1957-L1962), [Input_File_DIV_Mac_Informe.py:1982–1989](../legacy/Input_File_DIV_Mac_Informe.py#L1982-L1989). |
-| S5 · Resumen de extremos `resume_df` | A, V, W, °C, W/m², fechas y texto | pendiente | pendiente | **Sin captura con manifiesto.** Criterio F0: comparar filas, orden, fechas y rótulos exactos; valores a 2 decimales donde la rama aplica `round(2)` y cadenas con formato `.2f` (en ramas `[2]` y `[3]`, si se alcanza `round(d, 2)` sobre el diccionario, la referencia es el fallo). Los límites definitivos se fijan con la captura F0. [Input_File_DIV_Mac_Informe.py:3156–3186](../legacy/Input_File_DIV_Mac_Informe.py#L3156-L3186), [Input_File_DIV_Mac_Informe.py:3267](../legacy/Input_File_DIV_Mac_Informe.py#L3267), [Input_File_DIV_Mac_Informe.py:3524](../legacy/Input_File_DIV_Mac_Informe.py#L3524), [Input_File_DIV_Mac_Informe.py:4145–4149](../legacy/Input_File_DIV_Mac_Informe.py#L4145-L4149), [PLAN.md:203–207](../PLAN.md#L203-L207). |
-| S5 · Condiciones para curvas `resume_IV` | W/m², °C, A, V y W | pendiente | pendiente | **Sin captura con manifiesto.** Criterio F0: orden, selección, rótulos y columnas exactos (`Geff`, `Tcell`, `Voc`, `Isc`, `Potencia`, `Vm`, `Im` en la rama MVP), comparando valores antes de su presentación y fijando límites con la captura F0. [Input_File_DIV_Mac_Informe.py:4675–4687](../legacy/Input_File_DIV_Mac_Informe.py#L4675-L4687), [Input_File_DIV_Mac_Informe.py:4747–4765](../legacy/Input_File_DIV_Mac_Informe.py#L4747-L4765), [PLAN.md:63–66](../PLAN.md#L63-L66). |
-| S6 · Curvas I‑V del MVP en F0 y plataformas/ramas sin captura | A, V, W, %, °C, W/m² | pendiente | pendiente | **Sin captura con manifiesto** para el encadenamiento MVP en F0, plataformas fuera de `Windows/AMD64` y `Linux/x86_64` (p. ej. `Darwin/arm64`) ni otras ramas de curva. Criterio F0: capturar con manifiesto F0 y extender o validar límites por plataforma/rama. [capture_status.json:16–23](../tests/fixtures/legacy/capture_status.json#L16-L23), [replay.py:53–63](../backend/src/sunergy/replay.py#L53-L63). |
+| S5 · Resumen de extremos `resume_df` | A, V, W, °C, W/m², fechas y texto | pendiente | pendiente | **Criterio inicial de F0.** Comparar filas, orden, fechas y rótulos exactos; valores a 2 decimales donde la rama aplica `round(2)` y cadenas con formato `.2f` (en ramas `[2]` y `[3]`, si se alcanza `round(d, 2)` sobre el diccionario, la referencia es el fallo). Véanse la [captura S5](../tests/fixtures/legacy/s5/meta.json) y los márgenes por etapa más abajo. [Input_File_DIV_Mac_Informe.py:3156–3186](../legacy/Input_File_DIV_Mac_Informe.py#L3156-L3186), [Input_File_DIV_Mac_Informe.py:3267](../legacy/Input_File_DIV_Mac_Informe.py#L3267), [Input_File_DIV_Mac_Informe.py:3524](../legacy/Input_File_DIV_Mac_Informe.py#L3524), [Input_File_DIV_Mac_Informe.py:4145–4149](../legacy/Input_File_DIV_Mac_Informe.py#L4145-L4149), [F2-016 · Paridad de extremos](../ROADMAP.md#L264-L265). |
+| S5 · Condiciones para curvas `resume_IV` | W/m², °C, A, V y W | pendiente | pendiente | **Criterio inicial de F0.** Orden, selección, rótulos y columnas exactos (`Geff`, `Tcell`, `Voc`, `Isc`, `Potencia`, `Vm`, `Im` en la rama MVP), comparando valores antes de su presentación según la [captura S5](../tests/fixtures/legacy/s5/meta.json). La firma del 10 de diciembre se limita a tres magnitudes y una cadena. [Input_File_DIV_Mac_Informe.py:4675–4687](../legacy/Input_File_DIV_Mac_Informe.py#L4675-L4687), [Input_File_DIV_Mac_Informe.py:4747–4765](../legacy/Input_File_DIV_Mac_Informe.py#L4747-L4765), [F0-003 · Captura de fronteras](../ROADMAP.md#L149-L154). |
+| S6 · Curvas I‑V del MVP en F0 y plataformas/ramas sin captura | A, V, W, %, °C, W/m² | pendiente | pendiente | **Criterio inicial de F0.** Fijar márgenes por plataforma y rama. La [captura S6](../tests/fixtures/legacy/s6/meta.json) permite comparar PE del MVP. Las referencias puntuales de `IV_R` cubren `Windows/AMD64` y `Linux/x86_64`. Otras plataformas como `Darwin/arm64` siguen fuera de ese replay. [capture_status.json:16–23](../tests/fixtures/legacy/capture_status.json#L16-L23), [replay.py:53–63](../backend/src/sunergy/replay.py#L53-L63). |
 | S7 · Muestreo, medias y dispersión del bootstrap | V, A y W | pendiente | pendiente | **Sin captura con manifiesto.** El legacy deja la semilla sin fijar: por punto y magnitud extrae 3000 submuestras independientes de 12 valores con reemplazo. Criterio F0: comparar media de medias, desviaciones muestrales (`ddof=1`) y media recortada un 5 % en cada cola contra la distribución de repeticiones legacy sobre la misma entrada, verificando `P3 = V3 × I3`. [Input_File_DIV_Mac_Informe.py:8358–8402](../legacy/Input_File_DIV_Mac_Informe.py#L8358-L8402), [Input_File_DIV_Mac_Informe.py:8584–8607](../legacy/Input_File_DIV_Mac_Informe.py#L8584-L8607). |
 | S7 · Ajuste polinómico del bootstrap | Pendiente en A/V, ordenada en A, extremos en V y A | pendiente | pendiente | **Sin captura con manifiesto.** Criterio F0: verificar sobre cada curva media los dos ajustes de grado 1 (últimos cuatro puntos y primer tercio), la prolongación de 95 puntos y comparar pendientes, ordenadas y `Voc`/`Isc` derivados contra la distribución de corridas legacy con manifiesto. [Input_File_DIV_Mac_Informe.py:8404–8413](../legacy/Input_File_DIV_Mac_Informe.py#L8404-L8413), [Input_File_DIV_Mac_Informe.py:8609–8618](../legacy/Input_File_DIV_Mac_Informe.py#L8609-L8618). |
-| S8 · Pantalla | Según el valor mostrado | pendiente | pendiente | **Sin captura con manifiesto.** Criterio F0: igualdad de estructura, rótulos y orden respecto de la captura S8 de Fase 0, aplicando a cada dato mostrado el criterio de su magnitud y el formato de salida correspondiente. [PLAN.md:255–257](../PLAN.md#L255-L257). |
+| S8 · Pantalla | Según el valor mostrado | pendiente | pendiente | **Pendiente el DOM de la GIU.** La [captura de callbacks](../tests/fixtures/legacy/s8/meta.json) conserva datos previos al renderizado. El criterio exige igualdad de estructura, rótulos y orden respecto de la captura S8 de Fase 0, aplicando a cada dato mostrado el criterio de su magnitud y el formato de salida correspondiente. [Criterios de aceptación](../ROADMAP.md#L310-L368). |
 
 #to-review — El criterio de bootstrap cambia de coincidencia con semilla fija a comparación de
 estadísticos entre corridas. Las bandas de aceptación siguen pendientes hasta contar con
 repeticiones independientes del legacy y captura con manifiesto en Fase 0.
 
 La energía anual queda fuera del MVP. La serie horaria de potencia y el resumen de extremos se
-comparan como tales. [PLAN.md:49–66](../PLAN.md#L49-L66),
-[Historia del dato:161–167](legacy-refactorizacion/02-historia-del-dato.md#L161-L167),
-[Historia del dato:199–205](legacy-refactorizacion/02-historia-del-dato.md#L199-L205)
+comparan como tales. [Salidas de Fase I](../ROADMAP.md#L331-L335),
+[Historia del dato:161–167](legacy/02-historia-del-dato.md#L161-L167),
+[Historia del dato:199–205](legacy/02-historia-del-dato.md#L199-L205)
 
-### S2 · POA — desviación tolerada en paridad CI (provisional hasta captura F0)
+### S2 · POA — desviación tolerada en paridad CI (provisional)
 
 La comparación de paridad de las cinco series `Poa_*` contra `g_2019_8760.csv` en
 [test_poa_parity.py](../backend/tests/parity/test_poa_parity.py) sustituye la igualdad exacta
-(`rtol=0`, `atol=0`) por la siguiente desviación tolerada mientras se completa el manifiesto F0:
+(`rtol=0`, `atol=0`) por el siguiente margen para la [captura S1–S4](../tests/fixtures/legacy/mvp/meta.json).
 
 | Magnitud | Tolerancia | Motivo | Evidencia (CI GitHub Actions: Ubuntu y Windows; macOS pasa en `0`) | Fecha |
 |---|---|---|---|---|
 | S2 · `Poa_global`, `Poa_direct`, `Poa_diffuse`, `Poa_sky_diffuse`, `Poa_ground_diffuse` (`W/m²`) | `rtol = 1e-13`, `atol = 0.0` (peor caso medido `1,6e-15` relativo; margen elegido `1e-13`, ≈60× el peor caso observado y ≈450× `eps` de `float64`; mantiene exactitud en ceros) | Ruido de representación en `float64` entre plataformas, no divergencia de cálculo | 1) `Poa_global`: `max = 1.5916157281026244e-12` sobre `ref = 970.859077801146` (error relativo `1,6e-15`, ~7× `eps` de `float64`). 2) `Poa_direct`: `max = 1.59e-12` sobre `760.14` (igual, último bit). 3) `613–796` celdas afectadas de `8 760`, todas en el último bit; `zero_mask_eq=True` en todas y `non_finite=0`. | 2026-12-03 |
 
 #to-review — Desviación tolerada provisionalmente (`rtol=1e-13`, `atol=0.0`) en S2 POA para
-paridad multiplataforma en CI; las tolerancias formales de S2 siguen pendientes del manifiesto F0.
+paridad multiplataforma en CI. Sigue pendiente la revisión formal de S2 en Fase II.
 
-### S4 · `PE_` — desviación tolerada en paridad (provisional hasta captura F0)
+### S4 · `PE_` — desviación tolerada en paridad (provisional)
 
 La comparación de paridad de la serie anual Faiman (`combination="F"`) en
 [test_pe_parity.py](../backend/tests/parity/test_pe_parity.py) ejecuta la cadena moderna completa
@@ -161,7 +161,7 @@ El doble del peor caso (`2 × 5.13e-10`) da `1.026e-9`. Redondeado a una cifra s
 el límite solicitado queda en `1e-9`, equivalente a aproximadamente `1.95×` el peor caso.
 
 #to-review #to-review-fase2 — El nuevo límite provisional de S4 cubre las cinco columnas con
-desviación medida en Ubuntu. Las tolerancias formales de S4 siguen pendientes del manifiesto F0.
+desviación medida en Ubuntu. Sigue pendiente la revisión formal de S4 en Fase II.
 
 ### S5 · `resume_df` y `resume_IV` — desviación tolerada en paridad (provisional)
 

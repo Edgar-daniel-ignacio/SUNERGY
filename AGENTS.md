@@ -1,141 +1,148 @@
 # SUNERGY agent guidance
 
-## Mission and sequence
-Build an accessible, scientifically defensible PV technical, economic and financial
-application for small and large developers. Agent-native describes development;
-the application does not require an LLM runtime.
+Build an accessible, scientifically defensible PV application for technical,
+economic and financial analysis by small and large developers. The application
+needs no LLM. Shared work uses repository files and Git review threads.
+Skills, private wikis and scheduling tools are optional.
 
-Reproduce named legacy functionality under equivalent inputs and assumptions,
-with an audit of its scientific and empirical basis. Independent captures precede
-numerical replacement. New frontend functionality waits for the full intended
-backend reproduction gate. A scaffold, compatible defect or good fit is not a
-validated simulator. Systems, finance and layout follow their prerequisite gates.
+## Mission and sequence
+
+Reproduce named capabilities with equivalent inputs and assumptions. Capture
+independent references before numerical replacement and audit the science
+separately. New UI functionality waits for full intended backend reproduction
+except for [dated, owner-approved work](ROADMAP.md#L317-L324). Early work
+earns no acceptance. Systems, finance and layout retain their prerequisites.
 
 ## Protected guidance and working scope
-- Do not edit any `AGENTS.md` or `.agents/PLANS.md` unless the user explicitly
-  requests changes to that file. General implementation, cleanup, documentation,
-  skill instructions and a discovered inconsistency do not authorize instruction
-  edits. Record a proposed correction in the task handoff and continue unaffected
-  work. Task-specific ExecPlans remain editable under the authorized task.
-- Before editing, inspect `git status`, actual files/imports, dependencies and the
-  applicable scoped guidance in `backend/` or `frontend/`. Preserve unrelated work.
-- For multi-file, risky or staged work, read `.agents/PLANS.md` and maintain one
-  task ExecPlan. Stable policy belongs here; task progress and command logs do not.
-- Use the existing task branch. Create another branch or PR only when requested;
-  follow the user's existing commit, push and merge authorization without inventing
-  a separate review workflow. Do not change global harness settings.
+
+- Before editing, inspect the worktree, branch, revision, `git status`, affected files, imports
+  and dependencies. Read applicable [backend](backend/AGENTS.md),
+  [active UI](frontend_dash/AGENTS.md) or [frozen client](frontend/AGENTS.md)
+  guidance. Scoped rules must respect root safeguards.
+- Edit an `AGENTS.md` or `plans/PLANS.md` only on explicit user request
+  for that file. General cleanup, inconsistencies and skills grant no permission.
+  Otherwise record the proposed fix in the handoff and continue unaffected work.
+- For multi-file, risky or staged work maintain one editable
+  [task plan](plans/PLANS.md) in [plans/](plans/). For a small isolated edit
+  give the diff and checks in the task thread.
+- Preserve unrelated changes. Use the assigned branch. Create branches or PRs
+  only on request. Follow explicit Git permissions for commits, pushes and
+  merges independently of review. Leave global harness settings alone.
+
+## Coordination and authority
+
+- [ROADMAP](ROADMAP.md) owns V1 scope, exceptions and acceptance.
+  [KANBAN](KANBAN.md) records post-merge milestones, marks and formal verdicts,
+  linking accepted and rejected gate reviews. Plans record work. Tests and
+  manifests show behavior. Only authorized decisions change policy.
+  When sources disagree, document the scope, preserve prior results and hold
+  only the disputed conclusion for a ruling. Recheck affected claims.
+- Share task, branch, writer and paths in an authorized issue or PR before
+  parallel work. Resolve overlaps first. Without a shared thread, agree on
+  disjoint work directly or work sequentially. Delegate independent tasks with
+  exclusive paths. The lead verifies integration.
+- Only the author updates the branch. A qualified non-author human or
+  independent agent session reviews the revision. Record reviewer, revision, scope,
+  evidence and verdict in the review thread. Retain rejected attempts and link
+  fixes to re-review. Integration requires acceptance of the corrected revision.
+  Missing review leaves the gate open. Keep results local until sharing is authorized.
+- Record approvals and exceptions in a commit or permanent PR or issue link with approver,
+  date, explicit decision, scope and exclusions. Preserve attribution. A merge
+  alone establishes no approval.
 
 ## Context routing
-Use [docs/README.md](docs/README.md) to choose a document when the route is unclear.
-Read only the relevant section and direct dependencies. Frontmatter describes
-purpose, read scope, authority and verification; it does not create instructions,
-approve a model or require loading every referenced file.
 
-| Task | Read first, then verify |
-|---|---|
-| Legacy capability, execution path or implicit contract | Relevant chapter/ID from `docs/legacy-refactorizacion/README.md` or `index.json`, then its audited entry in `docs/legacy_backend_coverage.md` and named source/callers. |
-| Current reproduction coverage or next backend slice | Relevant capability in `docs/legacy_backend_coverage.md`; capture/comparison boundary in `docs/reproduction.md`, then manifests, tests and actual implementation. |
-| Module, interface, configuration or artifact ownership | Relevant boundary in `docs/architecture.md`; named contracts, producers/consumers and `config/paths.yaml` / `config/sources.yaml`. |
-| Conversion, equation, default, fitting, time or RNG choice | Relevant operation in `docs/assumptions.md`, its chain in `docs/flowcharts.md`, then exact legacy/modern owner and cited formulation. |
-| Scientific or empirical claim / source availability | Relevant source in `docs/evidence.md`, then the supplied-summary or collaborator section and primary/original evidence it names. |
-| Setup, launch, supported checks or API generation | Root `README.md`, actual manifests/scripts and scoped guidance. Operational recipes are not modeling evidence. |
-| Historical rationale or previous task results | Only the relevant `.agents/plans/` record when current owners leave a consequential question unresolved. History is not current authority. |
-| Reusable workflow | Applicable skill from session metadata and only its needed references. No skill inventory or persistent memory subsystem. |
-
-The collaborator's curated investigation is the primary starting map of legacy
-intent and behavior. Preserve its terminology and source links; do not restart
-reverse engineering. Verify consequential claims against the named code, captures
-and scientific/original evidence. Source establishes implemented behavior, the
-author's account helps recover intent, and scientific support requires its own
-evidence. A conflict must be recorded with its scope; neither prose nor a green
-test resolves all three authorities. Broad ingestion is reserved for a requested
-audit, not routine edits. Never recursively ingest `legacy/` or plans by default.
+Start with the task ID or [document catalogue](docs/README.md). Read the
+relevant section and its direct evidence. For original behavior start with
+the author's [investigation](docs/legacy/README.md) or [function index](docs/legacy/index.json).
+Check the [coverage audit](docs/legacy_backend_coverage.md), named source,
+callers and captures. Preserve the author's terminology and links. Distinguish
+intent, implementation and scientific support. Use history only for unresolved
+rationale. Never recursively load plans or `legacy/` by default. Reserve
+broad reading for a requested audit.
 
 ## Documentation maintenance and review
-The core maintained Markdown set is catalogued in `docs/README.md`. Give each
-core document frontmatter stating its role, retrieval scope, authority and what
-to verify. Keep one owner per fact/contract; link supporting evidence rather than
-copying inventories, equations or status tables across documents.
 
-Use `#to-review` only for a significant change or deviation from the existing
-evidence: a changed scientific or empirical claim, equation/unit, behavior or data
-contract, consequential provenance/validity assessment, or new modeling assumption.
-Compare with the prior text and identify the changed meaning. Being agent-authored,
-newly documented or edited is not enough. Do not tag unchanged facts, confirmations,
-restatements, ordinary wording/reorganization, links, formatting or routing metadata.
+Give each durable fact one owner. Link to it. Register maintained documents
+in the catalogue with purpose, retrieval scope, authority and verification
+in frontmatter. Metadata guides reading and grants no authority. Keep setup
+recipes in README and task logs in the plan. Retain observations and their
+limits in the relevant evidence document.
 
-Place one short review note beside the smallest coherent change, stating its scope
-and reason. Group adjacent changes with the same rationale; do not repeat tags in
-every paragraph/cell or in summaries that merely link to the owning correction.
-Keep tags out of headings, equations, code and rendered diagram labels; use an
-adjacent note or Mermaid comment. Do not use blanket frontmatter review tags.
+Use `#to-review` only for a material change from prior evidence in a claim,
+assumption, equation, unit, behavior, data contract, provenance or validity
+assessment. Explain the change and reason beside the smallest coherent passage.
+Group related edits. Skip restatements, confirmations, wording, formatting,
+links and routing. Keep tags out of frontmatter, headings, equations, code and
+rendered diagram labels. Use adjacent notes or Mermaid comments.
 
-Do not tag unchanged source history or remove a substantive review marker without
-explicit human authorization. A requested tagging cleanup may remove or consolidate
-redundant markers under these criteria; preserve the underlying uncertainty and
-pending decisions. A request to edit is not approval of the resulting wording;
-passing checks is not human review or scientific acceptance. Review tags do not
-block the rest of an authorized task. Preserve immutable supplied documents and
-capture bytes; describe their role through catalogue/provenance metadata instead.
-Keep optional diagnostics, preliminary scaffold recipes and task chronology out
-of core modeling evidence; retain relevant observations with their limitations
-and route operational details to README or the task record.
+Only explicit human authorization permits removal of substantive markers.
+Requested cleanup may consolidate duplicates while retaining uncertainty.
+Continue unaffected work. Editing and passing checks confer no
+human review or scientific acceptance. Preserve supplied documents and
+captures byte for byte. Describe them through provenance metadata.
 
 ## Ownership
-- Python owns deterministic calculations and application use cases independently
-  of HTTP, plotting and browser state. Thin FastAPI routes call those use cases.
-- Pydantic owns external/API/configuration boundaries. Use ordinary typed functions
-  and scientific structures internally where suitable. Boundary validity is not
-  scientific verification.
-- Next.js owns forms/presentation/visualization. Never duplicate scientific or
-  financial calculations in JavaScript. FastAPI OpenAPI is the API authority;
-  regenerate and check TypeScript consumers instead of editing them by hand.
-- Source metadata, artifact paths, runtime settings, requests and modeling choices
-  have separate owners. YAML is not a second application schema or a user UI.
-- Fetchers preserve originals, identities and immutable snapshots, then perform
-  explicit source normalization. Models own interpretation, conversions, defaults,
-  imputation, aggregation and fitting when those operations are actually selected.
-  Refresh is explicit; saved runs and references retain their original hashes.
-- Measurements, normalized values and fitted parameters stay distinct. Calibration
-  preserves the uncalibrated baseline, parameter identities, provenance and held-out
-  evaluation status. Do not infer validation from fit.
+
+- Python owns deterministic science, finance and use cases independently of
+  HTTP, plots and browser state. The [release UI](ROADMAP.md#L20-L22)
+  owns forms and presentation. Thin FastAPI routes call the Python use cases.
+  Regenerate and check TypeScript consumers against FastAPI OpenAPI. Never edit
+  generated clients by hand. Use Pydantic at external, API and configuration
+  boundaries and ordinary typed scientific structures internally.
+- Separate source metadata, paths, runtime settings, requests and model choices.
+  Keep UI and duplicate schemas out of YAML. Fetchers preserve original identities and
+  immutable snapshots before explicit normalization. Refresh explicitly and
+  retain prior hashes. Models own interpretation, conversion, defaults,
+  imputation, aggregation and fitting.
+- Keep secrets server-side and out of logs. Isolate uploads, temporary files,
+  caches and generated runs. Commit only selected redistributable fixtures.
+  Do not add speculative schemas, auth, databases, queues or deployment systems.
+  Unimplemented operations must fail explicitly.
 
 ## Evidence safeguards
-- `legacy/` is read-only: no reorganization, formatting, repair or production UI
-  imports. Inspect import dependencies and execution side effects before isolated
-  runs. Default tests/replay remain offline after dependency installation.
-- Keep schema validation, reproduction, scientific verification, measurement
-  comparison and calibration separate in code, tests and claims. A reproduced
-  defect remains a defect; reviewed corrections need a separate versioned behavior.
-- Never manufacture golden outputs from the replacement being tested. Compare all
-  identifiers, structure, ordering, units and records exactly; justify quantity-
-  specific numerical tolerances. No hidden rounding, resampling, dropped records
-  or threshold relaxation. Same-library agreement is not independent validation.
-- Declare coefficient conversions, irradiance/temperature conventions, time zones,
-  model/solver identities, grids and provenance. Do not silently settle the annual
-  equations, coefficient semantics, correction/residual forms or grid conflicts.
-- Keep secrets, private uploads, caches and generated runs out of tracked evidence.
-  Use isolated paths; secrets remain server-side and out of logs. Only deliberately
-  selected redistributable references belong in `tests/fixtures/`.
-- Do not add auth, databases, queues, deployment systems or speculative component
-  schemas for future functionality. Unimplemented work must fail explicitly.
+
+- Keep [original sources](legacy/README.md) read-only. Never reorganize,
+  format or repair them. Never import the legacy UI in production. Inspect imports and
+  side effects before isolated runs. Retirement requires V1 parity, separate
+  authorization and [restoration checks](docs/reproduction.md#source-retirement).
+- Distinguish schema validity, reproduction, scientific verification, measurement
+  comparison and calibration. Preserved defects need separate reviewed versions
+  for corrections. Distinguish measurements, normalized values and fitted
+  parameters. Retain the uncalibrated baseline, parameter identities, provenance and
+  held-out evaluation status. Fit and same-library agreement cannot validate a model.
+- Never derive expected output from its replacement. Match IDs, structure,
+  order, units and all records exactly. Use `sunergy.regression` and justified
+  quantity-specific limits. No hidden rounding, resampling, dropped records or
+  relaxed thresholds. Declare coefficient conversions, irradiance, temperature, time zone,
+  model, solver, grid and provenance choices. Leave disputed equations,
+  coefficient meanings, correction forms, residuals and grids open for review.
 
 ## Checks by changed boundary
-Run proportionate checks from the repository root. Installation and launch recipes
-live in README; they are not prerequisites for reading evidence. Do not run every
-frontend/build/capture command for a documentation edit or regenerate an oracle as
-part of an ordinary regression test.
 
-| Change | Verification |
-|---|---|
-| Python behavior | Focused `uv run --locked --offline pytest <test-path>`; broader backend suite when integration warrants it. |
-| Python implementation | `uv run --locked --offline ruff check .`, `ruff format --check .` and `mypy` through the same `uv run --locked --offline` prefix. |
-| Evidence, source/path declarations | `uv run --locked --offline python scripts/check_repository.py`; check changed links, frontmatter, source claims and review tags. |
-| Captured numerical boundary | Relevant tests and `uv run --locked --offline python scripts/replay_backend.py`; distinguish supported compatibility replay from scientific/empirical acceptance. |
-| API or frontend interface | README's API generation/drift and affected frontend checks. No new frontend functionality before the backend gate. |
+Classify each change as structural (behavior preserved), behavioral
+(contract changed) or mathematical (equation, unit, solver or grid).
+Evaluate mixed changes separately. Name comparators and justify new ones before use.
 
-New-code checks exclude `legacy/`. Change lockfiles intentionally with manifests.
-Delegate only independent bounded work with exclusive write ownership; the lead
-reviews evidence and integration. Completion requires the applicable interface to
-work, checks/results and gaps recorded in the ExecPlan, final diff inspected, and
-implemented versus placeholder scope and next reproduction milestone reported.
+Use [portable commands](README.md#tests-y-comprobaciones) proportionately.
+Keep default tests and replay offline after setup. Exclude original sources
+from new-code checks and change lockfiles deliberately with manifests.
+
+- Python changes need focused tests, Ruff, formatting and strict mypy.
+  Broaden tests for integration.
+- Check integrity, metadata and both maps. Use repository-relative Markdown
+  links with forward slashes. Verify historical citations and links outside
+  the maintained catalogue separately. Review any changes to meaning.
+  For graph edits, check the [index, HTML and SVG](docs/mapas/README.md#actualización).
+  Keep local Archify analyses out of Git. They can include source text.
+- For captured boundaries, run [supported replay](README.md#reproducción-y-diagnósticos).
+  Report missing platform references. Never substitute another platform or
+  regenerate an oracle during regression testing. Before a separate capture,
+  inspect the selected bodies and wrapper, isolate output and verify manifests
+  and raw hashes against same-platform evidence.
+- Interfaces need [contract checks](README.md#mantenimiento-del-contrato-http)
+  and affected client checks.
+
+Inspect the complete diff and exercise the affected interface. Report implemented
+and placeholder scope, OS, architecture, dependency versions, cases collected and
+run, passes, failures, omissions with reasons, gaps and next reproduction milestone.

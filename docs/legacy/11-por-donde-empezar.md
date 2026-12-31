@@ -12,10 +12,10 @@ verify: Confirmar artefactos, importaciones, efectos de llamada y capturas exist
 > El orden que minimiza riesgo. **Propuesta** con las dependencias reales del sistema: cada paso dice
 > qué desbloquea y qué lo bloquea.
 
-El congelado sigue siendo la prioridad. Esta propuesta antecede a las capturas
+El autor priorizaba congelar referencias. Su propuesta antecede a las capturas
 parciales actuales; [cobertura](../legacy_backend_coverage.md) mantiene sus límites,
-el [README del proyecto](../../README.md) los comandos soportados y el plan activo
-el progreso de una tarea. No se ejecuta un pseudoflujo solo por aparecer aquí.
+el [README](../../README.md) recoge los comandos admitidos y el [tablero](../../KANBAN.md#próximas-comparaciones)
+indica las próximas comparaciones. Los ejemplos son históricos.
 
 ---
 
@@ -124,7 +124,7 @@ Aquí desaparecen las clases enteras de defectos de presentación: `B-03`, `B-12
 | Tentación | Por qué no |
 |---|---|
 | Reescribir sin preservar fuente y referencias | se pierde la posibilidad de medir compatibilidad; la validez física necesita evidencia separada. |
-| Anteponer nueva UI a la reproducción | la arquitectura actual usa Python/FastAPI/Next, pero la funcionalidad nueva del frontend espera al backend; no se exige reconstruir Dash. |
+| Anteponer nueva UI a la reproducción | V1 mantiene [Dash activo y Next.js congelado](../../ROADMAP.md#L20-L22). La [excepción de orden de F3-002](../../ROADMAP.md#L317-L324) conserva los criterios de paridad. |
 | Arreglar los 13 defectos antes del congelado | sin juez, no se puede demostrar que el arreglo no rompió otra cosa |
 | Borrar el código muerto como primer paso | ahorra 6 % y no cambia nada estructural |
 | Parametrizar sin casos de prueba | es la forma más rápida de cambiar resultados sin darse cuenta |

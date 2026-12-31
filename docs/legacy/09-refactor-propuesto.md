@@ -11,14 +11,13 @@ verify: Contrastar cada equivalencia con productores, consumidores, contratos y 
 
 > **Propuesta**, no diagnóstico. Lo que sigue no está implementado ni medido: es el diseño que se
 > deriva de [02](02-historia-del-dato.md), [05](05-lo-que-no-sirve.md) y [06](06-lo-que-esta-roto.md).
-> Alcance: **que el sistema corra limpio en Dash**. La migración a FastAPI/Next es fase posterior y
-> queda fuera de este documento a propósito.
+> El diseño buscaba simplificar Dash. El autor situaba una posible migración
+> a FastAPI y Next.js fuera del alcance de la propuesta.
 
-Este alcance histórico conserva la intención del autor. La arquitectura actual
-se rige por [arquitectura](../architecture.md): Python/FastAPI y presentación
-Next.js, con nueva funcionalidad frontend después de la reproducción del backend.
-Las firmas siguientes son propuestas de diseño, no comandos ni interfaces
-soportadas por su mera presencia aquí.
+La [hoja de ruta](../../ROADMAP.md#L20-L22) mantiene Dash activo en V1
+y Next.js congelado. Consulta la [arquitectura vigente](../architecture.md)
+y el [criterio de pantalla](../../ROADMAP.md#L317-L324) para la entrega actual.
+Las firmas de este capítulo son propuestas de diseño.
 
 ---
 
@@ -155,8 +154,8 @@ Si alguna de estas se rompe, el código vuelve a la forma actual en tres meses:
 - No arregla silenciosamente los defectos de [06](06-lo-que-esta-roto.md): cada uno se decide antes
   (¿se reproduce el comportamiento actual o se corrige?). Reproducir un bug es legítimo para mantener
   paridad; corregirlo también, pero **explícito y documentado**.
-- No migra a FastAPI/Next. Ese es el paso siguiente, y será barato si estos módulos no importan Dash.
-- No elimina la interfaz ni cambia el flujo de pantallas. *(Nota: la regla «no cambia el flujo de pantallas» queda superada por la decisión de Edgar del 2026-12-03 en [`PLAN.md`](../../PLAN.md): la pantalla nueva no tiene que parecerse a la del legacy en disposición, navegación ni conexión de controles; lo que se conserva es la capacidad y la paridad de entradas y salidas.)*
+- La propuesta dejaba la migración de interfaz para una etapa posterior sin acordar su ejecución.
+- No elimina la interfaz ni cambia el flujo de pantallas. *(Nota: la regla «no cambia el flujo de pantallas» queda superada por la decisión de Edgar del 2026-12-03 en [`ROADMAP.md`](../../ROADMAP.md#L96): la pantalla nueva no tiene que parecerse a la del legacy en disposición, navegación ni conexión de controles; lo que se conserva es la capacidad y la paridad de entradas y salidas.)*
 
 ---
 

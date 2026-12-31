@@ -6,7 +6,7 @@ Compares the five ``Poa_*`` columns produced by ``sunergy.poa.calculate_poa`` wh
 longitude ``-99.23625``, tilt ``18.84045``, azimuth ``180``) against
 ``tests/fixtures/legacy/mvp/g_2019_8760.csv`` (8,760 hourly rows).
 
-Comparator choice (``PLAN.md`` §Método de trabajo #4):
+Comparator choice (``ROADMAP.md`` §Método de trabajo #4):
 - Uses ``sunergy.regression.compare_outputs`` instead of
   ``.agents/skills/code-refactoring/scripts/artifact_compare.py``, because ``artifact_compare.py``
   compares disk artifacts in ``bytes``/``json`` mode whereas column-wise numerical parity with

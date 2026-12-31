@@ -9,6 +9,7 @@ Uses a single shared CEC/SAM + De Soto + Lambert W core and one execution path p
 """
 
 from collections.abc import Mapping, Sequence
+from contextlib import nullcontext
 from dataclasses import dataclass
 from math import isfinite
 from types import MappingProxyType
@@ -217,6 +218,7 @@ def _fit_plate(
     *,
     gamma_pmp_override: float | None = None,
     temp_ref_c: float | None = None,
+    cell_type: str = LEGACY_IV_FIT_CELLTYPE,
 ) -> tuple[Mapping[str, str | float], Mapping[str, float]]:
     gamma_effective = (
         placa.gamma_pmp_percent_per_c if gamma_pmp_override is None else gamma_pmp_override
@@ -232,14 +234,16 @@ def _fit_plate(
         cells_in_series=placa.cells_in_series,
     )
     fit_inputs = legacy_fit_inputs(module)
-    if temp_ref_c is None or temp_ref_c == LEGACY_IV_FIT_TEMP_REF_C:
+    if cell_type == LEGACY_IV_FIT_CELLTYPE and temp_ref_c in (None, LEGACY_IV_FIT_TEMP_REF_C):
         try:
             fit_params = fit_legacy_iv(module)
         except LegacyCalculationError as error:
             raise IVCalculationError(str(error)) from error
         return MappingProxyType(dict(fit_inputs)), MappingProxyType(dict(fit_params))
 
-    fit_inputs["temp_ref"] = float(temp_ref_c)
+    fit_inputs["celltype"] = cell_type
+    if temp_ref_c is not None:
+        fit_inputs["temp_ref"] = float(temp_ref_c)
     try:
         values = pvlib.ivtools.sdm.fit_cec_sam(**fit_inputs)
     except (ValueError, RuntimeError, OverflowError) as error:
@@ -396,14 +400,19 @@ def _base_effective_assumptions(
     desoto_alpha_sc: float | None = None,
     grid_points: int = LEGACY_IV_GRID_POINTS,
 ) -> Mapping[str, str | float | int | bool]:
-    alpha_used = placa.alpha_sc_percent_per_c if desoto_alpha_sc is None else desoto_alpha_sc
+    alpha = (
+        {"desoto_alpha_sc_legacy_raw": placa.alpha_sc_percent_per_c}
+        if desoto_alpha_sc is None
+        else {"desoto_alpha_sc_a_per_c": desoto_alpha_sc}
+    )
     return MappingProxyType(
         {
             "fit_cell_type": LEGACY_IV_FIT_CELLTYPE,
             "source_cell_type": placa.cell_type,
             "fit_temp_ref_c": fit_temp_ref_c,
             "source_temp_ref_c": placa.temp_ref_c,
-            "desoto_alpha_sc_legacy_raw": alpha_used,
+            "desoto_temp_ref_c": LEGACY_IV_FIT_TEMP_REF_C,
+            **alpha,
             "gamma_pmp_plate_percent_per_c": placa.gamma_pmp_percent_per_c,
             "gamma_pmp_effective_percent_per_c": gamma_effective,
             "gamma_overridden": gamma_overridden,
@@ -1302,6 +1311,9 @@ def _extract_numeric_column(frame: pd.DataFrame, column_name: str) -> np.ndarray
     return np.asarray(values, dtype=np.float64)
 
 
+type CI2ErrorProfile = Literal["legacy-v1", "numeric-v2"]
+
+
 def _compute_ci2_module(
     *,
     module_index: Literal[1, 2],
@@ -1311,7 +1323,10 @@ def _compute_ci2_module(
     measurement_temperature_c: float,
     measured_curve: MeasuredCurve | pd.DataFrame,
     selection: CombinationSelector,
+    error_profile: CI2ErrorProfile,
 ) -> CI2ModuleIVResult:
+    if error_profile not in ("legacy-v1", "numeric-v2"):
+        raise IVValidationError(f"Unknown CI2 error profile: {error_profile!r}")
     try:
         combination = resolve_combination(selection)
     except ElectricalValidationError as error:
@@ -1354,7 +1369,9 @@ def _compute_ci2_module(
             "IV_CI2 relative-error denominators (endpoint Isc/Voc and measured MPP) must be > 0"
         )
 
-    if isinstance(measured_curve, pd.DataFrame):
+    # Only V1 re-reads pandas scalars. Numeric v2 uses the validated endpoint and
+    # MPP values for all inputs, including object columns containing Python floats.
+    if error_profile == "legacy-v1" and isinstance(measured_curve, pd.DataFrame):
         id_max_pos = int(np.argmax(np.asarray(checked_curve.watts, dtype=np.float64)))
         v_col = measured_curve.iloc[:, 0]
         i_col = measured_curve.iloc[:, 1]
@@ -1365,11 +1382,9 @@ def _compute_ci2_module(
         v_mpm_scalar: Any = v_col.iloc[id_max_pos]
         p_mpm_scalar: Any = p_col.iloc[id_max_pos]
     else:
-        misc_scalar = np.float64(summary.endpoint_i_sc_a)
-        mvoc_scalar = np.float64(summary.endpoint_v_oc_v)
-        i_mpm_scalar = np.float64(summary.i_mp_a)
-        v_mpm_scalar = np.float64(summary.v_mp_v)
-        p_mpm_scalar = np.float64(summary.p_mp_w)
+        misc_scalar, mvoc_scalar, i_mpm_scalar, v_mpm_scalar, p_mpm_scalar = np.asarray(
+            measured_denominators, dtype=np.float64
+        )
 
     conditions: list[tuple[str, float, float]] = [
         (
@@ -1415,26 +1430,32 @@ def _compute_ci2_module(
     v_mp_list = [curve.v_mp_v for curve in simulated_curves]
     p_mp_list = [curve.p_mp_w for curve in simulated_curves]
 
-    # Reproduce legacy B-09 (IV_CI2): scalar - list succeeds with numpy scalars
-    # (float64 DataFrame) and raises TypeError with Python float (object DataFrame).
-    isc_errors = (abs(misc_scalar - i_sc_list) / misc_scalar) * 100.0
-    voc_errors = (abs(mvoc_scalar - v_oc_list) / mvoc_scalar) * 100.0
-    imp_errors = (abs(i_mpm_scalar - i_mp_list) / i_mpm_scalar) * 100.0
-    vmp_errors = (abs(v_mpm_scalar - v_mp_list) / v_mpm_scalar) * 100.0
-    pmp_errors = (abs(p_mpm_scalar - p_mp_list) / p_mpm_scalar) * 100.0
+    # V2 rejects overflow, including overflow introduced by percentage rounding.
+    with np.errstate(over="ignore") if error_profile == "numeric-v2" else nullcontext():
+        # B-09 in V1: NumPy scalars broadcast here, Python float minus list raises.
+        isc_errors = (abs(misc_scalar - i_sc_list) / misc_scalar) * 100.0
+        voc_errors = (abs(mvoc_scalar - v_oc_list) / mvoc_scalar) * 100.0
+        imp_errors = (abs(i_mpm_scalar - i_mp_list) / i_mpm_scalar) * 100.0
+        vmp_errors = (abs(v_mpm_scalar - v_mp_list) / v_mpm_scalar) * 100.0
+        pmp_errors = (abs(p_mpm_scalar - p_mp_list) / p_mpm_scalar) * 100.0
 
-    rows: list[tuple[str | float, ...]] = [
-        (
-            label,
-            _round2(float(isc_errors[idx])),
-            _round2(float(voc_errors[idx])),
-            _round2(float(imp_errors[idx])),
-            _round2(float(vmp_errors[idx])),
-            _round2(float(pmp_errors[idx])),
-        )
-        for idx, (label, _, _) in enumerate(conditions)
-    ]
+        rows: list[tuple[str | float, ...]] = [
+            (
+                label,
+                _round2(float(isc_errors[idx])),
+                _round2(float(voc_errors[idx])),
+                _round2(float(imp_errors[idx])),
+                _round2(float(vmp_errors[idx])),
+                _round2(float(pmp_errors[idx])),
+            )
+            for idx, (label, _, _) in enumerate(conditions)
+        ]
 
+    assumptions = _base_effective_assumptions(placa, gamma_effective=placa.gamma_pmp_percent_per_c)
+    if error_profile == "numeric-v2":
+        if any(not isfinite(float(value)) for row in rows for value in row[1:]):
+            raise IVCalculationError("CI2 percentage overflow")
+        assumptions = MappingProxyType({**assumptions, "ci2_error_profile": error_profile})
     return CI2ModuleIVResult(
         module_index=module_index,
         legacy_variant="IV_CI2",
@@ -1444,9 +1465,7 @@ def _compute_ci2_module(
         measurement_temperature_c=measurement_temperature_c,
         fit_inputs=fit_inputs,
         fit_parameters=fit_params,
-        effective_assumptions=_base_effective_assumptions(
-            placa, gamma_effective=placa.gamma_pmp_percent_per_c
-        ),
+        effective_assumptions=assumptions,
         simulated_curves=tuple(simulated_curves),
         measured_curve=summary,
         matched_annual_indices=MappingProxyType(matched_indices),
@@ -1465,8 +1484,9 @@ def calculate_ci2_iv(
     selection: CombinationSelector,
     correction_enabled: bool = False,
     module_index: Literal[1, 2] = 2,
+    error_profile: CI2ErrorProfile = "legacy-v1",
 ) -> CI2ModuleIVResult:
-    """Calculate uncorrected IV_CI2 through a single path across all 7 thermal combinations."""
+    """Compute IV_CI2. Opt into numeric-v2 for dtype-independent relative errors."""
     _guard_uncorrected_ci(correction_enabled)
     checked_placa = _require_placa(placa, name="placa")
     if module_index not in (1, 2):
@@ -1480,6 +1500,7 @@ def calculate_ci2_iv(
         measurement_temperature_c=to,
         measured_curve=measured_curve,
         selection=selection,
+        error_profile=error_profile,
     )
 
 
@@ -1498,6 +1519,7 @@ def calculate_ci_iv(
     second_annual_series: pd.DataFrame | None = None,
     second_measured_curve: MeasuredCurve | pd.DataFrame | None = None,
     second_selection: CombinationSelector | None = None,
+    ci2_error_profile: CI2ErrorProfile = "legacy-v1",
 ) -> CIIVResult:
     """Calculate uncorrected CI I-V curves for 1 module (IV_CI) or 2 modules (IV_CI + IV_CI2)."""
     _guard_uncorrected_ci(correction_enabled)
@@ -1511,6 +1533,8 @@ def calculate_ci_iv(
         second_selection,
     )
     has_second = not all(arg is None for arg in second_args)
+    if not has_second and ci2_error_profile != "legacy-v1":
+        raise IVValidationError("ci2_error_profile requires a second module")
     if has_second and any(arg is None for arg in second_args):
         raise IVValidationError(
             "All of second_placa, second_annual_series, second_measured_curve, and "
@@ -1550,6 +1574,7 @@ def calculate_ci_iv(
         measurement_temperature_c=to,
         measured_curve=second_measured_curve,
         selection=second_selection,
+        error_profile=ci2_error_profile,
     )
     return CIIVResult(
         method="CI",
@@ -1857,7 +1882,7 @@ def simulate_iv_for_correction(
     cid = _require_non_empty_str(condition_id, name="condition_id")
 
     fit_inputs, fit_params = _fit_plate(checked_placa, temp_ref_c=checked_placa.temp_ref_c)
-    alpha_sc_a_per_c = (checked_placa.alpha_sc_percent_per_c / 100.0) * checked_placa.i_sc_a
+    alpha_sc_a_per_c = float(fit_inputs["alpha_sc"])
     curve = _solve_single_diode_curve(
         condition_id=cid,
         label=f"IV_sim Temp:{tcell:.2f}, Irr: {geff:.2f}",
@@ -2041,7 +2066,65 @@ def prepare_correction_chain(
     )
 
 
+@dataclass(frozen=True)
+class CECIVResult:
+    """Part II comparison. STC residuals are simulated minus supplied, in native units."""
+
+    placa: Placa
+    fit_inputs: Mapping[str, str | float]
+    fit_parameters: Mapping[str, float]
+    stc_residuals: Mapping[str, float]
+    curves: tuple[SimulatedIVCurve, ...]
+    model_id: Literal["cec-sam-v1"] = "cec-sam-v1"
+
+
+def calculate_cec_iv_v1(placa: Placa, grid: Sequence[VECondition]) -> CECIVResult:
+    """Evaluate an STC nameplate on an explicit grid, independent of V1 replay."""
+    placa = _require_placa(placa, name="placa")
+    if placa.temp_ref_c != LEGACY_IV_FIT_TEMP_REF_C:
+        raise IVValidationError("cec-sam-v1 requires a 25 °C nameplate reference")
+    if (
+        not isinstance(grid, Sequence)
+        or not grid
+        or not all(isinstance(c, VECondition) for c in grid)
+    ):
+        raise IVValidationError("cec-sam-v1 requires a non-empty sequence of VECondition")
+    inputs, fit = _fit_plate(placa, cell_type=placa.cell_type)
+    # pvlib.calcparams_cec applies Adjust once before delegating to De Soto.
+    alpha = float(inputs["alpha_sc"]) * (1.0 - fit["Adjust"] / 100.0)
+
+    def solve(condition: VECondition, index: int) -> SimulatedIVCurve:
+        return _solve_single_diode_curve(
+            condition_id=condition.condition_id or f"CEC{index}",
+            label=condition.label,
+            placa=placa,
+            fit=fit,
+            effective_irradiance_w_m2=condition.effective_irradiance_w_m2,
+            cell_temperature_c=condition.cell_temperature_c,
+            alpha_sc_desoto=alpha,
+        )
+
+    # A successful fit can still miss Isc. Compare terminal current, not photocurrent.
+    stc = solve(VECondition(LEGACY_REFERENCE_IRRADIANCE_W_M2, placa.temp_ref_c, "STC"), 0)
+    residuals = {
+        "i_sc_a": stc.i_sc_a - placa.i_sc_a,
+        "v_oc_v": stc.v_oc_v - placa.v_oc_v,
+        "i_mp_a": stc.i_mp_a - placa.i_mp_a,
+        "v_mp_v": stc.v_mp_v - placa.v_mp_v,
+        "p_mp_w": stc.p_mp_w - placa.p_max_w,
+    }
+    return CECIVResult(
+        placa=placa,
+        fit_inputs=inputs,
+        fit_parameters=fit,
+        stc_residuals=MappingProxyType(residuals),
+        curves=tuple(solve(condition, i) for i, condition in enumerate(grid, 1)),
+    )
+
+
 __all__ = [
+    "CECIVResult",
+    "CI2ErrorProfile",
     "CI2ModelSpec",
     "CI2ModuleIVResult",
     "CI2_MEASURED_CONDITION_LABEL",
@@ -2090,6 +2173,7 @@ __all__ = [
     "VEIVResult",
     "VEModuleIVResult",
     "VE_TABLE_COLUMNS",
+    "calculate_cec_iv_v1",
     "calculate_ci2_iv",
     "calculate_ci_iv",
     "calculate_pe_iv",

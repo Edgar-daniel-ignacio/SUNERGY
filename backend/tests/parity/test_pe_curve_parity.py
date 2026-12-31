@@ -7,7 +7,7 @@ fed from ``build_preset_bundle`` -> ``validate_tmy_weather`` -> ``calculate_poa`
 S5->S6 run over ``PE_2019_8760.csv``) against the frozen legacy S6 capture in
 ``tests/fixtures/legacy/s6/`` (``PE_table.csv``, ``PE_figure.json``, and ``meta.json``).
 
-Comparator choice (``PLAN.md`` §Método de trabajo #4):
+Comparator choice (``ROADMAP.md`` §Método de trabajo #4):
 - Uses ``sunergy.regression.compare_outputs`` for all numerical comparisons with per-magnitude
   ``atol``/``rtol`` and explicit record identifiers.
 

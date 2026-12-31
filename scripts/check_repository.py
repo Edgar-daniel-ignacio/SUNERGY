@@ -31,7 +31,7 @@ def check_repository(root: Path) -> None:
     for entry in inventory["files"]:
         if sha256((root / entry["path"]).read_bytes()).hexdigest() != entry["sha256"]:
             raise ValueError(f"Legacy source changed: {entry['path']}")
-    # Prevent accidental coupling to legacy/Dash without importing either tree.
+    forbidden_imports = {"legacy", "CurvaIV", "dash", "plotly", "frontend_dash"}
     for path in (root / "backend/src").rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
@@ -40,7 +40,7 @@ def check_repository(root: Path) -> None:
                 names = [alias.name for alias in node.names]
             elif isinstance(node, ast.ImportFrom) and node.module:
                 names = [node.module]
-            if any(name.split(".")[0] in {"legacy", "dash", "CurvaIV"} for name in names):
+            if any(name.split(".")[0] in forbidden_imports for name in names):
                 raise ValueError(f"Forbidden production import in {path}")
     capture_status = json.loads(
         (root / paths.regression_fixtures / "capture_status.json").read_text(encoding="utf-8")

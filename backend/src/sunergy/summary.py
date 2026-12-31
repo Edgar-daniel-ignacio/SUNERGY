@@ -661,19 +661,10 @@ class ModuleSummary:
     @property
     def curve_conditions_frame(self) -> pd.DataFrame:
         """Legacy `resume_IV` DataFrame filtered from the precomputed curve conditions."""
-        selected_kinds = (
-            SINGLE_CURVE_CONDITION_KINDS
-            if len(self.active_combination.models) == 1
-            else MULTI_CURVE_CONDITION_KINDS
-        )
+        rows = self.curve_condition_rows
         labels: list[str] = []
-        rows: list[CurveConditionRow] = []
         for model_key in LEGACY_CURVE_MODEL_ORDER[self.active_combination.key]:
-            by_kind = {
-                row.condition_kind: row for row in self._curve_conditions_by_model[model_key]
-            }
             labels.extend(_curve_labels_for(self.active_combination, model_key))
-            rows.extend(by_kind[kind] for kind in selected_kinds)
 
         return pd.DataFrame(
             {
@@ -687,6 +678,19 @@ class ModuleSummary:
                 "Im": [row.im_a for row in rows],
             }
         )
+
+    @property
+    def curve_conditions_frame_v2(self) -> pd.DataFrame:
+        """B-05 opt-in. Label the maximum operating voltage without reselecting rows."""
+        frame = self.curve_conditions_frame
+        models = {"faiman": "Faiman", "sandia": "Sandia", "noct": "NOCT"}
+        for index, row in enumerate(self.curve_condition_rows):
+            if row.condition_kind == "vmax":
+                label = "Voltaje máximo de operación"
+                if len(self.active_combination.models) > 1:
+                    label += f" {models[row.model_key]}"
+                frame.at[index, "Condiciones"] = label
+        return frame
 
     @property
     def resume(self) -> pd.DataFrame:

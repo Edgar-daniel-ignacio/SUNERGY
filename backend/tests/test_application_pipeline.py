@@ -25,7 +25,11 @@ from sunergy.application import (
 )
 from sunergy.contracts import Placa
 from sunergy.iv import simulate_iv_for_correction
-from sunergy.measurements import INFO_LEGACY_COLUMNS, USER_SAME_MODULE_CONFIRMATION
+from sunergy.measurements import (
+    INFO_LEGACY_COLUMNS,
+    USER_SAME_MODULE_CONFIRMATION,
+    load_measurement_book_bytes,
+)
 from sunergy.plate import ManualPlateInput, PresetPlateInput, build_preset_plate
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -1016,3 +1020,42 @@ def test_run_pipeline_summary_year_filters_sy_s5_pe_without_mutating_s4(
     assert tmy_with_year.error is not None
     assert tmy_with_year.error.stage == "input"
     assert tmy_with_year.error.code == "ValidationError"
+
+
+def test_s7_slot_two_checks_request_book_even_when_ci_has_second_curve(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """R-04. Identical ratings, distinct specimen IDs. A CI curve carries no S7 book."""
+    _block_sockets(monkeypatch)
+    plate = build_preset_plate()
+    first, second = (
+        _build_measurement_book_bytes_for_plate(plate, module_identity=key, curve_count=6)
+        for key in ("MOD-1", "MOD-2")
+    )
+    result = run_pipeline(
+        PipelineRequest(
+            options=PipelineOptions(
+                latitude_deg=18.84045,
+                longitude_deg=-99.23625,
+                modules=(PresetPlateInput(), PresetPlateInput()),
+                weather_mode="sy",
+                sy_interval_minutes=60,
+                iv_method="CI",
+                ci_irradiance_w_m2=875,
+                ci_temperature_c=45,
+                ci_plate_identity="MOD-1",
+                ci_require_explicit_identity=True,
+                ci_second_selection="F",
+                s7=S7CorrectionOptions(
+                    module_slot=2, plate_identity="MOD-2", require_explicit_identity=True
+                ),
+            ),
+            weather=_make_sy_weather_df(),
+            measurement_book=first,
+            ci_second_measured_curve=load_measurement_book_bytes(second).curves[0],
+        )
+    )
+    assert result.executed_stages[-1] == "S6"
+    assert result.error is not None and result.error.stage == "S7"
+    assert result.error.code == "PlateIdentityError"
+    assert "MOD-1" in result.error.message and "MOD-2" in result.error.message

@@ -1,4 +1,4 @@
-name: Scaffold checks
+name: SUNERGY checks
 
 on:
   push:
@@ -9,6 +9,8 @@ permissions:
 
 jobs:
   backend:
+    env:
+      PYTHONUTF8: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -27,8 +29,15 @@ jobs:
       - run: uv run --locked --offline ruff check .
       - run: uv run --locked --offline ruff format --check .
       - run: uv run --locked --offline mypy
+      - name: Report Dash typing separately
+        continue-on-error: true
+        run: uv run --locked --offline mypy frontend_dash
       - run: uv run --locked --offline python scripts/export_openapi.py --check
       - run: uv run --locked --offline python scripts/check_repository.py
+      - run: uv run --locked --offline python scripts/check_docs.py
+      - run: uv run --locked --offline python scripts/backend_map.py
+      - run: uv run --locked --offline python scripts/check_llamadas.py
+      - run: uv run --locked --offline python scripts/smoke_dash.py
       - run: uv run --locked --offline python scripts/smoke_test.py
       - run: uv build
 

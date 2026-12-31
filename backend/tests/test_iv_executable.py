@@ -581,7 +581,7 @@ def test_ci_uncorrected_reaches_iv_ci_and_iv_ci2_consumers_across_all_seven_comb
 def test_ci2_reproduces_b09_pandas_dtype_sensitivity_across_float64_and_object_frames() -> None:
     """B-09: legacy scalar-minus-list fails on Python float (object) vs numpy.float64.
 
-    Per PLAN.md rule 7, calculate_ci2_iv reproduces legacy IV_CI2's scalar-minus-list
+    See ROADMAP.md rule 7. calculate_ci2_iv reproduces legacy IV_CI2's scalar-minus-list
     sensitivity: float64 DataFrames broadcast through numpy.float64 and succeed, while
     object-dtype DataFrames holding Python float scalars raise TypeError. Parity against
     the original .xlsx workbook remains pending.

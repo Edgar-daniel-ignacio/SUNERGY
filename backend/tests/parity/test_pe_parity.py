@@ -6,7 +6,7 @@ Compares the full S0 -> S1 -> S2 -> S3 -> S4 output generated strictly by the mo
 `tests/fixtures/legacy/mvp/PE_2019_8760.csv` (8,760 hourly rows, all 11 named columns plus
 `Time` index; 0 columns omitted).
 
-Comparator choice (`PLAN.md` §Método de trabajo #4):
+Comparator choice (`ROADMAP.md` §Método de trabajo #4):
 - Uses `sunergy.regression.compare_outputs` instead of
   `.agents/skills/code-refactoring/scripts/artifact_compare.py`, because `artifact_compare.py`
   compares disk artifacts in `bytes`/`json` mode whereas column-wise numerical parity with

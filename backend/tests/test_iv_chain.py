@@ -360,6 +360,10 @@ def test_iv_sim_preserves_legacy_temp_ref_alpha_grid_and_origin() -> None:
     assert sim.data_origin == "simulated"
     assert sim.point_count == n_points
     assert sim.fit_inputs["temp_ref"] == 45.0
+    assert sim.effective_assumptions["desoto_temp_ref_c"] == 25.0
+    assert "desoto_alpha_sc_legacy_raw" not in sim.effective_assumptions
+    assert sim.effective_assumptions["desoto_alpha_sc_a_per_c"] == sim.fit_inputs["alpha_sc"]
+    assert sim.curve.desoto_inputs["alpha_sc"] == sim.fit_inputs["alpha_sc"]
 
     # Independent legacy IV_sim (5771-5815) reference calculation.
     fit = pvlib.ivtools.sdm.fit_cec_sam(
