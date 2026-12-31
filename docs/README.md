@@ -20,7 +20,7 @@ comprueba su fuente. Si vas a modificar el proyecto, consulta las
 |---|---|
 | ¿Qué exige V1? | [Hoja de ruta](../ROADMAP.md). Busca el ID de tarea y su criterio de aceptación. |
 | ¿Qué se ha comprobado y qué sigue pendiente? | [Tablero de hitos y próximas comparaciones](../KANBAN.md). |
-| ¿Dónde se registra una tarea? | [Planes en curso](../plans/) según la [plantilla](../.agents/PLANS.md). Consulta [cuándo crear un plan](../AGENTS.md#protected-guidance-and-working-scope). |
+| ¿Dónde se registra una tarea? | [Planes en curso](../plans/) según la [plantilla](../plans/PLANS.md). Consulta [cuándo crear un plan](../AGENTS.md#protected-guidance-and-working-scope). |
 | ¿Quién mantiene cada interfaz, configuración y artefacto? | [Arquitectura](architecture.md), [rutas](../config/paths.yaml) y [fuentes](../config/sources.yaml). |
 | ¿Cómo se transforma una entrada en un resultado? | [Flujos](flowcharts.md) y [supuestos por operación](assumptions.md). Para D-02 del modelo, empieza en [IV-05](assumptions.md#iv-05--cec-translation-and-the-alpha-audit). |
 | ¿Qué sustenta una afirmación científica? | [Evidencia y límites](evidence.md). Para D-02, consulta el [origen de los coeficientes y el ajuste](evidence.md#d-02-fit-and-source-evidence). |

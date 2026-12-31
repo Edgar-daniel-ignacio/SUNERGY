@@ -11,7 +11,7 @@ KEYS = ("title", "role", "retrieve_when", "read_scope", "authority", "verify")
 GUIDES = (
     "README.md",
     "AGENTS.md",
-    ".agents/PLANS.md",
+    "plans/PLANS.md",
     "backend/AGENTS.md",
     "frontend/AGENTS.md",
     "frontend_dash/AGENTS.md",

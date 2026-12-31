@@ -3,17 +3,17 @@
 Unscored maintenance, 2026-12-30. Clean start at `ca50ad9` on
 `frzs/docs-architecture-recon` in SUNERGY-main. The owner superseded
 the location freeze in [decision 2](../docs/agent-framework.md#decision-ballot)
-and authorized [root guidance](../AGENTS.md) and the [template](../.agents/PLANS.md).
-The lead owned all edits. The two earlier commits remain intact. No staging,
-publication, scientific change, acceptance award or source retirement.
+and authorized [root guidance](../AGENTS.md) and the [template](PLANS.md).
+The lead owned the consolidation. The two earlier commits remain intact.
+The owner later authorized local commits only. No publication, scientific
+change, acceptance award or source retirement.
 
 ## Unfinished business resolution
 
 - **One plan location.** Moved 001–011 and both earlier records to
   [the archive](archive/), retired the index and rebased links.
-  Ten citations in the immutable AGY audit use six earlier paths.
-  Verified them against `ca50ad9`. The [historical proposal](../docs/agent-framework.md)
-  maps those citations to the new locations.
+  The [historical proposal](../docs/agent-framework.md) maps citations
+  in the unchanged AGY audit to the current paths and original revisions.
 - **Current and original documentation.** Moved all 22 investigation files
   to [docs/legacy](../docs/legacy/README.md#8-índice-de-documentos).
   Chapters 09 and 11 now distinguish the proposal from the current UI.
@@ -62,3 +62,18 @@ including model D-02, F2-016 and F3-002. Clarified the secondary source and
 preserved RNG draw order in the board. Follow-up review passed. Hosted CI
 and browser rendering were outside this run. The next V1 comparison remains
 the two-module CEC PE case. Integration and publication remain with the owner.
+
+## Template move after the third commit
+
+The owner authorized the local commit `c8e8197` and then a separate local
+commit to keep the subsequent move of the protected template to [PLANS.md](PLANS.md).
+The first 35 moves were verified against the committed tree. The new template
+path retains the same Git blob and edit protection. Updated the live routes,
+the historical proposal links and the offline checker. The 14 citations to
+seven prior paths in the immutable review resolve against `ca50ad9`.
+
+Re-ran the offline checks above for the affected boundary. The documentation
+suite passed 26/26 with no skips, including a broken link in the protected
+template. The 836 links, 27 headers, both maps, repository, OpenAPI, replay,
+Dash startup, Ruff and required mypy passed. Separately verified all 163
+proposal links and the plan links, including line spans and headings.

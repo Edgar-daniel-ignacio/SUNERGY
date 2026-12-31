@@ -19,11 +19,11 @@ earns no acceptance. Systems, finance and layout retain their prerequisites.
   and dependencies. Read applicable [backend](backend/AGENTS.md),
   [active UI](frontend_dash/AGENTS.md) or [frozen client](frontend/AGENTS.md)
   guidance. Scoped rules must respect root safeguards.
-- Edit an `AGENTS.md` or `.agents/PLANS.md` only on explicit user request
+- Edit an `AGENTS.md` or `plans/PLANS.md` only on explicit user request
   for that file. General cleanup, inconsistencies and skills grant no permission.
   Otherwise record the proposed fix in the handoff and continue unaffected work.
 - For multi-file, risky or staged work maintain one editable
-  [task plan](.agents/PLANS.md) in [plans/](plans/). For a small isolated edit
+  [task plan](plans/PLANS.md) in [plans/](plans/). For a small isolated edit
   give the diff and checks in the task thread.
 - Preserve unrelated changes. Use the assigned branch. Create branches or PRs
   only on request. Follow explicit Git permissions for commits, pushes and

@@ -21,7 +21,9 @@ The [plan archive](../plans/archive/) now holds 001–011 and the two unnumbered
 plans. The [investigation](legacy/README.md#8-índice-de-documentos) moved to
 `docs/legacy/`, superseding item 5 below. For the unchanged AGY audit, look up
 moved files by basename in these directories. The former plan index is available
-with `git show ca50ad9:plans/INDEX.md`. See the [catalogue](README.md) for current owners.
+with `git show ca50ad9:plans/INDEX.md`. The [protected template](../plans/PLANS.md)
+moved from `.agents/PLANS.md` after `c8e8197`. For the original line numbers
+use `git show 272d49d:.agents/PLANS.md`. See the [catalogue](README.md) for current owners.
 
 ## Disposition of the seven disagreements
 
@@ -43,7 +45,7 @@ The recommendations below replace the earlier proposal.
 [Root guidance](../AGENTS.md) (original L14-L43) routes the task. Use the
 [catalogue](README.md) (original L40-L76) for a full lookup when the route is unclear.
 Two active instructions name `.agents/plans/` directly, the [history route](../AGENTS.md) (original L42)
-and [plan template](../.agents/PLANS.md) (original L13). The [catalogue entry](README.md) (original L82)
+and [plan template](../plans/PLANS.md) (original L13). The [catalogue entry](README.md) (original L82)
 describes the parent directory. Update all three for discovery.
 Keep [architecture](architecture.md) for interfaces, [assumptions](assumptions.md)
 and [flowcharts](flowcharts.md) for calculations, [evidence](evidence.md) for sources,
@@ -62,7 +64,7 @@ For conflicts within or between owners, preserve prior results and hold only
 the disputed claim for an explicit ruling. Recheck the affected evidence after
 changes, even for a task already marked P.
 
-**One handoff in [the existing template](../.agents/PLANS.md) (original L12-L28).**
+**One handoff in [the existing template](../plans/PLANS.md) (original L12-L28).**
 For multi-file, risky or staged work, record the task, case, criterion, writer,
 paths, revision and pending changes. An unscored Part II or maintenance task
 uses a question and success check without requiring a V1 ID, points or board row.
@@ -178,7 +180,7 @@ as recommended below, for local Steps 0–4 only.
 
 1. **Authorize the local changes in Steps 0–4.** Explicitly authorize editing
    [AGENTS.md](../AGENTS.md), [frontend/AGENTS.md](../frontend/AGENTS.md)
-   and [.agents/PLANS.md](../.agents/PLANS.md), and creating `frontend_dash/AGENTS.md`
+   and [.agents/PLANS.md](../plans/PLANS.md), and creating `frontend_dash/AGENTS.md`
    under the [protected-file rule](../AGENTS.md) (original L15-L19). Make root UI-neutral,
    preserve the backend gate with named, dated sequencing exceptions, distinguish
    review from Git permission and fix the freeze reference. Keep [backend guidance](../backend/AGENTS.md)

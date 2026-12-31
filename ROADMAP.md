@@ -3,7 +3,7 @@ title: Hoja de ruta de SUNERGY V1
 role: Alcance de la versión, fases, dependencias y criterios de aceptación
 retrieve_when: Al decidir qué se entrega en V1 o qué evidencia exige una tarea
 read_scope: Caso, fase, tarea y excepciones aplicables
-authority: Define los criterios de V1. KANBAN.md registra el avance y .agents/PLANS.md guía los planes de ejecución.
+authority: Define los criterios de V1. KANBAN.md registra el avance y plans/PLANS.md guía los planes de ejecución.
 verify: Contrastar el ID con el tablero, las pruebas, las capturas y los dictámenes correspondientes
 ---
 
