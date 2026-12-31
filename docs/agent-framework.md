@@ -36,7 +36,7 @@ The recommendations below replace the earlier proposal.
 | 2 · Claims and rejections · P0-2 | AGREE | A branch-local [path declaration](../KANBAN.md) (original L52) is invisible to another checkout until shared. Merge `4af4385` records a board conflict after a squash. Unrelated changes can merge cleanly, but shared logs create avoidable overlap. Reviewer edits to the author's branch break single-writer ownership. Keep claims, small tasks and routine rejections off the board. |
 | 3 · Dash scope | AGREE | [V1](../ROADMAP.md) (original L20-L22) uses Dash. The [frozen guide](../frontend/AGENTS.md) (original L1-L3) still cites deleted `PLAN.md` and a vault. No `frontend_dash/AGENTS.md` exists. Add one for the [adapter boundary](../frontend_dash/adapter.py#L1715-L1733). |
 | 4 · Rubric | AGREE | [Root guidance](../AGENTS.md) (original L54-L76) already covers ownership and selective review. Preserve substantive review markers. Drop the per-section rubric and exception bookkeeping. Check maintained links, metadata and the ontology automatically. |
-| 5 · Archive | AGREE | Drop the [seven mandatory readings](../ROADMAP.md) (original L26-L36) (13,942 words). Link relevant IDs from criteria. Keep the [investigation](legacy/README.md) in place. Its [declared path](../config/sources.yaml#L4-L9) is [checked](../scripts/check_repository.py#L15-L20) and the [map reads its contracts](../scripts/backend_map.py#L81-L93). |
+| 5 · Archive | AGREE | Drop the [seven mandatory readings](../ROADMAP.md) (original L26-L36) (13,942 words). Link relevant IDs from criteria. Keep the [investigation](legacy/README.md) in place. Its [declared path](../config/sources.yaml#L4-L9) is [checked](../scripts/check_repository.py#L15-L20) and the [map reads its contracts](../scripts/backend_map.py#L91-L103). |
 | 6 · Missed conflicts and consumers | PARTIAL | The omissions stand. [Review authorization and DOM wording](#what-the-evidence-establishes) need qualification. The [retirement inventory](#source-retirement-is-separate) includes all four additional consumers and both point checks. |
 | 7 · Skill copies | AGREE | All 25 regular files in [.claude/skills/](../.claude/skills/) match their [counterparts](../.agents/skills/). Git reports mode `100644` and `core.symlinks=false`. [skills-lock.json](../skills-lock.json#L1-L30) records four upstream sources and hashes. It does not establish automatic synchronization. Preserve the Windows-safe copies and lock. |
 
@@ -125,7 +125,7 @@ targets. A separate run found 26 errors in seven files, including
 **Rule 7 (P1-4).** [The rule](../ROADMAP.md) (original L52-L57) requires corrections for B-05 and B-09.
 [F2-016](../ROADMAP.md) (original L264-L265) requires the B-05 label “Temperatura Minima”
 on the row with the highest `Vmax`. [S5 tests](../backend/tests/test_summary.py#L492-L496)
-preserve it and [F2-016 already has P](../KANBAN.md) (original L99-L100). For B-09, [CI2](../backend/src/sunergy/iv.py#L1426-L1432)
+preserve it and [F2-016 already has P](../KANBAN.md) (original L99-L100). For B-09, [CI2](../backend/src/sunergy/iv.py#L1435-L1440)
 and its [test](../backend/tests/test_iv_executable.py#L581-L620) preserve success
 for float64 and a `TypeError` for Python floats in object columns.
 [The record cites Rule 7 for reproduction](implicaciones.md#L79-L85).

@@ -21,7 +21,7 @@ Orden propuesto para V1. Cada rama requiere revisión independiente o exclusión
 
 | Caso | Evidencia disponible | Qué falta |
 |---|---|---|
-| 1 · CEC · dos módulos · `PE` | [Cada posición frente a su corrida individual](frontend_dash/tests/test_flask_inprocess.py#L680-L790) | Fijar clima y Faiman. Comparar placa, resumen, curva y rótulos de dos módulos distintos con capturas independientes de la GIU para S4–S6 y callbacks S8. Descartar cruces de posición (B-02). |
+| 1 · CEC · dos módulos · `PE` | [Cada posición frente a su corrida individual](frontend_dash/tests/test_flask_inprocess.py#L680-L790) y [comparación S4–S6 con rutinas originales](docs/reproduction.md#two-module-comparison) | Con el mismo clima y Faiman, comparar placa, resumen, curva y rótulos de dos módulos distintos con capturas independientes de la GIU para S4–S6 y callbacks S8. Descartar cruces de posición (B-02). |
 | 2 · Variantes fuera del MVP | Hay [salidas de VE](tests/fixtures/legacy/s6/meta.json) y pruebas de ejecución de otras ramas | Variar por separado selectores Sandia, NOCT, orientación y años SY (individuales o múltiples). Conservar valores intermedios y coeficientes por rama. Contrastar fallos, filtros y rejillas VE. |
 | 3 · `CI` y S7 | [Ensayos con libros sintéticos](frontend_dash/tests/test_adapter.py#L711-L811) | Obtener el libro privado de 30 curvas, acreditar módulo (R-04) y sensor, conservar el estado del generador aleatorio y el orden de extracción por origen y contrastar normalización, M2/M2N y curvas representativas con la GIU. |
 | 4 · S8 · pantalla | [Siete salidas de callbacks](tests/fixtures/legacy/s8/meta.json) y [comparación sin red](frontend_dash/tests/test_s8_parity.py#L1-L31) | Quedan pendientes el DOM de la GIU y el [criterio de pantalla](docs/tolerancias.md#L105). Chromium se usó sobre la interfaz nueva. |
@@ -37,7 +37,7 @@ sus cálculos. Consulta la [ruta `alpha`](docs/mapas/README.md) para seguirlos.
 | Pendiente | Evidencia para decidir |
 |---|---|
 | 1 · Identificar la placa | Confirmar con el autor el ejemplar, la revisión de la ficha y el origen de los [tres coeficientes discrepantes](docs/evidence.md#d-02-fit-and-source-evidence). Mantener el preset original. |
-| 2 · Evaluar el ajuste | Resolver el +2,01 % en Isc a STC. Acordar límites por magnitud y contrastar las cinco salidas con datos independientes antes de adoptar la tecnología y el ajuste CEC de IV-05. |
+| 2 · Evaluar el ajuste | Evaluar [IV-06](docs/assumptions.md#iv-06--constrained-stc-fit) frente al +2,01 % de IV-05 en Isc. Acordar límites por magnitud y contrastar las cinco salidas, incluidas Imp y Vmp, con mediciones independientes antes de adoptar un ajuste. |
 | 3 · Aclarar temperaturas | Separar NOCT y la temperatura eléctrica nominal (IN-02). Revisar el divisor a 70 °C de M2N y la referencia opcional de S7 fuera de 25 °C (EV-01). |
 | 4 · Vincular las mediciones | La [prueba con dos libros](backend/tests/test_application_pipeline.py#L1025-L1061) confirma el rechazo de identidades cruzadas en S7 estricto. Definir si CI2 y S7 deben aceptar libros distintos en una misma corrida. Exigir trazabilidad por ejemplar y reservar mediciones independientes para validar. |
 

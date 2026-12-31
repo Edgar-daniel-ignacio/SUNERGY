@@ -130,10 +130,16 @@ from new-code checks and change lockfiles deliberately with manifests.
 
 - Python changes need focused tests, Ruff, formatting and strict mypy.
   Broaden tests for integration.
-- Documentation and source declarations need integrity, link, metadata and
-  map checks. Inspect changed meaning and review notes.
-- Captured boundaries need [supported replay](README.md#legacy-reference-replay).
-  Never regenerate an oracle during regression testing.
+- Check integrity, metadata and both maps. Use repository-relative Markdown
+  links with forward slashes. Verify historical citations and links outside
+  the maintained catalogue separately. Review any changes to meaning.
+  For graph edits, check the [index, HTML and SVG](docs/mapas/README.md#actualización).
+  Keep local Archify analyses out of Git. They can include source text.
+- For captured boundaries, run [supported replay](README.md#reproducción-y-diagnósticos).
+  Report missing platform references. Never substitute another platform or
+  regenerate an oracle during regression testing. Before a separate capture,
+  inspect the selected bodies and wrapper, isolate output and verify manifests
+  and raw hashes against same-platform evidence.
 - Interfaces need [contract checks](README.md#mantenimiento-del-contrato-http)
   and affected client checks.
 

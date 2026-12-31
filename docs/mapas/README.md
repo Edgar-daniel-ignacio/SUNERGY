@@ -81,21 +81,48 @@ Estos niveles describen pruebas de software. El [tablero](../../KANBAN.md) regis
 dictámenes. La [verificación científica y la evaluación empírica](../reproduction.md)
 requieren evidencia adicional.
 
+## Diagnóstico de importaciones
+
+El HTML y el [SVG del README](backend.svg) se abren sin instalar Archify.
+El HTML contiene el diagrama de V1 y sus enlaces a `272d49d`. Para explorar
+el **código de tu copia**, el [diagnóstico](../../scripts/diagnose_backend.py)
+combina el índice de etapas con el análisis estático de Archify. Genera su
+propia vista local sin atribuir archivos modificados a la revisión publicada.
+
+1. Instala Node.js (probado con Node 24) y usa el entorno Python del
+   [README](../../README.md#arranque-reproducible-de-temixco).
+2. Descarga y descomprime el [código de Archify 3.3.5](https://github.com/tt-a1i/archify/archive/d72ce31100bec34a8531c5f9b4c194054b8bf5ee.zip)
+   fuera del proyecto. Usa esa revisión para reproducir el informe. La CLI
+   incluye el analizador de Python. En PowerShell define
+   `$env:ARCHIFY_CLI = 'C:\ruta\archify\bin\archify.mjs'`. En macOS o Linux usa
+   `export ARCHIFY_CLI=/ruta/archify/bin/archify.mjs`.
+3. Desde SUNERGY ejecuta uno de los [comandos del diagnóstico](../../README.md#diagnóstico-estructural-con-archify).
+   Elige una carpeta nueva. Abre el HTML que imprime el comando y selecciona
+   **Atlas** o **Atlas 3D**. La vista 3D necesita WebGL.
+
+El análisis del motor parte de `backend/src` para resolver los imports de
+`sunergy`. Con `--dash`, una carpeta temporal reúne los dos paquetes bajo
+sus nombres de importación. Se incluyen los archivos Python de primer nivel
+de cada paquete. Los arcos representan dependencias estáticas. No determinan
+qué código ejecutó una simulación. Las advertencias de complejidad orientan
+la revisión. Los errores y los análisis incompletos producen salida no nula.
+Los informes incluyen código fuente y rutas locales. Consérvalos en `.local/`.
+
 ## Actualización
 
 Edita el índice junto con la operación que cambió. Antes de publicar otro HTML,
 actualiza `repository.revision` al commit que contiene las fuentes y revisa
 `scope.revision_scope`. El [comprobador](../../scripts/backend_map.py)
-lee las definiciones sin importar la aplicación. Verifica referencias y conexiones,
-sin ejecutar capturas ni juzgar la física. El mapa usa [Archify 3.3.5](https://github.com/tt-a1i/archify/tree/d72ce31100bec34a8531c5f9b4c194054b8bf5ee/archify)
-como herramienta externa. Para regenerarlo en PowerShell, define `ARCHIFY_CLI`
-con la ruta absoluta a `archify/bin/archify.mjs` y elige un directorio nuevo.
+lee las definiciones sin importar la aplicación y compara los nodos y conexiones
+del HTML y el SVG con el índice. `--emit` obtiene los rangos de líneas del
+commit indicado mediante Git. Esa revisión debe existir en el clon. Usa la
+[CLI anterior](#diagnóstico-de-importaciones) para regenerar el mapa.
 
 ```powershell
 $root = (Get-Location).Path
 $build = Join-Path $root (".local/archify-" + [guid]::NewGuid())
-uv run --locked --offline python scripts/backend_map.py
 uv run --locked --offline python scripts/backend_map.py --emit "$build/candidate.json"
+if ($LASTEXITCODE) { throw "Falló la lectura de las fuentes" }
 Push-Location $build
 try {
     node $env:ARCHIFY_CLI finalize architecture candidate.json backend.html --repo-root $root --quality showcase --json --out-dir review
@@ -108,6 +135,7 @@ try {
 ```
 
 Comprueba en el navegador las flechas, los textos de **Explain** y los enlaces
-a la revisión prevista. Copia solo el HTML verificado con
-`Copy-Item -LiteralPath "$build/backend.html" -Destination docs/mapas/backend.html`.
-El candidato y los informes de revisión quedan fuera del control de versiones.
+a la revisión prevista. Desde **Export → SVG · Light**, guarda `backend.svg`.
+Actualiza ambos archivos en `docs/mapas/`, elimina los espacios al final de línea
+del SVG y conserva los créditos. Ejecuta `uv run --locked --offline python scripts/backend_map.py`
+y revisa la imagen en el README. El candidato y los informes quedan fuera de Git.

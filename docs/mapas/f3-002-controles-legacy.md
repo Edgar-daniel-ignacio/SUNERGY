@@ -106,7 +106,7 @@ En cada grupo, la primera columna identifica los controles originales. `GIU` e `
 <details>
 <summary>S6 · Curvas I-V, selección de intervalos y libro de mediciones</summary>
 
-#to-review — La tabla invertía [la condición de CI](../../backend/src/sunergy/iv.py#L1091-L1100). S6 rechaza la corrección integrada. [B-10](../legacy/06-lo-que-esta-roto.md#L30) se refiere a [lecturas de CSV](../../legacy/GIU_Final_Presetacion.py#L4341-L4349) sin [productor activo](../../legacy/Input_File_DIV_Mac_Informe.py#L913-L930) en la GIU.
+#to-review — La tabla invertía [la condición de CI](../../backend/src/sunergy/iv.py#L1092-L1101). S6 rechaza la corrección integrada. [B-10](../legacy/06-lo-que-esta-roto.md#L30) se refiere a [lecturas de CSV](../../legacy/GIU_Final_Presetacion.py#L4341-L4349) sin [productor activo](../../legacy/Input_File_DIV_Mac_Informe.py#L913-L930) en la GIU.
 
 | Control / ID en la GIU | Entrada | Unidad | Operación | Responsable actual | Salida | Error o límite | Evidencia |
 |---|---|---|---|---|---|---|---|

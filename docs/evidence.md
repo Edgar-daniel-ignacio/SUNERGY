@@ -110,6 +110,14 @@ different quantities.
 #to-review — The candidate coefficients change hot-point power while the
 terminal Isc mismatch persists. Neither set has specimen-specific validation.
 
+#to-review — The [constrained STC experiment](assumptions.md#iv-06--constrained-stc-fit)
+recovers 8.65 A, 37.85 V and 250 W by construction with the original preset.
+It predicts 8.153395 A and 30.662074 V at maximum power, departing from
+the supplied values by −0.146605 A and +0.542074 V. Holding the CEC ideality
+voltage and shunt resistance fixed is a modeling choice. This experiment
+neither identifies the panel nor establishes the solver's internal retries.
+Recheck all five quantities against independent measurements before adoption.
+
 <details>
 <summary>Why an exact five-parameter De Soto fit also needs review</summary>
 

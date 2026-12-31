@@ -146,8 +146,8 @@ acceptance contract; IV-04 records that limitation.
 
 ## Operation and completion
 
-The [README](../README.md#legacy-reference-replay) gives offline point replay
-and isolated capture recipes. Use the checked-in references for comparisons.
+The [README](../README.md#reproducción-y-diagnósticos) gives offline point replay
+commands. Use the checked-in references for comparisons.
 The dedicated S8 recapture test writes into a temporary directory to exercise
 the capture tool and its integrity checks. It leaves the reference intact.
 
@@ -159,6 +159,67 @@ No skipped comparison or unexplained discrepancy counts as complete. Follow the
 The [V1 roadmap](../ROADMAP.md#L317-L324) records a sequencing exception for the first
 Dash slice. The [local MVP result](../KANBAN.md) leaves the wider acceptance
 criteria in force. Scientific, empirical and calibration decisions remain separate.
+
+## Two-module comparison
+
+[Run the diagnostic](../scripts/check_two_module_pe.py) with
+`uv run --locked --offline python scripts/check_two_module_pe.py`. It checks the
+hashes of the original bodies, CEC catalogue and 8,760-row Faiman input.
+It compares two different modules against the original S4–S6 helpers, in order,
+including plate fields, hourly rows, extrema, PE conditions, curve labels,
+all 1,000 I–V points, ten MPPs and both error tables. The shared runtime
+permits exact comparisons. The modern technology label canonicalizes
+`Mono-c-Si` to `monoSi`.
+
+#to-review — B-02 uses the second module's own inputs for its table.
+The diagnostic also makes the [original crossed call](../legacy/GIU_Final_Presetacion.py#L5535)
+and verifies it can distinguish the tables. This isolates the numerical
+routines. An independent, manifested GIU run including S8 is still needed.
+
+## Measurement and screen inputs
+
+[Check inputs](../scripts/check_parity_inputs.py) offline using the expected
+SHA-256 from the independent evidence record. Keep originals and identifiers
+private. A successful preflight establishes input consistency only.
+
+- **S7.** Set `SUNERGY_MEASUREMENTS_BOOK` and
+  `SUNERGY_MEASUREMENTS_PLATE_IDENTITY` for the Temixco specimen. If the file
+  lacks an ID, supply the independently documented
+  `SUNERGY_MEASUREMENTS_BOOK_IDENTITY`. Require 30 distinct curve IDs and
+  strict R-04 identity before running the correction test. Sensor provenance,
+  sampling order and comparison with the original correction remain separate.
+- **S8.** Capture matching tables for the same inputs, sort, page size and
+  page in the original GIU and Dash. Select the rendered `table` in browser
+  developer tools and use the [export expression](../scripts/check_parity_inputs.py#L3-L8)
+  for each. Save separate UTF-8 JSON files. Repeat for all pages. Exact
+  comparisons include cell types, order and displayed strings. Missing pages,
+  chart rendering and [screen criteria](tolerancias.md#L105) need separate review.
+
+```sh
+uv run --locked --offline python scripts/check_parity_inputs.py s7 --sha256 WORKBOOK_SHA256
+uv run --locked --offline pytest backend/tests/test_correction.py::test_run_correction_on_local_measurements
+uv run --locked --offline python scripts/check_parity_inputs.py s8 GIU.json Dash.json --sha256 GIU_SHA256
+```
+
+## Fresh point captures
+
+Fresh original-source capture is a separate operation. Create the hash-locked capture
+environment once (Windows commands below; on Unix use `bin/python` in place of
+`Scripts/python.exe`):
+
+```text
+uv venv .local/legacy-iv-env --python 3.12
+uv pip sync --python .local/legacy-iv-env/Scripts/python.exe config/legacy-capture/requirements.txt --require-hashes
+.local/legacy-iv-env/Scripts/python.exe scripts/capture_legacy_iv.py --inputs tests/fixtures/legacy/iv_r/captured/inputs.json --output .local/runs/iv-r-replay
+.local/legacy-iv-env/Scripts/python.exe scripts/capture_legacy_iv.py --inputs tests/fixtures/legacy/iv_r/captured_alternate/inputs.json --output .local/runs/iv-r-alternate-replay
+.local/legacy-iv-env/Scripts/python.exe scripts/capture_legacy_thermal.py --inputs tests/fixtures/legacy/thermal/captured/inputs.json --output .local/runs/thermal-replay
+```
+
+Use a new output directory for each execution; runners refuse replacement. Initial
+installation needs network; sync can add `--offline` after dependencies are cached.
+Wrappers execute selected unchanged AST bodies in isolated subprocesses
+with Python networking blocked. Timestamps and paths vary. These kernel
+captures do not reconstruct the original runtime or field measurements.
 
 ## Source retirement
 
@@ -182,6 +243,7 @@ Preserve the [comparison records](README.md#reproducción-y-pruebas) needed to i
   [S8 recapture](../frontend_dash/tests/test_s8_parity.py#L234-L245).
 - Include the [call graph validator](../scripts/check_llamadas.py#L209-L220)
   run directly by [CI](../.github/workflows/ci.yml#L39), the
+  [two-module diagnostic](../scripts/check_two_module_pe.py),
   [stage capture tools](../scripts/capture/) and the standalone
   [IV_R](../scripts/capture_legacy_iv.py#L31),
   [thermal](../scripts/capture_legacy_thermal.py#L27) and

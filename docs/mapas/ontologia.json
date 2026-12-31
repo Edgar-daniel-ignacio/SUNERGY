@@ -3,7 +3,7 @@
     "url": "https://github.com/Edgar-daniel-ignacio/SUNERGY.git",
     "revision": "272d49d7918968808267ae7b5df499a7a37425a4"
   },
-  "scope": {"case": "Temixco · 1 preset module · TMY 60 min · Faiman · PE · S7 off", "pvlib_runtime": "0.13.1", "pvlib_mvp_capture": "0.15.0", "scientific_verification": "open", "empirical_validation": "open", "calibration": "not established", "revision_scope": "V1 and HTML baseline. The working tree adds the separate IV-05 comparison and D-02 tests."},
+  "scope": {"case": "Temixco · 1 preset module · TMY 60 min · Faiman · PE · S7 off", "pvlib_runtime": "0.13.1", "pvlib_mvp_capture": "0.15.0", "scientific_verification": "open", "empirical_validation": "open", "calibration": "not established", "revision_scope": "V1 and HTML baseline. Local queries include IV-05, IV-06 and optional B-05/B-09 corrections."},
   "sequence": ["S0", "S1", "S2", "S3", "S4", "S5", "S6", "S7"],
   "nodes": [
     {
@@ -249,6 +249,7 @@
       },
       "evidence": [
         {"case": "Temixco", "level": "compared", "test": "backend/tests/parity/test_summary_parity.py::test_summary_parity_against_s5_capture", "reference": "tests/fixtures/legacy/s5/meta.json", "scope": "Separate full-chain and isolated S4-input comparisons. The scoped tolerance applies only to full-chain Voc, Potencia and Vm."},
+        {"case": "B-05 v2", "level": "tested", "test": "backend/tests/test_versioned_corrections.py::test_v2_labels_only_maximum_operating_voltage", "scope": "Optional corrected labels. Default rows and order unchanged."},
         {"case": "label fidelity", "level": "defect", "test": "backend/tests/test_summary.py", "scope": "B-04 and B-05 remain observable."}
       ]
     },
@@ -259,7 +260,7 @@
       "sublabel": "PE · VE · CI",
       "sources": ["backend/src/sunergy/application.py::_run_s6_iv", "backend/src/sunergy/iv.py::_solve_single_diode_curve", "backend/src/sunergy/iv.py::_compute_pe_module"],
       "explanation": "PE solves each S5 case with De Soto and Lambert W. Preset gamma is −0.50 %/°C. Substituting the −0.34 %/°C argument in the capture metadata breaks parity. Its error table divides by the simulated quantity. VE takes an explicit or opted-in default grid and returns translated parameters. Uncorrected CI needs measured irradiance, temperature and a workbook. CI2 also needs module two’s measured curve and annual frame. Correction inside CI is unavailable. S7 is a separate option.",
-      "references": ["IV-01", "IV-02", "IV-03", "IV-05", "B-02", "B-09"],
+      "references": ["IV-01", "IV-02", "IV-03", "IV-05", "IV-06", "B-02", "B-09"],
       "outputs": {
         "curves": "ordered I–V curves",
         "voltage_v": "V",
@@ -280,6 +281,10 @@
             "S0.alpha_sc_percent_per_c": "Convert for the fit. Pass raw number to De Soto, which expects A/°C."
           }
         },
+        "stc-endpoints-v1": {
+          "owner": "backend/src/sunergy/stc.py::fit_stc_v1",
+          "rule": "IV-06 · STC-only diagnostic. Retain the CEC baseline. Fit terminal Isc, Voc and rated watts. Report signed Imp and Vmp trade-offs."
+        },
         "cec-sam-v1": {
           "owner": "backend/src/sunergy/iv.py::calculate_cec_iv_v1",
           "rule": "IV-05 · Standalone Python comparison for Part II, outside run_pipeline. Explicit VECondition grid in W/m² and °C. Retain the fit, ordered curves and signed terminal STC residuals. Review pending.",
@@ -298,11 +303,14 @@
         },
         "VE": {"owner": "backend/src/sunergy/iv.py::calculate_ve_iv", "rule": "Explicit Geff and Tcell rows or opt-in default grid. Effective gamma defaults to −0.36 %/°C. Module two inherits the first value unless overridden."},
         "CI": {"owner": "backend/src/sunergy/iv.py::calculate_ci_iv", "rule": "An uncorrected reference curve and measured summaries. ci_correction_enabled=True raises IVCorrectionUnavailableError."},
-        "CI2": {"owner": "backend/src/sunergy/iv.py::_compute_ci2_module", "rule": "Find the nearest modeled Pmax to measured Pmp per model before S5 month and zero filtering. Use measured denominators. Object dtype can expose B-09.", "uses": {"run.ci_second_measured_curve": "Second curve with the shared CI irradiance and temperature. The primary book check does not verify this specimen."}}
+        "CI2": {"owner": "backend/src/sunergy/iv.py::_compute_ci2_module", "rule": "Find the nearest modeled Pmax to measured Pmp per model before S5 month and zero filtering. Use measured denominators. Object dtype can expose B-09. Optional numeric-v2 uses validated float64 values.", "uses": {"run.ci_second_measured_curve": "Second curve with the shared CI irradiance and temperature. The primary book check does not verify this specimen."}}
       },
       "evidence": [
         {"case": "PE", "level": "compared", "test": "backend/tests/parity/test_pe_curve_parity.py", "reference": "tests/fixtures/legacy/s6/meta.json", "scope": "One module. Five curves of 100 pairs, five MPP markers and the table. No numeric capture of fitted or translated parameters in this manifest. Preset gamma matches the outputs. The recorded −0.34 %/°C argument fails the comparison."},
         {"case": "D-02", "level": "defect", "test": "backend/tests/test_cec_iv.py::test_matched_alpha_translations", "reference": "tests/fixtures/legacy/s5/meta.json", "scope": "Matched PE and IV_sim with five S5 labels and synthetic STC. A fixed-fit CEC control isolates Adjust."},
+        {"case": "IV-06", "level": "tested", "test": "backend/tests/test_stc.py", "scope": "Endpoint constraints and MPP stationarity only."},
+        {"case": "B-02", "level": "tested", "test": "scripts/check_two_module_pe.py", "scope": "Two CEC modules against the original helpers on the same runtime. No original UI capture."},
+        {"case": "B-09 v2", "level": "tested", "test": "backend/tests/test_versioned_corrections.py", "scope": "Opt-in CI2 error calculation on synthetic data."},
         {"case": "IV-05", "level": "tested", "test": "backend/tests/test_cec_iv.py::test_cec_applies_adjust_once_and_exposes_stc_residuals", "scope": "Part II only. Same-library verification. Preset Isc residual +2.01% remains unresolved."},
         {"case": "VE", "level": "tested", "test": "backend/tests/test_iv_executable.py", "reference": "tests/fixtures/legacy/s6/meta.json", "scope": "VE table and figure exist. Numerical parity is pending."},
         {"case": "CI and CI2", "level": "tested", "test": "frontend_dash/tests/test_adapter.py::test_second_book_helpers_and_two_module_ve_ci_pipeline", "scope": "Synthetic inputs. Real measured parity pending."},

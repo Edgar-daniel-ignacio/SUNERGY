@@ -68,20 +68,26 @@ denominator. Benchmark values are comparison inputs, not necessarily observation
 The unused inverse grid is retained in capture evidence but omitted from the modern
 returned numerical boundary.
 
-**S6 branches.** The [S6 fit](../backend/src/sunergy/iv.py#L215-L238) uses the
-IV_R reference conditions. Its [translation](../backend/src/sunergy/iv.py#L337-L354)
-passes raw alpha. The [PE comparison](../backend/src/sunergy/iv.py#L597-L661)
+**S6 branches.** The [S6 fit](../backend/src/sunergy/iv.py#L216-L239) uses the
+IV_R reference conditions. Its [translation](../backend/src/sunergy/iv.py#L338-L355)
+passes raw alpha. The [PE comparison](../backend/src/sunergy/iv.py#L598-L662)
 uses the S5 model values as benchmarks, so its percentage compares two
 calculations. See [the PE capture](reproduction.md#stage-comparisons) for the
 difference between the supplied and effective preset power coefficients.
-[VE](../backend/src/sunergy/iv.py#L865-L959) takes a separate irradiance and
+[VE](../backend/src/sunergy/iv.py#L866-L960) takes a separate irradiance and
 temperature grid and reports five De Soto parameters. Its power temperature
 coefficient defaults to −0.36 %/°C and can differ by module. The primary
-[uncorrected CI](../backend/src/sunergy/iv.py#L1194-L1286) summarizes the measured
+[uncorrected CI](../backend/src/sunergy/iv.py#L1195-L1287) summarizes the measured
 curves and simulates a reference curve at the supplied conditions.
-[CI2](../backend/src/sunergy/iv.py#L1349-L1444) adds the closest annual power
+[CI2](../backend/src/sunergy/iv.py#L1356-L1458) adds the closest annual power
 match per selected thermal model. Its error denominators are the measured
 endpoint current and voltage and measured maximum-power-point values.
+
+#to-review — B-09. The opt-in [numeric profile](../backend/src/sunergy/iv.py#L1433-L1458)
+takes those denominators from the validated curve as float64 and rejects
+overflow. Use `calculate_ci2_iv(..., error_profile="numeric-v2")` or
+`calculate_ci_iv(..., ci2_error_profile="numeric-v2")` with a second module.
+The default preserves the original failure on Python floats in object columns.
 
 The [single-diode equation](https://pvlib-python.readthedocs.io/en/v0.13.1/reference/generated/pvlib.pvsystem.singlediode.html)
 gives residual `I-IL+Io*expm1((V+I*Rs)/a)+(V+I*Rs)/Rsh` in A. The [De Soto
@@ -126,7 +132,7 @@ V1 preserves both paths per [D-02](legacy/10-decisiones-pendientes.md#L41-L54).
 | S7 IV_sim | 0.000865 | Correct absolute units, omits CEC Adjust |
 | `cec-sam-v1` | ≈0.00071123 | CEC effective slope after one adjustment |
 
-**Candidate.** [calculate_cec_iv_v1](../backend/src/sunergy/iv.py#L2052-L2105)
+**Candidate.** [calculate_cec_iv_v1](../backend/src/sunergy/iv.py#L2069-L2122)
 requires a 25 °C plate and assumes a 1000 W/m² rating. Supply an ordered sequence
 of `VECondition` with effective irradiance G in W/m² and cell temperature Tc
 in °C. Preserve the S0 values and use the plate technology (preset polySi).
@@ -163,6 +169,33 @@ These are matched simulations before M2/M2N. S4 and the S7 temperature
 inference consume only `nNsVth` from the relevant translation (AN-01, EV-01).
 Changing only its alpha leaves that output unchanged. The watt difference
 does not measure annual energy error or accuracy against the specimen.
+
+## IV-06 — Constrained STC fit
+
+#to-review — [stc-endpoints-v1](../backend/src/sunergy/stc.py) is a Part II
+sensitivity study. It enforces terminal Isc, Voc and rated Pmp and leaves
+Imp and Vmp free. It is restricted to 1000 W/m² and 25 °C.
+
+Keep the unconstrained CEC result, modified ideality voltage `a` and shunt
+resistance `Rsh` from IV-05. For trial series resistance `Rs` in Ω, subtract
+the two endpoint equations in IV-03. With `d = Voc − Isc × Rs`, compute
+`A = (Isc − d/Rsh) / (1 − exp(−d/a))`, `Io = A × exp(−Voc/a)` and
+`IL = Voc/Rsh + A × (1 − exp(−Voc/a))` in A. Solve for peak power equal
+to the plate rating using Brent's method on `0 ≤ Rs ≤ Voc²/(4 Pmp)`.
+The upper bound follows from `V + I × Rs < Voc` at positive current.
+The routine rejects infeasible fits. The [tests](../backend/tests/test_stc.py)
+substitute all 100 points in the implicit equation and check the MPP slope.
+
+```python
+from sunergy.plate import build_preset_plate
+from sunergy.stc import fit_stc_v1
+
+result = fit_stc_v1(build_preset_plate())
+print(result.baseline.stc_residuals, result.stc_residuals)
+```
+
+Compare the [five signed residuals](evidence.md#d-02-fit-and-source-evidence).
+These parameters have no verified temperature dependence or annual application.
 
 ## IN-01 — Preset and manual module identity
 
@@ -260,6 +293,12 @@ uses maxima, including maximum operating voltage for the case labelled
 inherited voltage and label defects. Reproducing labels leaves their physical
 interpretation unresolved.
 
+#to-review — B-05. The optional [curve_conditions_frame_v2](../backend/src/sunergy/summary.py#L682-L693)
+labels maximum operating voltage directly. It preserves the selected rows,
+values and order across [all seven combinations](../backend/tests/test_versioned_corrections.py).
+Use `summary.primary.curve_conditions_frame_v2` as PE input for this comparison.
+The default `resume` and Dash labels remain unchanged.
+
 ## WX-01 — Weather, time and POA lineage
 
 #to-review — WX-01 corrects acquisition versus downstream filtering, last-response metadata, and which geometry calculations actually feed POA.
@@ -334,9 +373,9 @@ pointwise power differences, then clamps k. This mixed fit is not held-out
 measurement validation. Keep the uncalibrated result, fit inputs/objective/bounds,
 parameter identities and independent evaluation status.
 The `Promedio` choice aggregates result tables, not sensor-temperature selection.
-The [modern S7 chain](../backend/src/sunergy/iv.py#L1963-L2049) pairs each
-measured curve with a simulation at the inferred Tmod. [Temperature inference](../backend/src/sunergy/iv.py#L1736-L1784)
-fits at 25 °C and passes raw alpha. [IV_sim](../backend/src/sunergy/iv.py#L1840-L1892)
+The [modern S7 chain](../backend/src/sunergy/iv.py#L1980-L2066) pairs each
+measured curve with a simulation at the inferred Tmod. [Temperature inference](../backend/src/sunergy/iv.py#L1753-L1801)
+fits at 25 °C and passes raw alpha. [IV_sim](../backend/src/sunergy/iv.py#L1857-L1909)
 fits at the plate reference temperature, converts alpha to A/°C for translation
 and matches the measured point count. The [correction](../backend/src/sunergy/correction.py#L2516-L2588)
 keeps measured and simulated origins separate. Held-out evaluation and
@@ -344,7 +383,7 @@ calibration against the original workbook remain open.
 
 #to-review — S7 now records the effective alpha unit. Two other S7 operations need separate decisions on the reference condition.
 
-For IV_sim, [effective assumptions](../backend/src/sunergy/iv.py#L393-L421)
+For IV_sim, [effective assumptions](../backend/src/sunergy/iv.py#L394-L422)
 now report `desoto_alpha_sc_a_per_c`. The key `desoto_alpha_sc_legacy_raw`
 is reserved for calls that pass the unconverted number. Both paths identify
 the translation temperature reference separately from the fit reference.

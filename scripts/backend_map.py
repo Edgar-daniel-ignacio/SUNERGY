@@ -8,9 +8,11 @@ import argparse
 import ast
 import json
 import re
+import subprocess
 from functools import cache
 from pathlib import Path
 from typing import Any
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = ROOT / "docs/mapas/ontologia.json"
@@ -46,23 +48,32 @@ def read(path: str) -> str:
 
 
 @cache
-def definitions(path: str) -> dict[str, tuple[int, int | None]]:
+def snapshot(path: str, revision: str) -> str:
+    if not revision:
+        return read(path)
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("Expected a full source revision")
+    return subprocess.check_output(["git", "show", f"{revision}:{path}"], cwd=ROOT).decode("utf-8")
+
+
+@cache
+def definitions(path: str, revision: str) -> dict[str, tuple[int, int | None]]:
     return {
         node.name: (node.lineno, node.end_lineno)
-        for node in ast.parse(read(path), filename=path).body
+        for node in ast.parse(snapshot(path, revision), filename=path).body
         if isinstance(node, ast.FunctionDef | ast.ClassDef)
     }
 
 
-def source(locator: str) -> dict[str, Any]:
+def source(locator: str, revision: str = "") -> dict[str, Any]:
     path, _, name = locator.partition("::")
     if name:
-        if name not in definitions(path):
+        if name not in definitions(path, revision):
             raise ValueError(f"Unknown Python definition: {locator}")
-        start, end = definitions(path)[name]
+        start, end = definitions(path, revision)[name]
         return {"path": path, "line": start, "end_line": end}
     path, _, span = path.partition("#L")
-    lines = read(path).splitlines()
+    lines = snapshot(path, revision).splitlines()
     if not span:
         return {"path": path}
     first, last = map(int, span.split("-L"))
@@ -71,7 +82,7 @@ def source(locator: str) -> dict[str, Any]:
     return {"path": path, "line": first, "end_line": last}
 
 
-def candidate(graph: dict[str, Any]) -> dict[str, Any]:
+def candidate(graph: dict[str, Any], *, pinned: bool = False) -> dict[str, Any]:
     nodes = {node["id"]: node for node in graph["nodes"]}
     sequence = [f"S{i}" for i in range(8)]
     if len(nodes) != len(graph["nodes"]):
@@ -114,7 +125,8 @@ def candidate(graph: dict[str, Any]) -> dict[str, Any]:
         component["explanation"] += f"\n\nEvidence · {cases}."
         if node.get("references"):
             component["explanation"] += "\nSee " + ", ".join(node["references"]) + "."
-        component["sources"] = [source(loc) for loc in node["sources"]]
+        revision = graph["repository"]["revision"] if pinned else ""
+        component["sources"] = [source(loc, revision) for loc in node["sources"]]
         components.append(component)
 
     connections = []
@@ -154,6 +166,27 @@ def candidate(graph: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def check_exports(spec: dict[str, Any]) -> None:
+    """Check the topology shared by the interactive viewer and README export."""
+    nodes = sorted(c["id"] for c in spec["components"])
+    edges = sorted((c["from"], c["to"]) for c in spec["connections"])
+    for name in ("backend.html", "backend.svg"):
+        text = read(f"docs/mapas/{name}")
+        if name.endswith(".svg"):
+            ElementTree.fromstring(text)
+        else:
+            revision = spec["meta"]["repository"]["revision"]
+            if f"/blob/{revision}/" not in text:
+                raise ValueError(f"{name}: wrong source revision")
+        # Archify includes script templates as well as actual SVG groups.
+        groups = re.findall(r"<g\b[^>]*>", text)
+        attrs = [dict(re.findall(r'data-([a-z-]+)="([^"]*)"', g)) for g in groups]
+        actual = sorted(a["node-id"] for a in attrs if "node-id" in a)
+        pairs = sorted((a["edge-from"], a["edge-to"]) for a in attrs if "edge-id" in a)
+        if actual != nodes or pairs != edges:
+            raise ValueError(f"{name}: nodes or connections differ from the index")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -162,7 +195,7 @@ if __name__ == "__main__":
     mode.add_argument("--view", help="Print the nodes and internal relations of a reading path")
     args = parser.parse_args()
     graph = json.loads(INDEX.read_text(encoding="utf-8"))
-    spec = candidate(graph)
+    spec = candidate(graph, pinned=bool(args.emit))
     if args.node or args.view:
         views = {view["id"]: view for view in graph["views"]}
         if args.view and args.view not in views:
@@ -192,4 +225,6 @@ if __name__ == "__main__":
         with args.emit.open("x", encoding="utf-8", newline="\n") as output:
             json.dump(spec, output, ensure_ascii=False, indent=2)
             output.write("\n")
+    else:
+        check_exports(spec)
     print(f"Verified {len(spec['components'])} components and their documentation references")

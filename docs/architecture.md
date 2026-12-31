@@ -86,7 +86,7 @@ can also disable the check.
 
 #to-review — The second CI curve and the S7 workbook have separate identities. A slot selection alone cannot establish the measurement source.
 
-[CI2](../backend/src/sunergy/iv.py#L1528-L1562) takes a second measured curve
+[CI2](../backend/src/sunergy/iv.py#L1544-L1579) takes a second measured curve
 and shares the first measurement's irradiance and temperature. The workbook
 check here covers the primary module. [S7](../backend/src/sunergy/application.py#L602-L616)
 selects a plate by slot, reads `request.measurement_book` for either slot
